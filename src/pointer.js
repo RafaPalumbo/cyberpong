@@ -11,6 +11,7 @@ export class Capture {
       const had=this.owned
       this.owned=this.locked
       if(this.owned){
+        if(!had)this.onAcquire?.()
         this.pending=false
         if(!this.live()||!this.wanted)this.release()
       }else if(had&&this.wanted&&this.live()){
@@ -30,10 +31,22 @@ export class Capture {
     const id=++this.epoch
     const request=this.field.requestPointerLock??this.field.webkitRequestPointerLock
     if(!request){this.denied(id);return}
-    try{
-      const result=request.call(this.field)
-      result?.catch(()=>this.denied(id))
-    }catch{this.denied(id)}
+    // Raw mouse counts are optional. Older WebKit accepts no options or
+    // returns void. Retry without options only when the request isn't supported.
+    const attempt=raw=>{
+      if(id!==this.epoch||!this.wanted||!this.live()||this.locked)return
+      const fail=err=>{
+        if(id!==this.epoch||this.locked||!this.wanted)return
+        if(raw&&(err?.name==='NotSupportedError'||err?.name==='TypeError')){
+          this.pending=true;attempt(false)
+        }else this.denied(id)
+      }
+      try{
+        const promise=raw?request.call(this.field,{unadjustedMovement:true}):request.call(this.field)
+        promise?.catch(fail)
+      }catch(err){fail(err)}
+    }
+    attempt(true)
   }
   denied(id){
     if(id!==this.epoch||!this.pending||this.locked)return
@@ -57,9 +70,10 @@ export class Capture {
 export class CourtInput {
   constructor(capture,input,position,act,lockEnabled,gain=()=>1,limit=()=>0){
     Object.assign(this,{capture,input,position,act,lockEnabled,gain,limit})
+    this.capture.onAcquire=()=>{this.reset();this.input.y=null}
     this.reset()
   }
-  reset(){this.capture.height=0;this.movePair=null;this.downPair=null;this.lastY=null;this.lastSample=null}
+  reset(){this.capture.height=0;this.movePair=null;this.downPair=null;this.lastY=null;this.input.pointer=false}
   duplicate(slot,pointer,e,value){
     const stamp=e.timeStamp??performance.now(),pair=this[slot]
     this[slot]=pointer?{stamp,value}:null
@@ -68,27 +82,31 @@ export class CourtInput {
   }
   absolute(e){
     const b=this.capture.field.getBoundingClientRect()
-    if(Number.isFinite(e.clientY)&&b.height>0)
+    if(Number.isFinite(e.clientY)&&b.height>0){
+      this.input.pointer=true
       this.input.y=Math.max(0,Math.min(480,(e.clientY-b.top)*480/b.height))
+    }
   }
   move(e,pointer){
     const c=this.capture
     if(!c.live())return
     if(!c.locked){this.lastY=null;this.absolute(e);return}
     if(e.pointerType&&e.pointerType!=='mouse')return
+    // A pointer packet represents its samples, never sum it twice.
     let dy=e.movementY??e.webkitMovementY
+    const samples=pointer&&e.getCoalescedEvents?.()
+    if(samples?.length>1){
+      const total=samples.reduce((sum,s)=>sum+(s.movementY||0),0)
+      if(total||samples.some(s=>s.movementY))dy=total
+    }
     // Some hosts only report a useful delta on the compatibility event.
     if(!dy&&this.lastY!==null)dy=e.clientY-this.lastY
     if(Number.isFinite(e.clientY))this.lastY=e.clientY
     if(!Number.isFinite(dy)||!dy||this.duplicate('movePair',pointer,e,dy))return
-    // Do not accumulate hidden travel beyond the paddle's actual stop.
-    // When reversing, discard the queue left by a previous fast sweep.
-    const y=this.position(),edge=this.limit()
-    let goal=this.input.y??y
-    if(this.lastSample!==null&&this.lastSample!==y&&(goal-y)*dy<0)goal=y
-    this.lastSample=y
-    const next=c.relative(goal,dy*this.gain())
+    const edge=this.limit()
+    const next=c.relative(this.input.y??this.position(),dy*this.gain())
     this.input.y=Math.max(edge,Math.min(480-edge,next))
+    this.input.pointer=true
   }
   down(e,pointer){
     const c=this.capture

@@ -78,6 +78,8 @@ test('Dual Core, Singularity, Cluster e Quasar não recursam e respeitam teto de
   assert.equal(c.r.energy,72);assert.equal(c.f.shields,2)
   c.f.balls.push(...c.f.pending);c.f.pending=[]
   for(const b of c.f.balls)c.hit(b,240,true,true)
+  assert.ok(c.f.pending.length<8,'only the main ball spawns children')
+  b.copies=90;c.split(b)
   assert.equal(c.f.pending.length+c.f.balls.length,MAX_BALLS)
 })
 test('dano, bloqueio, invulnerabilidade, cura e resgate de emergência',()=>{

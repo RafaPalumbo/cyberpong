@@ -1,7 +1,8 @@
+import {rail,updateRail} from './integrity.js'
 import {economy,bosses,tuning} from './balance.js'
 import {mouseGain,gainLabel} from './pointer.js'
 import {icon,lettering} from './type.js'
-import {arenas,enemies,pads,levels,kinds,moves,mods,route,trials,tints,shareCode} from './world.js'
+import {arenas,enemies,pads,levels,kinds,moves,mods,route,destinations,trials,tints,shareCode} from './world.js'
 import {chips,describe,colors,rarity,families} from './chips.js'
 import {level,service,offerCost,canInstall,events,validEvent,units,sellValue,upgrade} from './economy.js'
 import {badges,padLocks,levelLocks,ready,challenges} from './progress.js'
@@ -35,7 +36,7 @@ function titleScreen(p){
         ${navButton('help','help','Como jogar')}
       </nav>
     </div>
-    <footer><span><b class="slashes"></b> V1.3.0</span><span class="hints"><kbd>↑</kbd><kbd>↓</kbd> NAVEGAR　 <kbd>ENTER</kbd> SELECIONAR</span></footer>`
+    <footer><span><b class="slashes"></b> V1.4.0</span><span class="hints"><kbd>↑</kbd><kbd>↓</kbd> NAVEGAR　 <kbd>ENTER</kbd> SELECIONAR</span></footer>`
 }
 const backButton=()=>action('back',icon('back')+'Voltar','sub')
 function frame(title,sub,inside,tail='',cls='',extra=''){
@@ -71,16 +72,55 @@ function inventory(r,shop=false){
 function wallet(r){
   return `<div class="wallet"><b>${r.hp}/${r.max} HP</b><b>${icon('bolt')}${r.energy}</b><b class="money">${r.cash} CR</b>${action('inventory',icon('chip')+Object.keys(r.chips).length+'/'+r.slots,'',false,'Inventário')}</div>`
 }
-function mapView(r){
-  const rows=route(r), row=rows[r.step]
-  const graph=rows.map((choices,i)=>`<div class="nodes ${i===r.step?'here':i<r.step?'past':''}">${choices.map(n=>`<div class="${r.path.includes(n.id)?'done':''}">${icon(({shop:'shop',repair:'repair',event:'help',boss:'medal',fight:'play',elite:'chip'})[n.kind])}<span>${kinds[n.kind]}</span></div>`).join('')}</div>`).join('')
-  return frame('Setor '+number(r.sector),'Mapa  /  '+levels[r.diff]+'  /  '+(r.sector>3?'Infinito':'3 setores'),
-  `<div class="route">${graph}</div><small>Encontro ${r.step+1} / 5　 ·　 Escolha uma rota</small>
-  <div class="choices">${row.map((n,i)=>{
-    const quiet=['shop','event','repair'].includes(n.kind)
-    return action('node:'+i,`<div class="scene" style="${sceneStyle(n.arena)}">${quiet?icon(({shop:'shop',event:'help',repair:'repair'})[n.kind]):botImage(n.foe)}</div><div><small>${kinds[n.kind]}</small><strong>${quiet?({shop:'Mercado',event:events[n.event][0],repair:'Oficina'})[n.kind]:enemies[n.foe].name}</strong><p>${quiet?({shop:'Comprar, vender e melhorar chips',event:'Uma decisão, dois resultados',repair:'Reparo ou proteção grátis'})[n.kind]:arenas[n.arena]+' · '+(n.rules.map(x=>mods[x][0]).join(' + ')||'Livre')}</p></div>`,'route-card')
-  }).join('')}</div>`,action('home','Salvar e sair','sub')+action('copy',icon('seed')+' '+shareCode(r),'seed',false,'Copiar código da run'),'wide',wallet(r))
+const circuitTypes={
+  shop:['shop','#ffdc6c','Mercado','Compras e melhorias'],repair:['repair','#65fca6','Oficina','Reparo ou dois escudos'],
+  event:['help','#bc94ff','Evento','Escolha um contrato'],vault:['chip','#ffcf59','Dados raros','Um de dois Cyberchips'],
+  elite:['bolt','#ff774f'],trial:['medal','#ffbd59'],arena:['seed','#a797ff'],fight:['play','#5ed7fe'],boss:['medal','#ff5086']
 }
+function mapView(r){
+  const rows=route(r),active=destinations(r)
+  const known=new Set(r.path),next=new Set(active.map(n=>n.id)),front=new Set(next)
+  const coords=new Map(),routes=new Map()
+  for(const n of active){
+    const reachable=new Set([n.id]),idx=rows[r.step].indexOf(n)
+    for(const row of rows)for(const k of row)if(reachable.has(k.id)){
+      routes.set(k.id,((routes.get(k.id)||'')+' way'+idx))
+      for(const to of k.next)reachable.add(to)
+    }
+  }
+  for(const [i,row] of rows.entries())row.forEach((n,j)=>{
+    coords.set(n.id,[90+i*205,160+(j-(row.length-1)/2)*105])
+    if(front.has(n.id))for(const target of n.next)front.add(target)
+  })
+  const links=[],tiles=[]
+  for(const [i,row] of rows.entries())row.forEach((n,j)=>{
+    const [x,y]=coords.get(n.id),type=n.kind,[glyph,color,label]=circuitTypes[type]
+    const name=type==='event'?events[n.event][0]:label||enemies[n.foe].name
+    const live=next.has(n.id),done=known.has(n.id)
+    for(const id of n.next){
+      const [tx,ty]=coords.get(id),sx=x+64,ex=tx-64
+      const cls=done&&known.has(id)?'lit':done&&next.has(id)?'flow':front.has(n.id)?'future':'dead'
+      const d=y===ty?`M${sx} ${y}H${ex}`:`M${sx} ${y}h14l24 ${Math.sign(ty-y)*24}V${ty-Math.sign(ty-y)*24}l24 ${Math.sign(ty-y)*24}H${ex}`
+      links.push(`<path class="${cls}${(cls==='flow'?routes.get(id):routes.get(n.id))||''}" d="${d}"/>`)
+    }
+    const body=`${icon(glyph)}<b>${kinds[type]}</b><span>${name}</span>`
+    const attr=`class="terminal ${live?'live':done?'visited':front.has(n.id)?'ahead' :'closed'}${routes.get(n.id)||''}" title="${kinds[type]} · ${name}" style="left:${x/10}%;top:${y/3.2}%;--ink:${color}"`
+    tiles.push(live?`<button ${attr} data-action="node:${j}" aria-label="Ir para ${kinds[type]} · ${name}">${body}</button>`:`<div ${attr}>${body}</div>`)
+  })
+  const cards=active.map(n=>{
+    const j=rows[r.step].indexOf(n),[glyph,color,label,description]=circuitTypes[n.kind]
+    const info=label?description:arenas[n.arena]+' · '+(n.rules.map(id=>mods[id][0]).join(' + ')||'Livre')+(n.kind==='trial'?' · '+trials[n.trial]:'')
+    const title=n.kind==='event'?events[n.event][0]:label||enemies[n.foe].name
+    const payout=economy.purse[n.kind]
+    const hint=payout?' · '+payout+' CR'+(n.kind==='trial'?' + '+economy.objective+' CR':''):''
+    return action('node:'+j,`<div class="scene" style="${sceneStyle(n.arena)}">${label?icon(glyph):botImage(n.foe)}</div><div><small style="color:${color}">${kinds[n.kind]}${hint}</small><strong>${title}</strong><p>${info}</p></div>`,'route-card')
+  }).join('')
+  return frame('Setor '+number(r.sector),'Rede  /  '+levels[r.diff]+'  /  '+(r.sector>3?'Infinito':'3 setores'),
+    `<div class="network"><svg aria-hidden="true" viewBox="0 0 1000 320" preserveAspectRatio="none">${links.join('')}</svg>${tiles.join('')}</div>
+    <div class="network-key"><small>Conexões disponíveis · ${r.step+1}/5</small><span>Selecione um nó iluminado</span></div>
+    <div class="choices">${cards}</div>`,action('home','Salvar e sair','sub')+action('copy',icon('seed')+' '+shareCode(r),'seed',false,'Copiar código da run'),'wide route-sheet',wallet(r))
+}
+
 function brief(r){
   const n=r.node,e=enemies[n.foe]
   return frame(e.name,kinds[n.kind]+'  /  '+arenas[n.arena],`<div class="scene splash" style="${sceneStyle(n.arena)}">${botImage(n.foe)}</div>
@@ -127,6 +167,8 @@ export function page(ui){
     case 'map':return mapView(r)
     case 'brief':return brief(r)
     case 'shop':return shopView(r)
+    case 'vault':return frame('Cofre de dados','Setor '+number(r.sector)+'  /  Extração',`<p>Retire um dos dois chips sem custo. Se os espaços estiverem ocupados, escolha qual substituir.</p>
+      <div class="grid cards loot">${r.loot.map(id=>action('loot:'+id,chipBody(id,level(r,id)+1)+'<b class="accent">'+(level(r,id)?'Melhorar':canInstall(r,id)?'Instalar':'Substituir')+'</b>','pick')).join('')}</div>`,action('skip','Trocar por '+economy.skip+' CR'),'medium',wallet(r))
     case 'loot':return lootView(r)
     case 'event':return eventView(r)
     case 'repair':return frame('Estação de reparo','Oficina',`<p>Escolha um serviço gratuito.</p><div class="stack">${action('fix','Recuperar '+economy.station+' de integridade','',r.hp>=r.max)}${action('guard','+2 escudos no próximo duelo')}</div>`,'','medium',wallet(r))
@@ -142,17 +184,23 @@ export function page(ui){
     case 'history':return frame('Histórico','Arquivo  /  '+p.history.length+' runs',`<div class="tabs">${action('badges',icon('medal')+'Conquistas · '+p.badges.length+'/'+badges.length)}</div>${p.history.map((h,i)=>`<div class="line"><div><strong>${h.result} · ${h.points} pts</strong><p>${h.date} · ${h.seed} · ${levels[h.diff]} · ${pads[h.pad][0]} · Setor ${h.sector}</p></div>${action('repeat:'+i,'Usar seed')}</div>`).join('')||'<p>Suas runs concluídas aparecerão aqui.</p>'}`,'','medium',backButton())
     case 'badges':return frame('Conquistas','Progresso permanente',badges.map(([a,b,c,k])=>`<div class="line item ${p[k]?'accent':''}">${icon(p[k]?'medal':'lock')}<div><strong>${a}</strong><p>${b} · ${c}</p></div></div>`).join(''),'','medium',backButton())
     case 'settings':return frame('Configurações','Sistema',`${[['music','Música'],['effects','Efeitos']].map(([id,n])=>`<label class="line">${n}<input id="${id}" type="range" min="0" max="100" value="${settings[id]}"></label>`).join('')}
-    ${[['muted','Silenciar'],['shake','Tremor de tela'],['crt','Luz e ambiente'],['lock','Capturar mouse']].map(([id,n])=>`<div class="line">${n}${action('option:'+id,settings[id]!==false?'Ligado':'Desligado',settings[id]!==false?'selected':'')}</div>`).join('')}
+    ${[['muted','Silenciar'],['shake','Tremor de tela'],['crt','Luz e ambiente'],['lock','Captura automática'],['smooth','Suavização do mouse']].map(([id,n])=>`<div class="line">${n}${action('option:'+id,settings[id]!==false?'Ligado':'Desligado',settings[id]!==false?'selected':'')}</div>`).join('')}
+    <div class="line">Movimento do mouse<div class="tabs">
+      ${action('mouseMode:relative','Relativo',!settings.absolute?'selected':'')}
+      ${action('mouseMode:absolute','Absoluto',settings.absolute?'selected':'')}
+    </div></div>
+    <p>No modo relativo, clique na quadra para capturar se a captura automática estiver desligada. No absoluto, a raquete acompanha o cursor livre.</p>
     <label class="line mouse-gain"><span>Sensibilidade do mouse capturado <output id="sensitivityValue">${gainLabel(settings.sensitivity??1)}</output></span><input id="sensitivity" type="range" min="${mouseGain.min}" max="${mouseGain.max}" step="${mouseGain.step}" value="${settings.sensitivity??1}"></label>
     <div class="gain-presets" role="group" aria-label="Sensibilidade rápida">${mouseGain.presets.map(n=>action('gain:'+n,gainLabel(n),n===settings.sensitivity?'selected':'')).join('')}</div>
     <div class="line">Efeitos visuais${action('garage',icon('paint')+'Personalizar')}</div>
 `,'','medium',backButton())
     case 'help':return frame('Como jogar','Manual  /  Cyber Pong Reboot',`<div class="manual"><h2>Defenda a esquerda</h2><p>Use W/S, setas, mouse, analógico esquerdo ou arraste na arena. A raquete rebate sozinha. Mire com as pontas e use o movimento para ajustar o ângulo. No computador, entrar na arena captura o mouse. Esc pausa e libera o cursor. Se a captura for recusada, mova o mouse dentro da arena. Clique nela para tentar de novo. Alt + Enter alterna a tela cheia. Faça a bola passar pelo rival até zerar sua integridade.</p>
     <h2>Swing e Perfect Hit</h2><p>Pressione F, clique, toque em Swing ou use A para ampliar o alcance. Acerte no último instante, a menos de ${tuning.perfectReach} pixels da raquete, para causar mais dano e ganhar ${tuning.energy[2]} de energia. Perfeitos e combos pagam até ${economy.skillBudget} CR por duelo. Chips de combate rendem até mais ${economy.chipBudget} CR.</p>
-    <h2>Contra-ataques</h2><p>O rival ganha energia ao devolver a bola. O alerta amarelo antecede a habilidade. Quando aparecer CORTE, proteja a altura do marcador de saída. Em trocas longas, a raquete rival perde mobilidade.</p>
+    <h2>Contra-ataques</h2><p>O rival ganha energia ao devolver a bola. Um arco rosa mostra o Swing defensivo. Ele pode gastar 78 EN para contra-atacar com Overdrive. O alerta amarelo antecede a habilidade. Quando aparecer CORTE, proteja a altura do marcador de saída. Em trocas longas, a raquete rival perde mobilidade.</p>
     <h2>Overdrive</h2><p>Com a barra cheia, pressione Espaço, botão direito, Overdrive ou X. O disparo acelera as bolas que já voltam ao inimigo. Se nenhuma estiver indo, ele fica armado. Pressione de novo para cancelar. A partir do quarto Overdrive defendido na mesma troca, o rival sofre ${tuning.overload} de dano por disparo defendido.</p>
-    <h2>Monte sua build</h2><p>Vença três setores. Sua vida e energia passam de um duelo a outro. Escolha um chip por vitória e combine duplicatas até o nível 3. Nas lojas, compre kits (Q ou LB) e células (E ou RB). Use Esc ou Start para pausar. O progresso é salvo neste navegador.</p>
-    <p>Cada escudo bloqueia um gol. O limite é de 5. Críticos acima de 100% convertem cada 10 pontos excedentes em +6,5% de dano. Danos seguidos têm 0,65 s de proteção. Chefes mudam de padrão ao perder um e dois terços de vida. Acompanhe os avisos amarelos.</p></div>`,'','medium',backButton())
+    <h2>Multiball</h2><p>Réplicas têm núcleo vazado, duram até 5,6 s ou 3 defesas e não se multiplicam. A primeira causa 32% de dano. O leque inteiro chega a 58% da força da melhor réplica. Reação em Cadeia amplia esse teto. Rebater réplicas rende até 6 de energia por troca, sem combo, cura ou créditos.</p>
+    <h2>Rede do setor</h2><p>As conexões ciano levam aos nós disponíveis. Caminhos apagados ficaram para trás. O cofre oferece duas opções de chip, mas passa longe da loja e do reparo. Todos os caminhos terminam no chefe.</p><h2>Monte sua build</h2><p>Vença três setores. Sua vida e energia passam de um duelo a outro. Escolha um chip por vitória e combine duplicatas até o nível 3. Nas lojas, compre kits (Q ou LB) e células (E ou RB). Use Esc ou Start para pausar. O progresso é salvo neste navegador.</p>
+    <p>Cada bloco representa 10% de integridade. Um escudo bloqueia uma bola principal ou o grupo de réplicas da troca. O limite é de 5. Críticos acima de 100% convertem cada 10 pontos excedentes em +6,5% de dano. Danos seguidos têm 0,65 s de proteção. Chefes mudam de padrão ao perder um e dois terços de vida. Acompanhe os avisos amarelos.</p></div>`,'','medium',backButton())
     case 'fight':return ''
     default:throw Error('Tela desconhecida '+screen)
   }
@@ -161,9 +209,9 @@ export function page(ui){
 export function makeHud(c){
   const r=c.r,n=r.node
   document.getElementById('court').style.cssText=sceneStyle(n.arena)
-  document.getElementById('topHud').innerHTML=`<div class="side"><div><b>${pads[r.pad][0]}</b><span id="hp"></span></div><div class="meter"><i id="health"></i></div><small id="condition"></small></div>
+  document.getElementById('topHud').innerHTML=`<div class="side">${rail('health',pads[r.pad][0])}<small id="condition"></small></div>
   <div class="score"><small>${arenas[n.arena]}　 /　 S${number(r.sector)}</small><b id="score"></b><small id="streak"></small></div>
-  <div class="side rival"><div><b>${enemies[n.foe].name}</b><span id="enemy"></span></div><div class="meter"><i id="damage"></i></div><small id="status"></small></div>
+  <div class="side rival">${rail('damage',enemies[n.foe].name)}<small id="status"></small></div>
   ${action('pause',icon('pause'),'tool',false,'Pausar')}`
   document.getElementById('bottomHud').innerHTML=`<div class="loadout">${action('pauseInv',c.ids.map(id=>sprite(id)).join('')||icon('chip'),'rack',false,'Inventário')}<small id="balance"></small></div>
   <div class="inputs">${action('med','', 'use')+action('cell','','use')+action('swing','<span class="shortcut">F</span> Swing','skill')+action('drive','<div id="energy"></div><span class="shortcut">Espaço</span><b id="trigger"></b>','skill')}</div>`
@@ -173,12 +221,14 @@ export function updateHud(c){
   const {r,f}=c
   const write=(id,value)=>{const el=document.getElementById(id);if(el.textContent!==value)el.textContent=value}
   const meter=(id,ratio)=>document.getElementById(id).style.width=Math.min(100,ratio*100)+'%'
-  meter('health',r.hp/r.max);meter('damage',f.hp/f.max);meter('energy',r.energy/c.cost)
-  write('hp',r.hp+'/'+r.max);write('enemy',f.hp+'/'+f.max)
-  write('condition',f.frost?'GELO':f.barrier?'BARREIRA '+f.barrier.toFixed(1)+'s':f.immune?'PROTEÇÃO':f.until?.faraday>f.t?'FARADAY '+(f.until.faraday-f.t).toFixed(1)+'s · '+f.shields+' ESC':'ESCUDOS '+f.shields+'  /  '+r.energy+' EN')
+  meter('energy',r.energy/c.cost)
+  updateRail('health',r.hp,r.max,f.shields,!!f.barrier)
+  updateRail('damage',f.hp,f.max,+!!f.guard,false,f.t-f.criticalAt<.16)
+  const status=f.frost?'GELO':f.barrier?'BARREIRA '+f.barrier.toFixed(1)+'s':f.immune?'PROTEÇÃO':f.until?.faraday>f.t?'FARADAY '+(f.until.faraday-f.t).toFixed(1)+'s':f.shields?f.shields+' ESC':''
+  write('condition',(status?status+' · ':'')+r.energy+' EN')
   write('score',String(r.points).padStart(7,'0'))
   write('streak','COMBO ×'+f.combo)
-  write('status',(f.freeze?'CONGELADO':f.loaded?moves[f.loaded][0]:f.guard?'ESCUDO':f.boss?'FASE '+f.phase:kinds[r.node.kind])+' · '+Math.floor(f.brain.en)+' EN')
+  write('status',(f.freeze?'CONGELADO':f.brain.swing?'SWING':f.loaded?moves[f.loaded][0]:f.guard?'ESCUDO':f.boss?'FASE '+f.phase:kinds[r.node.kind])+' · '+Math.floor(f.brain.en)+' EN')
   write('balance',r.cash+' CR · '+(r.node.kind==='trial'?trials[r.node.trial]+' · '+Math.floor(f.t)+'s':f.perfect+' PERFECT'))
   write('trigger',f.armed?'ARMADO':r.energy>=c.cost?'OVERDRIVE!':'OD '+r.energy+'/'+c.cost)
   const button=id=>document.querySelector('[data-action="'+id+'"]')

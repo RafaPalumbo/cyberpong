@@ -115,14 +115,6 @@ button.seed{font-size:.83em;max-width:100%;overflow-wrap:anywhere}
 .loot .pick,.shop .pick{min-height:220px}
 .empty{align-items:center;justify-content:center;opacity:.6}
 .btns{gap:6px;width:100%}
-.route{display:flex;align-items:center;justify-content:space-between;gap:6px;position:relative;padding:18px 0 36px}
-.route:before{content:"";position:absolute;left:5%;right:5%;height:2px;background:repeating-linear-gradient(90deg,#646794 0 6px,transparent 6px 12px);top:calc(50% - 9px)}
-.nodes{display:grid;gap:10px;z-index:1}
-.nodes div{display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:.86em;gap:.7em;min-width:118px;background:#191c3b;padding:.9em;color:#b8bbdc;border:1px solid #424774}
-.nodes:last-child div{color:var(--b)}
-.nodes.here div{border-color:var(--a);color:var(--a);background:#123546;box-shadow:0 0 20px #30fff51f}
-.nodes.past div{color:#62668b}
-.nodes div.done{color:#59dcab}
 .choices,.cols,.stats{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:20px}
 .stats{grid-template-columns:repeat(3,1fr)}
 .stats strong{font-size:clamp(20px,3vw,35px)}
@@ -149,9 +141,6 @@ body:has(#stage:not([hidden])) #sky{background:#06071b}
 .side>div:first-child{display:flex;justify-content:space-between;gap:6px;align-items:center;text-transform:uppercase}
 .side span{font-size:.78em}
 .side small{color:var(--a)}.rival small{color:var(--b)}
-.meter{background:#31294e;height:.58em;margin:.22em 0 0}
-.meter i{display:block;height:100%;background:var(--a);transition:width .14s}
-.rival i{background:var(--b)}
 .score{display:flex;align-items:center;justify-content:center;gap:.65em;text-align:center;min-width:22%;flex-wrap:wrap}
 .score b{font-size:1.58em;letter-spacing:.09em}
 .score small{color:#d9d4ff}
@@ -170,7 +159,6 @@ body:has(#stage:not([hidden])) #sky{background:#06071b}
 @media(max-width:900px){
  :root{font-size:14px}
  .pads{grid-template-columns:repeat(3,1fr)}
- .nodes div{min-width:87px;padding:.65em}
  .sheet{padding:22px}
  .home{width:min(43vw,61dvh);left:6vw}
  .home .start{font-size:min(1.86vw,2.6dvh)}
@@ -203,8 +191,6 @@ body:has(#stage:not([hidden])) #sky{background:#06071b}
  .sheet{padding:17px}
  .pads,.stats{grid-template-columns:repeat(2,1fr)}
  .pads .paddle{width:26px;height:78px}
- .nodes div{min-width:0;width:39px;height:39px}
- .nodes span{display:none}
  .loot,.shop{grid-template-columns:1fr}
  .loot .pick,.shop .pick{min-height:0;gap:7px}
  .pick,.grid{gap:9px}
@@ -316,3 +302,85 @@ p,button,label{font-kerning:normal}
  .mouse-gain{align-items:stretch;flex-direction:column;gap:.5em}
  .mouse-gain input[type=range]{width:100%;max-width:100%}
 }
+
+/* Setor · trilhas de cobre, sinais ativos e terminais */
+.sheet.route-sheet{width:min(100%,1200px);padding:clamp(15px,2vw,32px)}
+.route-sheet header{padding-bottom:14px;margin-bottom:16px}
+.route-sheet .actions{margin-top:18px}
+.network{position:relative;isolation:isolate;height:clamp(274px,36dvh,390px);border-block:1px solid #334266;
+ background:radial-gradient(circle,#7278a53d 1px,transparent 1.5px) 0 0/16px 16px,linear-gradient(105deg,#10223a,#090e26 43%,#190e2b)}
+.network>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.network>svg path{fill:none;stroke:#606397;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:bevel}
+.network>svg path.dead{stroke:#383959;stroke-dasharray:3 6}
+.network>svg path.lit,.network>svg path.flow{stroke:var(--a);stroke-width:3;filter:drop-shadow(0 0 4px #1dd2c88a)}
+.network>svg path.flow{stroke-dasharray:12 5;animation:transmit .72s linear infinite}
+@keyframes transmit{to{stroke-dashoffset:-34}}
+.network .terminal,.network .terminal:active:enabled{position:absolute;width:15.1%;height:25.2%;transform:translate(-50%,-50%);background:#161a39;border:1px solid #464c7a;display:grid;grid-template-columns:1fr;justify-items:center;align-content:center;gap:3px;font:600 clamp(11px,1.05vw,15px)/1.15 CPInterface,system-ui,sans-serif;text-align:center;padding:3px;transition:background .2s,box-shadow .2s}
+.terminal:before{content:"";position:absolute;top:-1px;left:-1px;width:24%;height:3px;background:var(--ink)}
+.terminal .ico{width:1.35em;height:1.35em;color:var(--ink)}
+.terminal b{text-transform:uppercase;font:700 .92em CPMono,monospace;color:var(--ink);letter-spacing:.08em}
+.terminal span{font-weight:550;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e1e4ff}
+.terminal.closed{opacity:.34}
+.terminal.visited{background:#10353e;border-color:#278c99}
+.terminal.visited:after{position:absolute;content:"";top:8px;right:7px;border:solid var(--a);border-width:0 2px 2px 0;width:5px;height:10px;transform:rotate(45deg)}
+.network button.live{background:#11354c;border-color:var(--a);box-shadow:0 0 16px #00ddeb34,inset 0 0 17px #29e7d324;animation:connect .3s ease-out}
+.network button.live:before{width:100%;height:2px;background:var(--a)}
+.network button.live:is(:hover,:focus-visible):enabled{background:#125266;box-shadow:0 0 23px #26fff584;border-color:white}
+@keyframes connect{0%{opacity:.3;transform:translate(-57%,-50%)}}
+.network-key{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:15px;flex-wrap:wrap}
+.network-key span{font-size:.84em;color:#bfc9e9}
+.route-sheet .choices{margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.route-sheet .route-card{gap:12px;min-height:94px}
+.route-sheet .scene{width:28%;min-height:100px}
+.route-sheet .route-card strong{font-size:1.16em}
+.route-sheet .route-card small{font-size:.73em;letter-spacing:.06em}
+.route-sheet .route-card p{line-height:1.22;margin-bottom:4px}
+@media(max-width:850px){
+ .network .terminal{width:16.3%}
+ .terminal b{font-size:.89em;letter-spacing:0}
+ .route-sheet .choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,192px),1fr))}
+ .route-sheet .scene{width:21%}
+ .route-sheet .scene>.ico{width:26px}
+}
+@media(max-width:590px){
+ .network{height:233px}
+ .terminal span,.network-key span{display:none}
+ .network .terminal{width:17.6%;font-size:clamp(8px,2.55vw,12px);padding:0;gap:5px}
+ .terminal .ico{width:1.8em;height:1.8em}
+ .route-sheet header{gap:6px}
+ .route-sheet .choices{grid-template-columns:1fr;gap:7px}
+ .route-sheet .route-card,.route-sheet .scene{min-height:73px}
+ .route-sheet .scene img{max-height:68px}
+ .route-sheet .route-card{font-size:.91em}
+}
+
+
+/* Um bloco mostra um décimo. As duas camadas compartilham a fração exata. */
+.rail{--life:var(--a);display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(2px,.22vw,5px);height:.89em;margin:.24em 0 .06em}
+.rival .rail{--life:var(--b)}
+.rail i{position:relative;background:#2b284a;box-shadow:inset 0 0 0 1px #6b719548}
+
+.rail s,.rail u{position:absolute;inset:0 auto 0 0;display:block}
+.rail s{background:linear-gradient(#ffffff64 0 12%,transparent 12% 78%,#040c3836 78%),var(--life);box-shadow:0 0 .46em color-mix(in srgb,var(--life) 18%,transparent)}
+.rail u{background:#fffbdf}
+.rail.impact u{background:#ffbe40}
+.rail.low{--life:#ff5b46;animation:danger .72s ease-in-out infinite alternate}
+@keyframes danger{to{filter:brightness(1.4) drop-shadow(0 0 5px #ff491766)}}
+.rail .broken:after{content:"";position:absolute;left:38%;top:40%;width:.23em;height:.23em;color:var(--life);background:currentColor;box-shadow:.56em .16em white,-.34em -.26em,-.6em .29em,.1em -.4em white;animation:fracture .44s ease-out both}
+.rail.impact .broken:after{color:#ffc548;animation-duration:.6s}
+@keyframes fracture{0%{transform:scale(.7)}to{opacity:0;transform:translateY(-.8em) scale(1.8) rotate(-40deg)}}
+.guards{display:flex;gap:.21em}
+.guards i{width:.91em;height:1.09em;clip-path:polygon(0 12%,50% 0,100% 12%,100% 65%,50% 100%,0 65%);background:linear-gradient(90deg,#73bfff 50%,#d6faff 50%)}
+.guards .field{width:1.15em;background:#ffde65;animation:danger .45s infinite alternate}
+@media(prefers-reduced-motion:reduce){
+ .network path.flow,.network button.live,.rail.low,.guards .field{animation:none}
+ .rail .broken:after{display:none}
+}
+
+.route-sheet:has([data-action="node:0"]:is(:hover,:focus-visible)) .terminal.way0{border-color:var(--a);background:#12384a}
+.route-sheet:has([data-action="node:0"]:is(:hover,:focus-visible)) .network>svg path.way0{stroke:var(--a);stroke-width:3;stroke-dasharray:12 5;animation:transmit .72s linear infinite}
+.route-sheet:has([data-action="node:1"]:is(:hover,:focus-visible)) .terminal.way1{border-color:var(--a);background:#12384a}
+.route-sheet:has([data-action="node:1"]:is(:hover,:focus-visible)) .network>svg path.way1{stroke:var(--a);stroke-width:3;stroke-dasharray:12 5;animation:transmit .72s linear infinite}
+.route-sheet:has([data-action="node:2"]:is(:hover,:focus-visible)) .terminal.way2{border-color:var(--a);background:#12384a}
+.route-sheet:has([data-action="node:2"]:is(:hover,:focus-visible)) .network>svg path.way2{stroke:var(--a);stroke-width:3;stroke-dasharray:12 5;animation:transmit .72s linear infinite}
+@media(prefers-reduced-motion:reduce){.route-sheet .network>svg path{animation:none!important}}

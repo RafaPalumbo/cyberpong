@@ -1,3 +1,4 @@
+import {rivalSwing} from './rival.js'
 import {foesConfig,tuning} from './balance.js'
 import {cutExit} from './physics.js'
 import {chassis} from './foes.js'
@@ -116,6 +117,11 @@ export class Render {
     const rival=this.opponents[r.node.foe]
     if(rival?.naturalWidth)drawOpponent(ctx,rival,r.node.foe,f,this.impact)
     else rect(913,f.ey-f.eh/2,5,f.eh,pink)
+    if(f.brain.swing){
+      ctx.strokeStyle=pink;ctx.lineWidth=4;ctx.beginPath()
+      ctx.ellipse(912,f.ey,rivalSwing.reach+7,f.eh/2+rivalSwing.height,0,1.72,4.56)
+      ctx.stroke()
+    }
     if(f.warn)text('!  '+moves[f.warn][0].toUpperCase()+'  '+f.cool.toFixed(1),750,top+33,yellow,17)
     if(f.warn==='cut'||f.loaded==='cut'||f.balls.some(b=>b.cut)){
       const x=foesConfig.cutX
@@ -148,7 +154,11 @@ export class Render {
         ctx.globalAlpha=Math.min(1,ctx.globalAlpha/.82)
       }
       ctx.shadowBlur=f.balls.length>12?0:16;ctx.shadowColor=color
-      ctx.fillStyle=ice;ctx.beginPath();ctx.arc(b.x,b.y,8,0,Math.PI*2);ctx.fill()
+      ctx.fillStyle=b.clone?'#111434':ice;ctx.beginPath();ctx.arc(b.x,b.y,8,0,Math.PI*2);ctx.fill()
+      if(b.clone){
+        ring(b.x,b.y,5,ice,1.5)
+        if(b.expiry-f.t<.7)ctx.globalAlpha*=.6
+      }
       ring(b.x,b.y,9,color,b.od?4:2);ctx.shadowBlur=0;ctx.globalAlpha=1
     }
     for(const p of this.fx){

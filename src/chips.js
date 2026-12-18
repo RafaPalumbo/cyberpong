@@ -1,3 +1,4 @@
+import {echoes} from './volley.js'
 // Stable IDs are indices. Event priority follows the silicon bus, never purchase order.
 export const rarity=['Comum','Incomum','Raro','Épico','Lendário','Corrompido']
 export const colors=['#c1cced','#69ffb0','#49cfff','#c493ff','#ffcf5c','#ff526c']
@@ -87,8 +88,8 @@ chip('Corrente',0,29,[3,5,6],'Cada elo soma # de dano até o elo 16.',{hit:(c,v,
 chip('Cache',1,30,[4,7,9],'Retenha até # elos ao sofrer um gol.',{damage:(c,v)=>c.f.keep=Math.min(c.f.combo,v)})
 chip('Ping',0,27,[6,10,13],'A cada 3 elos ganhe # CR.',{hit:(c,v)=>c.f.combo%3===0&&c.pay(v,true)})
 chip('Echo Shield',2,57,[1,2,3],'A cada 6 elos, ganhe # de escudo.',{hit:(c,v)=>c.f.combo%6===0&&c.shield(v)})
-chip('Cluster',4,113,[3,5,7],'Overdrive cria # cópias de cada bola lançada.',{launch:(c,v,b)=>b.copies+=v})
-chip('Reação em Cadeia',3,69,[21,39,53],'Cópias que marcam gol somam # de dano.',{score:(c,v,b)=>b.clone&&(b.damage+=v)})
+chip('Cluster',4,113,[3,5,7],'Overdrive cria # cópias da bola principal.',{launch:(c,v,b)=>b.copies+=v})
+chip('Reação em Cadeia',3,69,[21,39,53],'Réplicas perdem menos dano. Teto +# pontos percentuais, ampliado por até 3 chips de duplicação.')
 chip('Triângulo',2,60,[9,16,22],'A cada 3 defesas, crítico garantido e +# de dano.',{hit:(c,v,b)=>{if(c.f.hits%3)return false;b.crit=true;b.damage+=v}})
 chip('Tempestade',5,64,[1,2,3],'Swing cria # cópias. Devoluções inimigas ficam 95 px/s mais rápidas.',{swing:(c,v,b)=>b.copies+=v})
 
@@ -110,6 +111,7 @@ export function describe(id,n=1){
 }
 export function dispatch(c,event,b){
   for(const id of c.ids){
+    if(b?.clone&&!echoes.passives.has(id))continue
     const fn=chips[id].hooks[event], n=c.lv(id)
     if(fn&&n&&fn(c,power(id,n),b)!==false){
       c.onProc?.(id,event)

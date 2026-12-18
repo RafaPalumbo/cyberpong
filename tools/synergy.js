@@ -6,7 +6,7 @@ const {Battle,ball}=await load('combat'),{STEP}=await load('physics')
 const {newRun,route,stream}=await load('world'),{buy}=await load('economy')
 const core={10:3,17:1,20:3,32:3,48:3}
 const sets={print:core,full:{...core,17:3},noLoop:{...core,20:0},noVamp:{...core,10:0},noCrit:{...core,48:0},noBarrier:{...core,17:0},
-  capacitor:{17:3,20:3,22:3,28:3,78:3}, swarm:{60:3,66:3,69:3,70:3,17:3}, highRisk:{49:3,44:3,8:3,79:3,42:3}}
+  capacitor:{17:3,20:3,22:3,28:3,78:3}, swarm:{60:3,66:3,69:3,70:3,17:3}, chain:{60:3,66:3,69:3,70:3,67:3}, hybrid:{60:3,66:3,67:3,47:3,49:3}, highRisk:{49:3,44:3,8:3,79:3,42:3}}
 function ready(seed,pad,build){
   const r=newRun('CASE'+seed,pad,4,{boss:true,elite:true})
   r.sector=3;r.node={...route(r)[4][0],foe:15+seed%6};r.chips={...build}

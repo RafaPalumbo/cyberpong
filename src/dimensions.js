@@ -1,0 +1,1 @@
+export const STEP=1/120, MAX_BALLS=36, LEFT=55, RIGHT=905

@@ -13,7 +13,7 @@ export function install(r,id){
 export const repair=(r,n)=>r.hp=clamp(r.hp+n,1,r.max)
 export function offers(r,shop=false){
   const rand=stream(r.node.id+(shop?'shop'+r.reroll:'loot'))
-  const strong=['elite','boss','trial','arena'].includes(r.node.kind)
+  const strong=['elite','boss','trial','arena','vault'].includes(r.node.kind)
   let bag=chips.filter(x=>(r.rare||![70,78].includes(x.id))&&level(r,x.id)<3)
   const ids=[]
   for(let k=0;k<(shop?4:3);k++){

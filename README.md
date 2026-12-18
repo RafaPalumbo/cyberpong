@@ -6,6 +6,12 @@ Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas e
 
 ![Duelo no terraço](assets/scenes/duel.webp)
 
+## Atualização 1.4.0
+
+Cada setor agora mostra uma rede completa. Siga as conexões acesas até o chefe. Passe o mouse ou use o foco do teclado para destacar os caminhos que cada escolha preserva. Os adversários freiam, disputam ângulos e usam Swing e Overdrive. Os dez blocos de integridade permitem ler danos parciais. As bolas com centro vazado dividem o dano da salva.
+
+O [relatório da versão 1.4.0](docs/ATUALIZACAO-1.4.0.md) explica os cálculos, os testes e a migração. Há [instruções para Fedora, Arch e Windows](desktop/README.md). A base da web e do aplicativo é a mesma.
+
 ## Atualização 1.3.0
 
 O adversário lê a trajetória em intervalos, mira espaços livres e precisa de energia e tempo para usar uma habilidade. Aprenda as três fases de cada chefe na prévia. Em Insano e Ruptura, o Corte mostra a saída prevista em amarelo. Antecipe a defesa. Em trocas longas, a raquete adversária perde mobilidade. A partir do quarto Overdrive defendido na mesma troca, cada disparo defendido causa 7 de dano direto por sobrecarga.
@@ -60,13 +66,13 @@ O navegador guarda o progresso localmente em `cyberpong.reboot.v1`. Ao jogar pel
 | Inventário | I durante o duelo | Chips no rodapé | Pelo menu de pausa |
 | Navegar | Setas, Tab, Enter e Esc | Clicar ou tocar | Direcional, A e B |
 
-Entrar e retomar solicitam captura do mouse em computadores. Esc libera e pausa, assim como perder o foco ou a captura. Clique na quadra se o navegador exigir outra interação. A opção **Capturar mouse** permite voltar ao controle absoluto. Alt + Enter alterna entre janela e tela cheia.
+Entrar e retomar solicitam captura do mouse em computadores. Esc libera e pausa, assim como perder o foco ou a captura. Clique na quadra se o navegador exigir outra interação. Em **Configurações**, o modo **Absoluto** mantém o cursor livre. Em **Relativo**, você pode desativar a captura automática e clicar na quadra para capturar. A suavização começa desligada. Alt + Enter alterna entre janela e tela cheia.
 
 A defesa automática cobre a altura da raquete. As pontas dão mais ângulo e a velocidade vertical da raquete influencia o disparo. O Swing estende o alcance por 160 ms. O Perfect Hit exige contato nos primeiros 68 ms e até 50 unidades da face, antes dos modificadores. Um Overdrive sem bola em saída fica armado até o próximo acerto. A segunda ativação cancela a reserva.
 
 ## Regras da run
 
-Cada um dos três setores tem cinco etapas. O primeiro combate de uma run sempre tem campo livre. A segunda rota pode levar a um evento, uma anomalia ou um desafio com 32 CR extras. Uma loja sempre aparece na terceira etapa. Há uma alternativa à elite e um chefe no fim. Entre setores, o jogador recupera 18 de integridade. Ao vencer o terceiro chefe, escolha registrar a vitória ou prosseguir no infinito.
+Cada um dos três setores tem cinco etapas. O primeiro combate de uma run sempre tem campo livre. A segunda etapa oferece três caminhos. Os desafios rendem 32 CR extras quando você cumpre o objetivo. A conexão escolhida define quais serviços permanecem acessíveis entre loja, reparo e cofre. Depois vem um combate e, por fim, o chefe. Entre setores, o jogador recupera 18 de integridade. Ao vencer o terceiro chefe, escolha registrar a vitória ou prosseguir no infinito.
 
 A derrota encerra a build. Começar uma nova run substitui a anterior, com aviso na configuração. Continuar uma batalha salva abre a pausa. Um registro do duelo é gravado a cada 1,5 s, na pausa e ao sair. Dados de progresso incluem conquistas, chips encontrados e até 40 resultados. A campanha e o PvP da versão anterior continuam na [branch principal](https://github.com/RafaPalumbo/cyberpong/tree/main).
 
@@ -78,7 +84,7 @@ Use o botão da seed no mapa. Cole o código inteiro no campo Seed da configura�
 
 ### Algumas builds
 
-- **Enxame** combina Dual Core, Fork, Tempestade e Cluster. Uma única ativação de Overdrive pode produzir vários leques de cópias.
+- **Enxame** combina Dual Core, Fork, Tempestade e Cluster. Use Reação em Cadeia para aumentar o teto do grupo. Só a bola principal gera novas cópias.
 - **Recirculação** usa Volt, Quantum Loop, Carga Dupla e Ressonância para encadear disparos.
 - **Bastião** usa Mirror Protocol, Aegis, Blindagem Ativa e Vampire Circuit para converter defesa em pressão.
 - **Precisão** combina Ronin, Janela, Precisão, Critical Error e Glass Cannon. O dano recebido dobra.
@@ -92,15 +98,15 @@ A referência de origem foi o commit `49c5231b6b658862b7f14e33914f4b84f6adec40`.
 | --- | --- |
 | `src/balance.js` | Economia, fundamentos, dificuldades, custos de energia e táticas dos chefes |
 | `src/world.js` | Conteúdo, PRNG, geração das rotas e códigos |
-| `src/physics.js`, `src/ai.js` | Integração, obstáculos, colisões e padrões telegrafados |
-| `src/combat.js`, `src/chips.js` | Estado do duelo, eventos, passivos e sinergias |
+| `src/physics.js`, `src/ai.js`, `src/rival.js` | Integração, obstáculos, colisões e padrões telegrafados |
+| `src/combat.js`, `src/chips.js`, `src/volley.js` | Estado do duelo, eventos, passivos e sinergias |
 | `src/economy.js`, `src/progress.js` | Transações, contratos, salvamento e desbloqueios |
 | `src/render.js`, `src/audio.js` | Efeitos Canvas, sprites e sequenciamento Web Audio |
-| `src/type.js`, `src/ui.js`, `src/main.js` | Letras e ícones, telas, ações e loop |
+| `src/type.js`, `src/ui.js`, `src/integrity.js`, `src/pointer.js`, `src/main.js` | Letras e ícones, telas, barras de vida, entrada e loop |
 | `assets/` | [Identidade, folhas de sprites, cenários, música e shader](assets/README.md) |
 | `build.py`, `sw.js` | Empacotamento portátil e cache da versão modular |
 
-O barramento ordena cada evento pelo ID persistente do chip. A sequência da rebatida passa por contato, Swing, Perfect, crítico, Overdrive e cópias. Gol e dano têm eventos próprios. Os efeitos passivos são consultados no ponto de consumo. As cópias entram após a iteração de física, sem disparar os mesmos eventos de criação. O limite é de 36 bolas, 5 escudos e 3 níveis por chip. Uma janela de 650 ms evita dano múltiplo instantâneo. A simulação usa o gerador da partida, enquanto sorteios de mapa, chefe, loja e loot usam fluxos separados. Partículas e ruído de áudio ficam fora da simulação.
+O barramento ordena cada evento pelo ID persistente do chip. A sequência da rebatida passa por contato, Swing, Perfect, crítico, Overdrive e cópias. Gol e dano têm eventos próprios. Os efeitos passivos são consultados no ponto de consumo. As cópias entram após a iteração de física, sem disparar os mesmos eventos de criação. O limite é de 36 bolas, 5 escudos e 3 níveis por chip. Um gol da bola principal contra o jogador dá 650 ms de proteção. O dano das réplicas tem um orçamento por lado e por saque. A simulação usa o gerador da partida, enquanto sorteios de mapa, chefe, loja e loot usam fluxos separados. Partículas e ruído de áudio ficam fora da simulação.
 
 ## Verificação
 
@@ -108,6 +114,7 @@ Use Node.js 22+ e Python 3.10+. Rode os comandos a partir da raiz.
 
 ```sh
 node tests/engine.test.js
+node tests/evolution.test.js
 node tests/balance.test.js
 node tests/release.test.js
 node tests/polish.test.js

@@ -88,7 +88,7 @@ test('telas de todas as rotas, recompensas e infinito',()=>{
     r.node={...route(r)[4][0],foe:i}
     ui.screen='brief';assert.match(page(ui),/data-action="fight"/)
   }
-  enterNode(r,route(r)[2][0]);ui.screen='shop';assert.match(page(ui),/data-action="roll"/)
+  r.step=2;r.path=route(r).slice(0,2).map(row=>row[0].id);enterNode(r,route(r)[2][0]);ui.screen='shop';assert.match(page(ui),/data-action="roll"/)
   r.phase='loot';r.loot=[2,4,6];r.fight={earned:18,perfect:1,hits:6,best:4}
   for(const k of ['repair','inventory','loot','replace','pause','loss','victory','map']){
     ui.screen=k;assert.ok(!/NaN|undefined/.test(page(ui)),k)
@@ -143,7 +143,7 @@ test('a versão distribuída solta na pausa e na perda de foco e libera a loja',
   g.click('inventory');g.click('back');g.click('home')
   assert.deepEqual(g.lockStats,{requests:3,releases:3})
   const p=defaults();p.run=newRun('SHOP')
-  enterNode(p.run,route(p.run)[2][0])
+  p.run.step=2;p.run.path=route(p.run).slice(0,2).map(row=>row[0].id);enterNode(p.run,route(p.run)[2][0])
   const shop=game(JSON.stringify(p))
   shop.click('continue');assert.equal(shop.screen(),'shop');assert.equal(shop.lockStats.requests,0)
 })
@@ -303,3 +303,50 @@ test('mesmo deslocamento físico move a raquete em proporção ao ganho após re
     assert.equal(snapshot(g).y,240+2*gain)
   }
 })
+
+test('cofre no HTML, troca de chip, retomada e caminho persistente',()=>{
+  const p=defaults(),r=p.run=newRun('JOIN')
+  r.step=2;r.path=[route(r)[0][0].id,route(r)[1][2].id]
+  r.chips={1:1,2:1,3:1,4:1,5:1}
+  const g=game(JSON.stringify(p))
+  g.click('continue')
+  assert.doesNotMatch(g.view(),/data-action="node:0"/)
+  g.click('node:2')
+  assert.equal(g.screen(),'vault')
+  const opened=JSON.parse(g.save()).run
+  assert.equal(opened.loot.length,2)
+  const again=game(g.save());again.click('continue')
+  assert.equal(again.screen(),'vault')
+  const item=opened.loot.find(id=>!r.chips[id])??opened.loot[0]
+  again.click('loot:'+item)
+  if(again.screen()==='replace')again.click('swap:1')
+  const next=JSON.parse(again.save()).run
+  assert.equal(again.screen(),'map')
+  assert.equal(next.chips[item],(r.chips[item]||0)+1)
+  assert.equal(next.cash,r.cash)
+  assert.deepEqual(next.path,opened.path)
+  assert.deepEqual(next.network,r.network)
+  assert.equal(next.step,3)
+  assert.ok(!next.loot)
+  assert.deepEqual(again.lockStats,{requests:0,releases:0})
+})
+test('captura automática e modo relativo independentes, clique para capturar, suavização persistente',()=>{
+  const g=game()
+  g.events.pointerdown({target:{closest:()=>null},pointerType:'mouse'})
+  for(const k of ['settings','option:lock','option:smooth','back','new','difficulty','begin','node:0','fight'])g.click(k)
+  assert.equal(g.lockStats.requests,0)
+  g.events.courtpointerdown(mouseEvent())
+  assert.equal(g.lockStats.requests,1)
+  g.events.courtpointermove(mouseEvent({movementY:120}))
+  g.run(1)
+  g.click('pause')
+  const p=JSON.parse(g.save())
+  assert.ok(p.settings.smooth&&!p.settings.lock)
+  assert.equal(p.settings.absolute,false)
+  assert.ok(p.run.fight.y>240&&p.run.fight.y<360)
+  assert.equal(g.lockStats.releases,1)
+  g.click('settings');g.click('mouseMode:absolute');g.click('back');g.click('resume')
+  g.events.courtpointerdown(mouseEvent({clientY:340}))
+  assert.equal(g.lockStats.requests,1)
+})
+

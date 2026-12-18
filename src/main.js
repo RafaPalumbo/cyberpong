@@ -19,8 +19,9 @@ const host=window.webkit?.messageHandlers?.cyberPong
 const p=restore(host&&window.cpProfile?{getItem:()=>window.cpProfile}:storage),opts=p.settings
 // Profiles from 1.2.0 have no sensitivity setting. Keep the old browser
 // mapping and shorten the travel required for captured desktop input.
+opts.absolute??=false
 const upgradeLights=host&&opts.sensitivity==null&&opts.crt===false&&opts.lock===false
-if(upgradeLights){opts.crt=true;opts.lock=true}
+if(upgradeLights){opts.crt=true;opts.lock=true;opts.absolute=false}
 if(!Number.isFinite(opts.sensitivity)||opts.sensitivity<mouseGain.min||opts.sensitivity>mouseGain.max)
   opts.sensitivity=host?2.5:1
 function fullscreen(){
@@ -40,7 +41,7 @@ const capture=new Capture(document,court,()=>active()&&!battle?.f.end,()=>{
   lockLost=performance.now()
   pause()
 },say)
-const controls=new CourtInput(capture,input,()=>battle.f.y,act,()=>opts.lock,
+const controls=new CourtInput(capture,input,()=>battle.f.y,act,()=>!opts.absolute,
   ()=>opts.sensitivity,()=>battle.f.ph/2+battle.f.edge)
 function resizeSurface(){
   capture.height=0
@@ -49,7 +50,7 @@ function resizeSurface(){
 }
 window.addEventListener('resize',resizeSurface)
 function grab(){
-  if(opts.lock&&lastPointer!=='touch'&&lastPointer!=='pen'&&lastPointer!=='pad'
+  if(opts.lock&&!opts.absolute&&lastPointer!=='touch'&&lastPointer!=='pen'&&lastPointer!=='pad'
       &&(lastPointer==='mouse'||window.matchMedia?.('(any-pointer:fine)').matches))capture.request()
 }
 const active=()=>ui.screen==='fight'
@@ -92,7 +93,7 @@ function back(){
   if(active()){pause();return}
   if(ui.screen==='pause'){if(performance.now()-lockLost>280)go('fight');return}
   if(stack.length)show(stack.pop())
-  else if(['brief','map','shop','loot','event','repair'].includes(ui.screen)){persist();go('home')}
+  else if(['brief','map','shop','vault','loot','event','repair'].includes(ui.screen)){persist();go('home')}
   else if(['victory','loss'].includes(ui.screen))act('finish')
 }
 function pause(){
@@ -148,7 +149,11 @@ function act(raw){
     case 'gain':
       if(ui.screen!=='settings'||!mouseGain.presets.includes(id))return
       opts.sensitivity=id;break
-    case 'option':opts[arg]=!opts[arg];sound.sync();break
+    case 'option':
+      opts[arg]=!opts[arg]
+      if(arg==='lock'&&opts.lock)opts.absolute=false
+      sound.sync();break
+    case 'mouseMode':opts.absolute=arg==='absolute';if(opts.absolute)opts.lock=false;break
     case 'garage':openPage('garage');return
     case 'equip':{
       const value=Number(raw.split(':')[2])
@@ -171,7 +176,7 @@ function act(raw){
       else say('Seed '+shareCode(r))
       return
     }
-    case 'node':enterNode(r,route(r)[r.step][id]);enter();return
+    case 'node':if(ui.screen==='map'&&enterNode(r,route(r)[r.step][id]))enter();return
     case 'fight':r.phase='fight';enter();return
     case 'trade':if(trade(r,events[r.node.event][id+2])){sound.play('install');nextRoom()}return
     case 'fix':repair(r,economy.station);nextRoom();return
@@ -185,7 +190,7 @@ function act(raw){
     case 'sell':case 'buy':case 'up':case 'slot':case 'heal':case 'med':case 'cell':case 'roll':
       if(buy(r,cmd,id)){sound.play('buy');say(cmd==='roll'?'Ofertas renovadas':cmd==='sell'?'Chip vendido':cmd==='up'?'Nível aumentado':'Compra concluída')}
       break
-    case 'infinite':r.sector++;r.phase='map';repair(r,economy.sectorHeal);enter();return
+    case 'infinite':r.sector++;route(r);r.phase='map';repair(r,economy.sectorHeal);enter();return
     case 'retry':begin(r);return
     case 'finish':record(p,r.phase==='loss'?'Derrota':'Vitória');persist();go('home');return
   }
@@ -314,9 +319,13 @@ function tickFrame(now){
   if(active()){
     const f=battle.f
     input.axis=axis||Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
-    if(input.axis)input.y=null
+    if(input.axis){input.y=null;input.pointer=false}
+    input.smooth=!!opts.smooth
     lag+=dt
     while(lag>=STEP){battle.step(STEP,input);lag-=STEP}
+    // Even if no simulation step is due on a 144+ Hz display, publish the
+    // pointer position this frame. Collision detection stays at 120 Hz.
+    if(input.pointer&&!input.smooth&&!f.end&&!f.frost)battle.followPointer(input,0)
     if(f.end&&capture.locked)capture.release()
     painter.draw(battle,dt)
     if(++frames%3===0)updateHud(battle)

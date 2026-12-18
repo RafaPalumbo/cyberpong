@@ -1,6 +1,7 @@
+import {route,destinations,migrateRoute} from './world.js'
 import {economy} from './balance.js'
 import {offers,repair} from './economy.js'
-export const defaults=()=>({v:1,history:[],seen:[],badges:[],settings:{music:46,effects:65,muted:false,crt:true,shake:true,lock:true,trail:0,sparks:0,strike:0},run:null})
+export const defaults=()=>({v:1,history:[],seen:[],badges:[],settings:{music:46,effects:65,muted:false,crt:true,shake:true,lock:true,smooth:false,trail:0,sparks:0,strike:0},run:null})
 export const badges=[
  ['Primeiro boot','Vença um duelo','Raquete Spectra','first'],
  ['Pulso limpo','Faça 3 Perfect Hits na run','Rastro solar','pulse'],
@@ -22,11 +23,13 @@ export function restore(storage){
   try{
     const p=JSON.parse(storage.getItem(key))
     if(p?.v===1&&p.settings&&Array.isArray(p.history)&&Array.isArray(p.badges)){p.settings={...defaults().settings,...p.settings}
+      p.settings.absolute??=!p.settings.lock
       for(const k of ['skin','finish','reactor','paint'])delete p.settings[k]
       for(const [k,max] of [['trail',4],['sparks',2],['strike',3]]){
         const v=p.settings[k]
         if(!Number.isInteger(v)||v<0||v>max)p.settings[k]=0
       }
+      if(p.run)migrateRoute(p.run)
       return p}
   }catch{}
   return defaults()
@@ -35,9 +38,14 @@ export function save(storage,p){
   try{storage.setItem(key,JSON.stringify(p));return true}catch{return false}
 }
 export function enterNode(r,n){
-  r.node=n;r.path.push(n.id)
+  if(r.phase!=='map'||!n)return false
+  const target=destinations(r).find(v=>n.id===v.id)
+  if(!target||r.path.includes(target.id))return false
+  r.node=n=target;r.path.push(n.id)
   if(n.kind==='shop'){r.phase='shop';r.reroll=0;r.stock=offers(r,true)}
+  else if(n.kind==='vault'){r.phase='vault';r.loot=offers(r).slice(0,2)}
   else r.phase=['event','repair'].includes(n.kind)?n.kind:'brief'
+  return true
 }
 export function advance(r){
   delete r.fight;delete r.stock;delete r.loot;delete r.node
@@ -45,7 +53,7 @@ export function advance(r){
   if(++r.step===5){
     r.step=0
     if(r.sector===3)r.phase='victory'
-    else {r.sector++;repair(r,economy.sectorHeal)}
+    else {r.sector++;route(r);repair(r,economy.sectorHeal)}
   }
 }
 export function trialWon(r){

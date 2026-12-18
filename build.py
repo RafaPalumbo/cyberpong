@@ -7,7 +7,7 @@ import re,sys,json
 root=Path(__file__).resolve().parent
 target=Path(sys.argv[1]) if len(sys.argv)>1 else root/'dist'/'CyberPong-Reboot.html'
 target.parent.mkdir(parents=True,exist_ok=True)
-scripts=['src/balance','src/world','src/chips','src/economy','src/progress','src/physics','src/ai','src/combat','assets/shaders/field','assets/audio/score','src/audio','src/garage','src/foes','src/scenery','src/pointer','src/render','src/type','src/ui','src/main']
+scripts=['src/balance','src/world','src/dimensions','src/volley','src/chips','src/economy','src/progress','src/physics','src/rival','src/ai','src/combat','assets/shaders/field','assets/audio/score','src/audio','src/garage','src/foes','src/scenery','src/pointer','src/render','src/type','src/integrity','src/ui','src/main']
 scripts=[s+'.js' for s in scripts]
 mime={'ttf':'font/ttf','svg':'image/svg+xml','png':'image/png','webp':'image/webp'}
 def read(s):return (root/s).read_text(encoding='utf-8')
@@ -25,7 +25,7 @@ self.addEventListener('fetch',e=>{
 })
 """%(digest,json.dumps(assets))
 (root/'sw.js').write_text(worker)
-js='\n;\n'.join(re.sub(r'^export ','',re.sub(r'^import .*?$','',read(s),flags=re.M),flags=re.M) for s in scripts)
+js='\n;\n'.join(re.sub(r'^export (?:\{.*?\}$)?','',re.sub(r'^import .*?$','',read(s),flags=re.M),flags=re.M) for s in scripts)
 js=js.replace("'assets/sprites/'+name+'.png'",'spriteSources[name]')
 js=re.sub(r"^if\('serviceWorker'.*$",'',js,flags=re.M)
 js="(()=>{'use strict';\nconst spriteSources="+json.dumps({Path(k).stem:v for k,v in images.items() if k.startswith('assets/sprites/') and k.endswith('.png')})+';\n'+js+'\n})();'

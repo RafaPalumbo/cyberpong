@@ -19,6 +19,7 @@ export const mods=[
  ['Indução','Cruzar o campo central com sua bola gera 12 de energia.']
 ]
 export const moves={
+ surge:['Overdrive','Com 78 EN e uma abertura, dispara uma devolução carregada.'],
  cut:['Corte','A bola cruza a faixa amarela e espelha a altura. Antecipe a saída marcada e guarde o Swing.'],
  split:['Fragmentar','Duplica a devolução.'],dash:['Arrancada','Dispara até a bola.'],smash:['Martelo','Golpe veloz com dano extra.'],
  cloak:['Camuflagem','A raquete fica translúcida.'],ward:['Blindar','Bloqueia um gol por 3,2 s.'],gravity:['Polaridade','Inverte a gravidade.'],
@@ -38,7 +39,7 @@ export const enemies=[
  ['Matriarca',108,280,126,'split frost burst gravity'],['Arconte',103,304,132,'shift cloak lock pierce']
 ].map(([name,h,speed,hp,list],id)=>({id,name,h,speed,hp,pattern:list.split(' ')}))
 export const levels=['Aprendiz','Normal','Veterano','Insano','Ruptura']
-export const kinds={fight:'Duelo',elite:'Elite',boss:'Chefe',shop:'Loja',event:'Evento',repair:'Reparo',arena:'Anomalia',trial:'Desafio'}
+export const kinds={vault:'Cofre',fight:'Duelo',elite:'Elite',boss:'Chefe',shop:'Loja',event:'Evento',repair:'Reparo',arena:'Anomalia',trial:'Desafio'}
 export const trials=['Vença em até 45 s','Faça 2 Perfect Hits','Atinja combo 4','Vença sem sofrer dano']
 export const clamp=(a,b,c)=>Math.max(b,Math.min(a,c))
 export function hash(s){
@@ -62,14 +63,16 @@ export function stream(seed){
   }
   return rand
 }
-export function route(r){
+function makeSector(r,legacy){
   const s=r.sector, key=r.seed+'|'+s, rand=stream(key), pick=rand.pick
   const extra=r.challenge===2
   const boss=stream(r.seed+'boss'+Math.floor((s-1)/6)).shuffle([15,16,17,18,19,20])[(s-1)%6]
-  const rows=[['fight'],[pick(['arena','fight','trial']),'event'],['shop',pick(['repair','event'])],['elite',pick(['fight','arena',...(extra?['trial']:[])])],['boss']]
+  const rows=legacy?[['fight'],[pick(['arena','fight','trial']),'event'],['shop',pick(['repair','event'])],['elite',pick(['fight','arena',...(extra?['trial']:[])])],['boss']]
+    :[['fight'],[pick(['arena','fight','trial']),'event','trial'],
+       ['shop','repair','vault'],['elite',pick(['fight','arena']),pick(['elite','trial'])],['boss']]
   const pool=rand.shuffle(enemies.slice(0,r.expanded?15:14)), stages=rand.shuffle([0,1,2,3,4,5])
   let index=0
-  return rows.map((row,i)=>row.map((kind,j)=>{
+  const grid=rows.map((row,i)=>row.map((kind,j)=>{
     const id=key+'|'+i+'|'+j, special=['boss','arena','trial','elite'].includes(kind)
     const foe=kind==='boss'?boss:pool[index++%pool.length].id
     const arena=stages[(i+j)%6],m=pick([[7,4],[2,7],[3,1],[6,1],[5,7],[4,2]][arena])
@@ -77,13 +80,42 @@ export function route(r){
     if((s>=3||r.diff>=3)&&special)rules.push(pick([1,2,3,4,5,6,7].filter(x=>x!==m&&!(x===1&&m===5)&&!(x===5&&m===1))))
     return {id,kind,foe,arena,rules,event:Math.floor(rand()*20),trial:Math.floor(rand()*4)}
   }))
+  // Route entropy is independent of encounter rolls. All links go forward
+  // exactly one stage. The hub, service and extraction paths can converge.
+  const net=stream(key+'|circuit')
+  const fork=net.pick([
+    [[0,1],[1],[1,2]], [[0],[0,1],[1,2]], [[0,1],[1,2],[2]]
+  ])
+  const join=net.pick([
+    [[0,1],[1,2],[2]], [[0,1],[1],[1,2]], [[0],[0,1],[1,2]], [[0],[0,1],[2]], [[0,1],[1,2],[2]]
+  ])
+  for(const [i,row] of grid.entries())for(const [j,node] of row.entries()){
+    const choices=grid[i+1]||[]
+    const targets=legacy||i===0||i===3||i===4?choices.map((_,idx)=>idx):(i===1?fork:join)[j]
+    node.next=targets.map(k=>choices[k].id)
+  }
+  return {sector:s,legacy,rows:grid}
+}
+export function route(r){
+  if(!r.network||r.network.sector!==r.sector)r.network=makeSector(r,false)
+  return r.network.rows
+}
+export function migrateRoute(r){
+  if(!r.network)r.network=makeSector(r,true)
+}
+export function destinations(r){
+  const rows=route(r)
+  if(!r.step)return rows[0]
+  const source=rows[r.step-1].find(n=>n.id===r.path.at(-1))
+  return rows[r.step].filter(n=>source?.next.includes(n.id))
 }
 export function newRun(seed,pad=0,diff=1,profile={},challenge=0){
   const max=pads[pad][2]+circuits[diff].hp
-  return {seed,pad,diff,challenge,hp:max,max,energy:0,cash:challenge===1?economy.compact:economy.opening,
+  const r={seed,pad,diff,challenge,hp:max,max,energy:0,cash:challenge===1?economy.compact:economy.opening,
     chips:{[pads[pad][5]]:1},slots:challenge===1?3:5,sector:1,step:0,phase:'map',path:[],points:0,total:0,
     bonus:0,med:0,cell:0,feedback:0,expanded:!!(profile.expanded??profile.elite),rare:!!(profile.rare??profile.boss),
     stats:{wins:0,hits:0,perfect:0,combo:0,score:0,drives:0,goals:0,objectives:0},reroll:0}
+  route(r);return r
 }
 
 // Copying the entire code snapshots rules and the two content pools.

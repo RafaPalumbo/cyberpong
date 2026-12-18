@@ -1,6 +1,8 @@
 import {tuning,foesConfig} from './balance.js'
+import {rivalSwing} from './rival.js'
 import {clamp} from './world.js'
-export const STEP=1/120, MAX_BALLS=36, LEFT=55, RIGHT=905
+import {STEP,MAX_BALLS,LEFT,RIGHT} from './dimensions.js'
+export {STEP,MAX_BALLS,LEFT,RIGHT}
 export function boundaries(f){
   const active=f.rules.includes(2)||f.wall
   const target=active?36-34*Math.cos(f.t*1.65):0
@@ -36,7 +38,7 @@ export function integrate(c,b,dt){
       b.vy=(b.y<f.diamond?-1:1)*Math.max(290,Math.abs(b.vy))
       c.signal('bounce',480,b.y)
     }
-    if(has(7)&&!inbound){c.gain(tuning.induction);c.signal('power',480,b.y)}
+    if(has(7)&&!inbound&&!b.clone){c.gain(tuning.induction);c.signal('power',480,b.y)}
   }
   if(inbound&&b.cut&&oldX>foesConfig.cutX&&b.x<=foesConfig.cutX){
     b.cut=false;b.y=cutExit(f,b.y);b.vy*=.35
@@ -54,7 +56,9 @@ export function integrate(c,b,dt){
       if(Math.abs(f.y-y)<=f.ph/2+8)c.hit(b,f.y,false,false)
       else if(c.lv(11)&&Math.abs(480-f.y-y)<=f.ph*c.power(11)/200+8)c.hit(b,480-f.y,false,false)
     }
-  }else if(oldX<=RIGHT&&b.x>=RIGHT&&Math.abs(f.ey-crossing(RIGHT))<=f.eh/2+8)c.returnBall(b)
+  }else if(f.brain.swing&&oldX<=RIGHT&&b.x>=RIGHT-rivalSwing.reach&&
+    Math.abs(f.ey-crossing(RIGHT-rivalSwing.reach))<=f.eh/2+rivalSwing.height)c.returnBall(b,true)
+  else if(oldX<=RIGHT&&b.x>=RIGHT&&Math.abs(f.ey-crossing(RIGHT))<=f.eh/2+8)c.returnBall(b)
   if(b.x< -8||b.x>968){
     c.point(b,b.x>968)
     return false

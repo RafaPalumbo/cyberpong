@@ -12,7 +12,7 @@ export const tuning={
   energy:[11,16,26],critical:.055,perfectCrit:.16,critScale:1.65,
   swing:.16,cd:.44,window:.068,reach:72,vertical:29,perfectReach:50,
   power:20,perfect:7,ronin:18,volt:80,drive:24,rail:1460,
-  maxSpeed:1340,baseCap:880,copyScale:.76,freezeGap:1.45,
+  maxSpeed:1340,baseCap:880,freezeGap:1.45,
   guardTime:3.2,immune:.65,induction:12,
   foeLoss: [8,11,14,17,20],returnSpeed:[401,435,466,495,515]
 }
@@ -27,7 +27,7 @@ export const circuits=[
 export const foesConfig={
   life:[.85,.98,1.11,1.24,1.37],elite:36,sector:.18,thresholds:[.66,.33],
   cutX:267,cutSpan:145,charge:54,regen:5,return:13,repeatLock:2.35,
-  costs:{dash:22,wide:28,ward:48,gravity:30,cloak:22,jam:23,wall:30,shift:32,time:32,cut:37,
+  costs:{surge:78,dash:22,wide:28,ward:48,gravity:30,cloak:22,jam:23,wall:30,shift:32,time:32,cut:37,
     lock:42,leech:31,frost:36,split:36,burst:49,warp:30,smash:29,pierce:38,curve:21},
   durations:{gravity:3.6,cloak:1.9,dash:.39,wide:2.5,jam:2.8,wall:3.8,shift:3.9,time:2.8,frost:1.7,lock:2.4},
   // Additional skills complement the first move, keyed to the opponent.

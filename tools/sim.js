@@ -11,7 +11,7 @@ const {chips}=await load('chips'),{install,buy,trade,events,repair,canInstall,of
 const rules=(await load('balance').catch(()=>({}))).economy||{skip:20,station:45}
 const skills=['iniciante','intermediário','experiente']
 const rows={}, bosses={},freq={},casts={},builds={},effects={},duos=new Set(),shapes=new Set()
-const meter={battles:0,seconds:0,damage:0,energy:0,enemyAttacks:0,drives:0,hits:0,perfect:0,earned:0,spent:0,shops:0,bought:0,upgraded:0,remaining:0,peakBalls:0,timeouts:0}
+const meter={enemySwings:0,copyGoals:0,battles:0,seconds:0,damage:0,energy:0,enemyAttacks:0,drives:0,hits:0,perfect:0,earned:0,spent:0,shops:0,bought:0,upgraded:0,remaining:0,peakBalls:0,timeouts:0}
 const inc=(o,key)=>o[key]=(o[key]||0)+1
 const round=x=>+x.toFixed(3)
 function fight(p,r,b,rand){
@@ -49,6 +49,7 @@ function fight(p,r,b,rand){
     c.step(STEP,{y:target})
     meter.peakBalls=Math.max(meter.peakBalls,f.balls.length)
   }
+  meter.enemySwings+=f.brain?.swings||0;meter.copyGoals+=f.echoGoals||0
   meter.battles++;meter.seconds+=f.t;meter.damage+=f.max-f.hp
   for(const k of ['drives','perfect','hits'])meter[k]+=f[k]
   if(!f.end){meter.timeouts++;return 'timeout'}
@@ -68,11 +69,22 @@ function run(i,b,d,pad){
   const picked=id=>inc(freq,chips[id].name)
   let result='win'
   while(r.phase!=='victory'){
-    const choices=route(r)[r.step]
-    const node=choices[choices.length===2&&((r.step===3&&r.hp<r.max*.55)||(r.step===1&&rand()<.24)||(r.step===2&&r.hp<32&&r.cash<30))?1:0]
+    const grid=route(r)
+    const choices=grid[r.step].filter(n=>!r.step||!n.next||grid[r.step-1].find(x=>x.id===r.path.at(-1)).next.includes(n.id))
+    // Low HP favours the workshop. Combo collectors sometimes follow
+    // the optional challenge to reach a vault instead of buying a chip.
+    const safe=r.hp<r.max*.55
+    const prefer=r.step===1?(safe?'event':(i+b+pad)%4===0?'trial':'')
+      :r.step===2?(safe?'repair':r.cash<40?'vault':'shop')
+      :r.step===3?(safe?'fight':'elite'):''
+    const node=choices.findLast(n=>n.kind===prefer)||choices[0]
     enterNode(r,node)
     const start=r.cash
-    if(r.phase==='shop'){
+    if(r.phase==='vault'){
+      const item=rank(r.loot).find(id=>canInstall(r,id))
+      if(item!=null){install(r,item);picked(item)}
+      else r.cash+=rules.skip
+    }else if(r.phase==='shop'){
       meter.shops++
       if(r.hp<r.max-29)buy(r,'heal')
       if(Object.keys(r.chips).length===r.slots&&r.slots<8&&rand()<.68)buy(r,'slot')

@@ -71,7 +71,7 @@ function platform(hz,height,mode){
         if(i===0){
           check(get('glow').hidden,'native field visible')
           send('move',0,mode==='absolute'?48:19.2,288)
-          for(let k=0;k<hz/8;k++)tick()
+          tick()
           check(Math.abs(f.y-288)<.001,'relative movement or duplicate '+f.y)
           send('down',0,0,288);check(f.swing>0,'left button')
           handlers.keydown({code:'Escape'})
@@ -97,8 +97,7 @@ function platform(hz,height,mode){
           const b=f.balls.filter(b=>b.vx<0).sort((a,b)=>a.x-b.x)[0]
           const aim=b?b.y+(b.y>240?-28:28):240
           const origin=input.y??f.y
-          const reverse=(origin-f.y)*(aim-origin)<0
-          send('move',0,(aim-(reverse?f.y:origin))/p.settings.sensitivity,aim)
+          send('move',0,(aim-origin)/p.settings.sensitivity,aim)
           if(b&&b.x<96&&!f.cd){send('down',0,0,aim);if(f.swing)swings++}
           if(r.energy>=100&&!f.armed)send('down',2,0,aim)
           tick()

@@ -1,3 +1,4 @@
+import {echoes,newVolley,relay,echoHit} from './volley.js'
 import {tuning,foesConfig,economy} from './balance.js'
 import {enemies,hash,next,clamp,pads} from './world.js'
 import {dispatch,chips,power} from './chips.js'
@@ -26,6 +27,11 @@ export class Battle {
     }
     this.f=r.fight
     const f=this.f
+    f.wave??=newVolley()
+    for(const b of [...f.balls,...f.pending])if(b.clone){
+      b.expiry??=f.t+echoes.lifespan
+      b.contacts??=0
+    }
     if(!f.brain){
       // A pending pre-1.3 timer has no target or warning context.
       f.warn='';f.cool=0
@@ -137,26 +143,33 @@ export class Battle {
     this.signal('drive',LEFT,f.y);f.stop=.066
   }
   split(b){
+    if(b.clone){b.copies=0;return}
     const f=this.f, n=Math.min(b.copies,MAX_BALLS-f.balls.length-f.pending.length)
     b.copies=0
     if(n>0)this.signal('multi',b.x,b.y,'×'+(n+1))
     for(let i=0;i<n;i++){
       const delta=(i%2?-1:1)*(150+Math.floor(i/2)*112)
-      f.pending.push({...b,clone:true,vy:clamp(-b.vy*.68+delta,-900,900)})
+      f.pending.push({...b,clone:true,contacts:0,expiry:f.t+echoes.lifespan,vy:clamp(-b.vy*.68+delta,-900,900)})
     }
   }
   hit(b,y,swing,perfect){
     const {f,r}=this
-    f.hits++;f.combo++;f.best=Math.max(f.combo,f.best)
-    if(f.combo%3===0)this.pay(economy.comboPay)
-    this.gain(tuning.energy[perfect?2:swing?1:0])
+    if(b.clone){relay(this,true);b.contacts++}
+    else{
+      f.hits++;f.combo++;f.best=Math.max(f.combo,f.best)
+      if(f.combo%3===0)this.pay(economy.comboPay)
+      this.gain(tuning.energy[perfect?2:swing?1:0])
+    }
     const speed=Math.min(tuning.baseCap,Math.hypot(b.vx,b.vy)+36+(r.pad===0?27:0)+(swing?90:0)+(perfect?140:0))
-    Object.assign(b,{x:Math.max(LEFT+1,b.x),aim:clamp((b.y-y)/(f.ph*.5),-1,1),speed,straight:false,damage:tuning.power,bounces:0,charges:0,crit:false,spin:0,pierce:false,warp:false})
+    Object.assign(b,{x:Math.max(LEFT+1,b.x),aim:clamp((b.y-y)/(f.ph*.5),-1,1),speed,od:false,shot:0,straight:false,damage:tuning.power,bounces:0,charges:0,crit:false,spin:0,pierce:false,warp:false})
     this.emit('hit',b)
     if(swing)this.emit('swing',b)
     if(perfect){
-      f.perfect++;this.pay(economy.perfectPay);b.damage+=tuning.perfect
-      if(r.pad===3&&f.perfect===1)b.copies++
+      if(!b.clone){
+        f.perfect++;this.pay(economy.perfectPay)
+        if(r.pad===3&&f.perfect===1)b.copies++
+      }
+      b.damage+=tuning.perfect
       if(r.pad===4)b.damage+=tuning.ronin
       this.emit('perfect',b)
     }
@@ -166,49 +179,83 @@ export class Battle {
     if(b.crit){b.damage*=tuning.critScale;this.emit('critical',b)}
     const angle=b.straight?0:clamp(.86*b.aim+f.dy*.00025,-1.08,1.08)
     b.vx=Math.max(365,Math.cos(angle)*Math.min(tuning.maxSpeed,b.speed));b.vy=Math.sin(angle)*Math.min(tuning.maxSpeed,b.speed)
-    this.signal(b.crit?'crit':perfect?'perfect':'hit',b.x,b.y,perfect?(b.crit?'PERFECT CRIT!':'PERFECT!'):b.crit?'CRÍTICO!':'')
-    f.stop=Math.max(f.stop,perfect||b.crit?.044:.012)
-    if(f.armed&&r.energy>=this.cost)this.fire([b])
+    if(!b.clone)this.signal(b.crit?'crit':perfect?'perfect':'hit',b.x,b.y,perfect?(b.crit?'PERFECT CRIT!':'PERFECT!'):b.crit?'CRÍTICO!':'')
+    if(!b.clone)f.stop=Math.max(f.stop,perfect||b.crit?.044:.012)
+    if(!b.clone&&f.armed&&r.energy>=this.cost)this.fire([b])
     else this.split(b)
   }
-  returnBall(b){
-    const {f,r}=this, mode=f.loaded
+  returnBall(b,swing=false){
+    const {f,r}=this, mode=b.clone?'':f.loaded
     const dir=clamp((b.y-f.ey)/(f.eh/2)+(this.random()-.5)*.22,-1,1)
-    returned(this,b)
+    if(b.clone){b.contacts++;relay(this,false)}
+    else returned(this,b)
     const speed=clamp(tuning.returnSpeed[r.diff]+Math.min(f.hits,17)*19+Math.min(200,22*(r.sector-1))+(mode==='smash'?198:0)+95*!!this.lv(69),400,930)
-    Object.assign(b,ball(RIGHT-1,b.y,-Math.max(335,speed*Math.cos(dir)),speed*Math.sin(dir)),{clone:b.clone})
+    Object.assign(b,ball(swing?Math.min(RIGHT-1,b.x-1):RIGHT-1,b.y,-Math.max(335,speed*Math.cos(dir)),speed*Math.sin(dir)),{clone:b.clone})
     b.loss=tuning.foeLoss[r.diff]+Math.min(12,(r.sector-1)*2)+Number(f.strong)*2+(r.challenge===2?5:0)
+    if(swing){b.vx=Math.max(-985,b.vx*1.08);f.brain.swing=0}
+    if(mode==='surge'){
+      b.od=true;b.vx=-Math.max(840,Math.min(1040,speed+160));b.vy*=.64;b.loss+=4
+      this.signal('drive',RIGHT,b.y,'OVERDRIVE')
+    }
     if(mode==='curve')b.spin=b.y<240?550:-550
     if(mode==='smash'||mode==='pierce')b.loss+=6
     if(mode==='pierce')b.pierce=true
     if(mode==='cut'){b.cut=true;b.vy*=.48}
     if(mode==='warp')b.warp=true
     if(mode==='split'||mode==='burst'){b.copies=mode==='split'?1:2;this.split(b)}
-    f.loaded='';this.signal('return',b.x,b.y)
+    if(!b.clone){f.loaded='';this.signal('return',b.x,b.y)}
   }
   point(b,ours){
     const {f,r}=this
     if(ours){
-      if(f.guard){f.guard=0;this.signal('block',895,b.y);return}
-      if(b.clone)b.damage*=tuning.copyScale
-      this.emit('score',b)
+      if(b.clone){
+        b.damage=echoHit(this,b,true)
+        if(!b.damage)return
+      }
+      if(f.guard){if(b.clone)f.wave.player.blocked=true;f.guard=0;this.signal('block',895,b.y);return}
+      if(b.clone){
+        if(this.lv(67))this.activations[67]=f.t+.28
+      }else this.emit('score',b)
       b.damage=clamp(b.damage,1,tuning.damageMax)
-      this.hurt(b.damage);f.goals++;this.emit('goal',b)
+      this.hurt(b.damage)
+      if(b.crit)f.criticalAt=f.t
+      if(!b.clone){f.goals++;this.emit('goal',b)}
+      else f.echoGoals=(f.echoGoals||0)+1
       r.points+=Math.round(b.damage)*(1+Math.min(30,f.combo))*10
       this.signal('goal',895,b.y,'−'+Math.round(b.damage))
     }else{
+      if(b.clone){
+        this.emit('miss',b)
+        b.loss=echoHit(this,b,false)
+        if(!b.loss)return
+      }
       if(f.immune||f.barrier||f.shields&&!b.pierce){
-        if(!f.immune&&!f.barrier)f.shields--
+        if(!f.immune&&!f.barrier){f.shields--;if(b.clone)f.wave.rival.blocked=true}
         this.signal('block',60,b.y);return
       }
-      this.emit('miss',b)
-      b.loss=Math.max(1,b.loss);r.hp=Math.max(0,r.hp-b.loss)
-      f.misses++;f.immune=tuning.immune;f.red=.3
-      this.emit('damage',b);f.combo=f.keep;f.keep=0
+      if(!b.clone)this.emit('miss',b)
+      b.loss=Math.max(1,b.loss)
+      r.hp=Math.max(0,r.hp-b.loss)
+      f.misses++;if(!b.clone)f.immune=tuning.immune;f.red=.3
+      if(!b.clone){this.emit('damage',b);f.combo=f.keep;f.keep=0}
       if(!r.hp)this.emit('rescue',b)
       this.signal('damage',65,b.y,'−'+b.loss)
     }
-    f.stop=.095
+    if(!b.clone)f.stop=.095
+  }
+  followPointer(input,dt){
+    const f=this.f,edge=f.ph/2+f.edge
+    const desired=clamp(input.y??f.y,edge,480-edge)
+    // One target in court coordinates. Only optional smoothing and Frost
+    // depend on time. The physical impulse transferred to the ball is bounded.
+    let dy=(desired-f.y)*(input.smooth?1-Math.exp(-dt/.025):1)
+    const speed=this.pad[4]*(f.frost?.68:1)
+    if(f.frost)dy=clamp(dy,-speed*dt,speed*dt)
+    const y=clamp(f.y+dy,edge,480-edge)
+    if(Math.abs(y-f.y)>.001){
+      f.dy=clamp((y-f.y)*120,-speed,speed);f.motionUntil=f.t+.025
+    }else if(!(f.motionUntil>f.t))f.dy=0
+    f.y=y
   }
   step(dt,input={}){
     const {f,r}=this
@@ -218,19 +265,24 @@ export class Battle {
     for(const key of timers)if(f[key])f[key]=Math.max(0,f[key]-dt)
     boundaries(f)
     f.ph=(this.pad[3]+this.power(15))*(this.lv(8)?.72:1)
-    const limit=f.ph/2+f.edge
-    const speed=this.pad[4]*(f.frost?.68:1)
-    const goal=input.y??f.y+(input.axis||0)*speed*dt
-    const y=clamp(f.y+clamp(goal-f.y,-speed*dt,speed*dt),limit,480-limit)
-    f.dy=(y-f.y)/dt;f.y=y
+    if(input.pointer)this.followPointer(input,dt)
+    else{
+      const limit=f.ph/2+f.edge
+      const speed=this.pad[4]*(f.frost?.68:1)
+      const goal=input.y??f.y+(input.axis||0)*speed*dt
+      const y=clamp(f.y+clamp(goal-f.y,-speed*dt,speed*dt),limit,480-limit)
+      f.dy=(y-f.y)/dt;f.y=y;f.motionUntil=0
+    }
     cpu(this,dt)
     if(!f.balls.length&&(f.serve-=dt)<=0){
+      f.wave=newVolley()
       const b=ball(505,240,-375-r.diff*20,(this.random()-.5)*322)
       b.loss=tuning.foeLoss[r.diff]+Math.min(10,2*(r.sector-1))+(r.challenge===2?5:0)
       f.balls.push(b);f.serve=.77;this.signal('serve',505,240)
     }
     for(let i=f.balls.length-1;i>=0&&f.hp>0&&r.hp>0;i--){
-      if(!integrate(this,f.balls[i],dt))f.balls.splice(i,1)
+      const b=f.balls[i]
+      if((b.clone&&(b.expiry<=f.t||b.contacts>=echoes.bounces))||!integrate(this,b,dt))f.balls.splice(i,1)
     }
     if(f.pending.length){f.balls.push(...f.pending);f.pending.length=0}
     if(f.hp<=0||r.hp<=0){

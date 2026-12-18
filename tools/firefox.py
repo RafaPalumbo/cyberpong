@@ -13,8 +13,8 @@ dest.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     page=Path(tmp)/'test.html'
     page.write_text(html)
-    for mode in sys.argv[2:] or ['inventory','brief','garage','fight','run']:
-        size='800,540' if mode=='run' else '1600,900'
+    for mode in sys.argv[2:] or ['map','branch','mobile','inventory','brief','garage','fight','run']:
+        size='800,540' if mode=='run' else '412,850' if mode=='mobile' else '2560,1440' if mode=='health' else '1600,900'
         print(mode,flush=True)
         subprocess.run(['firefox','--headless','--no-remote','--profile',tmp,'--window-size='+size,
                         '--screenshot',dest/(mode+'.png'),page.as_uri()+'#'+mode],timeout=115,check=True)

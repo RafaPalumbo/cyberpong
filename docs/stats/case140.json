@@ -1,0 +1,422 @@
+{
+  "costRonin": 669,
+  "costFull": 815,
+  "Ronin_print": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 24,
+      "drives": 20,
+      "critical": 30,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 77,
+      "timeout": 0,
+      "seconds": 8250.71666666764,
+      "drives": 1427,
+      "damage": 4352,
+      "heals": 2433,
+      "uptime": 21.49
+    }
+  },
+  "Ronin_full": {
+    "exposure": {
+      "uptime": 42.68,
+      "healed": 24,
+      "drives": 20,
+      "critical": 30,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 81,
+      "timeout": 0,
+      "seconds": 8703.683333334526,
+      "drives": 1510,
+      "damage": 4330,
+      "heals": 2538,
+      "uptime": 32.34
+    }
+  },
+  "Ronin_noLoop": {
+    "exposure": {
+      "uptime": 20.07,
+      "healed": 24,
+      "drives": 10,
+      "critical": 30,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 53,
+      "timeout": 0,
+      "seconds": 11143.850000001614,
+      "drives": 1025,
+      "damage": 5373,
+      "heals": 2424,
+      "uptime": 19.26
+    }
+  },
+  "Ronin_noVamp": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 0,
+      "drives": 20,
+      "critical": 30,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 62,
+      "timeout": 0,
+      "seconds": 7389.200000000523,
+      "drives": 1271,
+      "damage": 3369,
+      "heals": 0,
+      "uptime": 21.54
+    }
+  },
+  "Ronin_noCrit": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 24,
+      "drives": 20,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 73,
+      "timeout": 0,
+      "seconds": 9127.116666668027,
+      "drives": 1581,
+      "damage": 4471,
+      "heals": 2535,
+      "uptime": 21.45
+    }
+  },
+  "Ronin_noBarrier": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 24,
+      "drives": 20,
+      "critical": 30,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 64,
+      "timeout": 0,
+      "seconds": 7423.641666667217,
+      "drives": 1290,
+      "damage": 4284,
+      "heals": 2313,
+      "uptime": 0
+    }
+  },
+  "Ronin_capacitor": {
+    "exposure": {
+      "uptime": 42.68,
+      "healed": 0,
+      "drives": 40,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 120,
+      "timeout": 0,
+      "seconds": 6257.716666666594,
+      "drives": 3295,
+      "damage": 58,
+      "heals": 0,
+      "uptime": 41.6
+    }
+  },
+  "Ronin_swarm": {
+    "exposure": {
+      "uptime": 30.49,
+      "healed": 0,
+      "drives": 10,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 25,
+      "timeout": 0,
+      "seconds": 4646.108333333214,
+      "drives": 355,
+      "damage": 4864,
+      "heals": 0,
+      "uptime": 25.41
+    }
+  },
+  "Ronin_chain": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 0,
+      "drives": 10,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 37,
+      "timeout": 0,
+      "seconds": 2549.7416666665995,
+      "drives": 208,
+      "damage": 4809,
+      "heals": 0,
+      "uptime": 0
+    }
+  },
+  "Ronin_hybrid": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 0,
+      "drives": 10,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 110,
+      "timeout": 0,
+      "seconds": 825.8916666666796,
+      "drives": 110,
+      "damage": 552,
+      "heals": 0,
+      "uptime": 0
+    }
+  },
+  "Ronin_highRisk": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 0,
+      "drives": 10,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 94,
+      "timeout": 0,
+      "seconds": 3106.833333333232,
+      "drives": 291,
+      "damage": 877,
+      "heals": 0,
+      "uptime": 0
+    }
+  },
+  "Volt_print": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 24,
+      "drives": 27,
+      "critical": 30,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 74,
+      "timeout": 0,
+      "seconds": 7959.383333334049,
+      "drives": 2139,
+      "damage": 4832,
+      "heals": 2616,
+      "uptime": 24.87
+    }
+  },
+  "Volt_full": {
+    "exposure": {
+      "uptime": 42.68,
+      "healed": 24,
+      "drives": 27,
+      "critical": 30,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 84,
+      "timeout": 0,
+      "seconds": 8362.77500000107,
+      "drives": 2208,
+      "damage": 4367,
+      "heals": 2700,
+      "uptime": 37.39
+    }
+  },
+  "Volt_noLoop": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 24,
+      "drives": 13,
+      "critical": 30,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 52,
+      "timeout": 0,
+      "seconds": 11606.125000001935,
+      "drives": 1499,
+      "damage": 6470,
+      "heals": 2640,
+      "uptime": 21.6
+    }
+  },
+  "Volt_noVamp": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 0,
+      "drives": 27,
+      "critical": 30,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 65,
+      "timeout": 0,
+      "seconds": 7199.6916666670195,
+      "drives": 1940,
+      "damage": 3765,
+      "heals": 0,
+      "uptime": 24.74
+    }
+  },
+  "Volt_noCrit": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 24,
+      "drives": 27,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 68,
+      "timeout": 0,
+      "seconds": 8812.575000001047,
+      "drives": 2357,
+      "damage": 5422,
+      "heals": 2655,
+      "uptime": 24.8
+    }
+  },
+  "Volt_noBarrier": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 24,
+      "drives": 27,
+      "critical": 30,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 72,
+      "timeout": 0,
+      "seconds": 7382.741666667041,
+      "drives": 2020,
+      "damage": 4984,
+      "heals": 2553,
+      "uptime": 0
+    }
+  },
+  "Volt_capacitor": {
+    "exposure": {
+      "uptime": 42.68,
+      "healed": 0,
+      "drives": 40,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 120,
+      "timeout": 0,
+      "seconds": 7035.691666666658,
+      "drives": 3941,
+      "damage": 64,
+      "heals": 0,
+      "uptime": 43.44
+    }
+  },
+  "Volt_swarm": {
+    "exposure": {
+      "uptime": 42.68,
+      "healed": 0,
+      "drives": 13,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 24,
+      "timeout": 0,
+      "seconds": 4975.374999999904,
+      "drives": 531,
+      "damage": 5631,
+      "heals": 0,
+      "uptime": 31.39
+    }
+  },
+  "Volt_chain": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 0,
+      "drives": 13,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 26,
+      "timeout": 0,
+      "seconds": 2591.1583333332624,
+      "drives": 302,
+      "damage": 5801,
+      "heals": 0,
+      "uptime": 0
+    }
+  },
+  "Volt_hybrid": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 0,
+      "drives": 13,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 120,
+      "timeout": 0,
+      "seconds": 447.59166666666897,
+      "drives": 120,
+      "damage": 73,
+      "heals": 0,
+      "uptime": 0
+    }
+  },
+  "Volt_highRisk": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 0,
+      "drives": 13,
+      "critical": 12,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 105,
+      "timeout": 0,
+      "seconds": 2694.4166666665847,
+      "drives": 378,
+      "damage": 849,
+      "heals": 0,
+      "uptime": 0
+    }
+  }
+}

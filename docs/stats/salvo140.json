@@ -1,0 +1,184 @@
+{
+  "seed": "TEST",
+  "builds": {
+    "core": {
+      "60": 1
+    },
+    "split": {
+      "60": 3,
+      "66": 3,
+      "69": 3
+    },
+    "chain": {
+      "60": 3,
+      "66": 3,
+      "67": 3,
+      "69": 3
+    },
+    "full": {
+      "17": 3,
+      "22": 1,
+      "60": 3,
+      "66": 3,
+      "67": 3,
+      "69": 3,
+      "70": 3
+    }
+  },
+  "cases": [
+    {
+      "name": "core",
+      "armed": false,
+      "primary": 51,
+      "replicas": [
+        9,
+        5
+      ],
+      "total": 65
+    },
+    {
+      "name": "core",
+      "armed": true,
+      "primary": 51,
+      "replicas": [
+        16,
+        10
+      ],
+      "total": 77
+    },
+    {
+      "name": "split",
+      "armed": false,
+      "primary": 51,
+      "replicas": [
+        9,
+        5,
+        2,
+        0,
+        0,
+        11,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 81
+    },
+    {
+      "name": "split",
+      "armed": true,
+      "primary": 51,
+      "replicas": [
+        16,
+        10,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 81
+    },
+    {
+      "name": "chain",
+      "armed": false,
+      "primary": 51,
+      "replicas": [
+        15,
+        9,
+        7,
+        4,
+        2,
+        16,
+        10,
+        7,
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 121
+    },
+    {
+      "name": "chain",
+      "armed": true,
+      "primary": 51,
+      "replicas": [
+        28,
+        18,
+        12,
+        8,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 121
+    },
+    {
+      "name": "full",
+      "armed": false,
+      "primary": 51,
+      "replicas": [
+        15,
+        9,
+        7,
+        4,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        20,
+        8,
+        5,
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 121
+    },
+    {
+      "name": "full",
+      "armed": true,
+      "primary": 51,
+      "replicas": [
+        28,
+        18,
+        12,
+        8,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 121
+    }
+  ]
+}

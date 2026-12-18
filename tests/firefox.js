@@ -15,15 +15,17 @@ window.addEventListener('load',()=>{
     button('new');button('difficulty');button('diff:0');$('seed').value='WIN'
     $('seed').dispatchEvent(new Event('input',{bubbles:true}));button('begin')
     const r=p.run
+    if(testMode==='map'||testMode==='branch'||testMode==='mobile'){r.step=testMode==='branch'?2:1;r.path=route(r).slice(0,r.step).map(row=>row[0].id);show('map');return}
     if(testMode!=='run'){
       r.pad=4;r.diff=4;r.chips={10:3,17:1,20:3,32:3,48:3};r.cash=213
       if(testMode==='inventory'){button('inventory');return}
-      r.step=4;r.sector=3
+      r.step=4;r.sector=3;r.path=route(r).slice(0,4).map(row=>row[0].id)
       button('node:0')
       if(testMode==='brief')return
       button('fight')
       const f=battle.f
       for(let i=0;i<390;i++){battle.step(STEP,{y:f.balls[0]?.y??240})}
+      if(testMode==='health'){r.hp=r.max*.62;f.hp=f.max*.18;f.shields=3;f.guard=1;f.criticalAt=f.t}
       painter.draw(battle,0);updateHud(battle);return
     }
     let t=0,shots=0
