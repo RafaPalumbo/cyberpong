@@ -45,7 +45,7 @@ function platform(hz,height,mode){
     const {p,input}=api
     const state=()=>body.dataset.screen
     if(p.run){
-      check(p.settings.sensitivity===2,'restored sensitivity')
+      check(p.settings.sensitivity===50,'restored sensitivity')
       click('continue')
       check(state()==='pause'&&!doc.pointerLockElement,'resume must start paused')
       click('resume')
@@ -78,9 +78,11 @@ function platform(hz,height,mode){
           check(state()==='pause'&&!doc.pointerLockElement,'escape')
           click('settings')
           check(get('view').innerHTML.includes('id="sensitivity"'),'sensitivity slider')
-          handlers.input({target:{id:'sensitivity',value:'2'}})
+          click('gain:10')
+          check(JSON.parse(profile).settings.sensitivity===10,'sensitivity preset')
+          handlers.input({target:{id:'sensitivity',value:'50'}})
           handlers.change({target:{id:'sensitivity'}})
-          check(JSON.parse(profile).settings.sensitivity===2,'gain persisted')
+          check(JSON.parse(profile).settings.sensitivity===50,'gain persisted')
           click('back');click('resume')
           ms+=1000;tick()
           check(state()==='pause'&&!doc.pointerLockElement,'stalled frame pause')

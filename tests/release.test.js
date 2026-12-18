@@ -271,3 +271,35 @@ test('perfil Linux antigo recupera luz e captura uma vez, sem alterar a partida'
   assert.equal(original.settings.sensitivity,1)
   assert.ok(!original.settings.crt&&!original.settings.lock)
 })
+
+test('controle de sensibilidade aceita 50×, mantém passos finos e respeita o perfil salvo',()=>{
+  const p=defaults()
+  p.settings.sensitivity=5
+  const g=game(JSON.stringify(p),true)
+  g.click('settings')
+  assert.match(g.view(),/id="sensitivity" type="range" min="0.5" max="50" step="0.25" value="5"/)
+  for(const n of [1,2.5,5,10,15,25,50]){
+    g.click('gain:'+n)
+    assert.equal(JSON.parse(g.save()).settings.sensitivity,n)
+    assert.ok(g.view().includes('>'+String(n).replace('.',',')+'×</output>'))
+  }
+  for(const [value,want] of [[.1,.5],[12.75,12.75],[90,50]]){
+    g.events.input({target:{id:'sensitivity',value:String(value)}})
+    g.events.change({target:{id:'sensitivity'}})
+    assert.equal(JSON.parse(g.save()).settings.sensitivity,want)
+  }
+  const reopened=game(g.save(),true)
+  reopened.click('settings')
+  assert.match(reopened.view(),/value="50"/)
+})
+test('mesmo deslocamento físico move a raquete em proporção ao ganho após retomar',()=>{
+  for(const gain of [5,10,15,25,50]){
+    const g=startMouse()
+    g.events.keydown({code:'Escape'})
+    g.click('settings');g.click('gain:'+gain);g.click('back');g.click('resume')
+    const e=mouseEvent({movementY:2})
+    g.events.courtpointermove(e);g.events.mousemove(e)
+    g.run(12)
+    assert.equal(snapshot(g).y,240+2*gain)
+  }
+})

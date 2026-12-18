@@ -1,4 +1,4 @@
-import {Capture,CourtInput} from './pointer.js'
+import {Capture,CourtInput,mouseGain,gainLabel} from './pointer.js'
 import {preview,fitCanvas,wardrobe,equip} from './garage.js'
 import {newRun,route,clamp,shareCode,parseCode} from './world.js'
 import {Battle} from './combat.js'
@@ -20,7 +20,7 @@ const p=restore(host&&window.cpProfile?{getItem:()=>window.cpProfile}:storage),o
 // mapping and shorten the travel required for captured desktop input.
 const upgradeLights=host&&opts.sensitivity==null&&opts.crt===false&&opts.lock===false
 if(upgradeLights){opts.crt=true;opts.lock=true}
-if(!Number.isFinite(opts.sensitivity)||opts.sensitivity<.5||opts.sensitivity>5)
+if(!Number.isFinite(opts.sensitivity)||opts.sensitivity<mouseGain.min||opts.sensitivity>mouseGain.max)
   opts.sensitivity=host?2.5:1
 function fullscreen(){
   if(host){host.postMessage('fullscreen');return}
@@ -144,6 +144,9 @@ function act(raw){
     case 'resume':go('fight');return
     case 'full':fullscreen();return
     case 'mute':opts.muted=!opts.muted;sound.sync();break
+    case 'gain':
+      if(ui.screen!=='settings'||!mouseGain.presets.includes(id))return
+      opts.sensitivity=id;break
     case 'option':opts[arg]=!opts[arg];sound.sync();break
     case 'garage':openPage('garage');return
     case 'equip':{
@@ -188,7 +191,7 @@ function act(raw){
   }
   const refocus=document.activeElement?.dataset?.action
   persist();show(ui.screen,true)
-  if(refocus&&/^[a-z0-9:]+$/i.test(refocus))view.querySelector('[data-action="'+refocus+'"]')?.focus({preventScroll:true})
+  if(refocus&&/^[a-z0-9:.]+$/i.test(refocus))view.querySelector('[data-action="'+refocus+'"]')?.focus({preventScroll:true})
 }
 
 const moveKeys=['ArrowUp','ArrowDown','KeyW','KeyS']
@@ -231,8 +234,11 @@ document.addEventListener('input',e=>{
   }
   if(el.id==='challenge')ui.draft.challenge=+el.value
   if(el.id==='sensitivity'){
-    opts.sensitivity=clamp(Number(el.value)||1,.5,5)
-    $('sensitivityValue').textContent=opts.sensitivity.toFixed(2).replace('.',',')+'×'
+    opts.sensitivity=clamp(Number(el.value)||1,mouseGain.min,mouseGain.max)
+    $('sensitivityValue').textContent=gainLabel(opts.sensitivity)
+    document.querySelectorAll('.gain-presets button').forEach(button=>{
+      button.classList.toggle('selected',button.dataset.action==='gain:'+opts.sensitivity)
+    })
   }
   if(['music','effects'].includes(el.id)){opts[el.id]=+el.value;sound.sync();persist()}
 })

@@ -1,3 +1,7 @@
+// One range for the slider, saved profiles and quick selection.
+export const mouseGain={min:.5,max:50,step:.25,presets:[1,2.5,5,10,15,25,50]}
+export function gainLabel(n){return n.toFixed(2).replace(/\.?0+$/,'').replace('.',',')+'×'}
+
 // Exclusive desktop capture. Absolute pointer and touch remain available if denied.
 export class Capture {
   constructor(doc,field,live,onExit,notice){

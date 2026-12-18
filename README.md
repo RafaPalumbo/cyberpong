@@ -6,6 +6,10 @@ Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas e
 
 ![Duelo no terraço](assets/scenes/duel.webp)
 
+## Atualização 1.2.2
+
+Com **Capturar mouse** ligado, abra **Esc → Configurações** para escolher entre 0,5× e 50× em passos de 0,25×. O seletor rápido oferece 1×, 2,5×, 5×, 10×, 15×, 25× e 50×. O jogo preserva o valor salvo. A sensibilidade controla a distância até o alvo da raquete. Cada modelo mantém sua velocidade máxima.
+
 ## Atualização 1.2.1
 
 O Linux agora usa luzes locais no Canvas 2D. O shader web grava cores com alfa pré-multiplicado. A sensibilidade do mouse capturado pode ser alterada em Configurações durante a pausa. O valor inicial no Linux é 2,5× e o ajuste é salvo no perfil. A inversão de direção descarta o movimento acumulado e o alvo respeita a distância entre a raquete e a parede. Interrupções do desenho superiores a 850 ms pausam o duelo na volta da imagem.

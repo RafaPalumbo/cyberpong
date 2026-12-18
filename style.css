@@ -309,4 +309,10 @@ p,button,label{font-kerning:normal}
 
 .mouse-gain{gap:1em}
 .mouse-gain output{font-family:CPMono,monospace;color:var(--a);white-space:nowrap}
-.mouse-gain input[type=range]{width:44%;flex-shrink:0}
+.mouse-gain input[type=range]{width:50%;flex-shrink:0}
+.gain-presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}
+.gain-presets button{flex:1 0 54px;padding:.42em .35em;font:700 .9rem CPMono,monospace}
+@media(max-width:600px){
+ .mouse-gain{align-items:stretch;flex-direction:column;gap:.5em}
+ .mouse-gain input[type=range]{width:100%;max-width:100%}
+}
