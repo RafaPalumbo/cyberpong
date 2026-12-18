@@ -1,6 +1,10 @@
 import {score,fx,chords} from '../assets/audio/score.js'
+const playlist=[1,3,4,5,6]
 export class Sound {
-  constructor(opts){this.opts=opts;this.cool={};this.song=0;this.step=0}
+  constructor(opts){
+    this.opts=opts;this.cool={};this.song=0;this.step=0;this.screen='home'
+    this.tracks=new WeakMap();this.last=-1;this.current=null;this.outgoing=null
+  }
   init(){
     if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});return}
     const AC=window.AudioContext||window.webkitAudioContext
@@ -10,18 +14,60 @@ export class Sound {
     comp.connect(a.destination)
     this.music=a.createGain();this.sfx=a.createGain()
     this.music.connect(comp);this.sfx.connect(comp)
-    const echo=a.createDelay(),wet=a.createGain()
-    echo.delayTime.value=.268;wet.gain.value=.19
-    this.music.connect(echo);echo.connect(wet);wet.connect(comp);wet.connect(echo)
     this.noise=a.createBuffer(1,Math.floor(a.sampleRate*.4),a.sampleRate)
     const data=this.noise.getChannelData(0)
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
-    this.sync();this.when=a.currentTime+.05
-    setInterval(()=>this.tick(),36)
+    this.sync();this.switchTo(this.choose())
+    this.timer=setInterval(()=>this.tick(),36)
+  }
+  cue(screen,battle=null){
+    this.battle=battle;this.screen=screen
+    if(this.ctx)this.switchTo(this.choose())
+  }
+  choose(){
+    const battle=this.battle
+    if(!battle)return this.screen==='shop'?7:0
+    if(battle.f.boss){this.last=2;return 2}
+    if(!this.tracks.has(battle)){
+      const r=battle.r
+      const preferred=[1,4,5,6,4,3][r.node.arena]
+      const start=playlist.indexOf(preferred)
+      let i=(start+r.sector-1+Math.floor(r.stats.wins/3))%5
+      if(playlist[i]===this.last)i=(i+1)%5
+      this.last=playlist[i];this.tracks.set(battle,this.last)
+    }
+    return this.tracks.get(battle)
+  }
+  // Each arrangement owns its delay loop and bus. Retire both dry and wet signals.
+  cut(channel){
+    if(!channel)return
+    for(const node of channel.nodes)node.disconnect?.()
+    channel.voices.clear()
+  }
+  switchTo(index){
+    if(this.current?.index===index)return
+    const a=this.ctx,t=a.currentTime,fade=.36
+    this.cut(this.outgoing)
+    this.outgoing=this.current
+    if(this.outgoing){
+      const old=this.outgoing
+      old.until=t+fade
+      old.mix.gain.cancelScheduledValues?.(t)
+      old.mix.gain.setValueAtTime(Math.min(1,Math.max(0,(t-old.born)/fade)),t)
+      old.mix.gain.linearRampToValueAtTime(0,t+fade)
+      for(const source of old.voices)source.stop(t+fade)
+    }
+    const bus=a.createGain(),mix=a.createGain(),delay=a.createDelay(),wet=a.createGain()
+    delay.delayTime.value=45/score[index].bpm;wet.gain.value=score[index].room
+    bus.connect(mix);bus.connect(delay);delay.connect(wet);wet.connect(mix);wet.connect(delay)
+    mix.connect(this.music)
+    mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(1,t+fade)
+    this.current={bus,mix,index,born:t,voices:new Set(),nodes:[bus,delay,wet,mix]}
+    this.song=index;this.when=t+.008;this.step=0
   }
   sync(){
     if(!this.ctx)return
-    const p=this.opts, mute=p.muted||document.hidden
+    const p=this.opts,mute=p.muted||document.hidden
     this.sfx.gain.setTargetAtTime(mute?0:p.effects/100,this.ctx.currentTime,.015)
     this.music.gain.setTargetAtTime(mute?0:p.music/100,this.ctx.currentTime,.015)
   }
@@ -38,6 +84,10 @@ export class Sound {
     gain.gain.setValueAtTime(.0001,time)
     gain.gain.exponentialRampToValueAtTime(volume,time+Math.min(.012,duration/5))
     gain.gain.exponentialRampToValueAtTime(.0001,time+duration)
+    if(bus===this.current?.bus){
+      const voices=this.current.voices
+      voices.add(osc);osc.onended=()=>voices.delete(osc)
+    }
     osc.start(time);osc.stop(time+duration+.02)
   }
   play(key,combo=0){
@@ -59,27 +109,44 @@ export class Sound {
       this.note(this.sfx,'sine',161,42,.29,.48,t)
     }
   }
+
   tick(){
-    if(!this.ctx||document.hidden||this.opts.muted||!this.opts.music)return
-    const now=this.ctx.currentTime, battle=this.battle, f=battle?.f
-    const track=f?(f.boss?2:1):0
-    if(track!==this.song){this.step=0;this.song=track}
-    const {roots,lead,bpm}=score[track], heat=f?Math.min(1,f.combo*.15+f.odFlash+.08*f.balls.length):0
+    if(!this.ctx)return
+    const now=this.ctx.currentTime
+    if(this.outgoing&&now>=this.outgoing.until){this.cut(this.outgoing);this.outgoing=null}
+    if(document.hidden||this.opts.muted||!this.opts.music)return
+    this.switchTo(this.choose())
+    const f=this.battle?.f,track=this.song, bus=this.current.bus
+    const song=score[track],heat=f?Math.min(1,f.combo*.15+f.odFlash+.08*f.balls.length):0
     this.when=Math.max(this.when,now)
     while(this.when<now+.125){
-      const i=this.step++,n=i%16,t=this.when,root=roots[Math.floor(i/16)%roots.length]
-      const synth=(type,x,len,gain,filter)=>{const h=55*2**((x+root)/12);this.note(this.music,type,h,h,len,gain,t,filter)}
-      if(n===0){
-        for(const x of [12,19,root===8||root===3?28:27,38])synth('triangle',x,2.85,.102,1400)
+      const i=this.step++,n=i%16,t=this.when,bar=Math.floor(i/16),root=song.roots[bar%song.roots.length]
+      const synth=(type,x,len,gain,filter,detune=0)=>{
+        const h=55*2**((x+root+detune)/12)
+        this.note(bus,type,h,h,len,gain,t,filter)
       }
-      if(n%2===0)synth('sawtooth',n%6?0:12,.27,.165,380+heat*650)
-      if((n%4===0&&(track||n%8===0))||(heat>.7&&n===14))this.note(this.music,'sine',144,40,.26,.55,t)
-      if(n===4||n===12)this.note(this.music,'noise',1,1,.18,.14,t,1600)
-      if(n%4===2||heat>.48&&n%2)this.note(this.music,'noise',1,1,.055,.09,t,7800)
-      if(!(n%2)&&lead[Math.floor(i/2)%16]>=0)synth('square',lead[Math.floor(i/2)%16]+24,.32,.048,1800)
-      if(heat>.36||track===2)synth('triangle',[24,31,36,39][i%4],.19,.095,2400)
-      if(f&&battle.r.hp<battle.r.max*.25&&[0,3].includes(n))this.note(this.music,'sine',86,49,.225,.55,t)
-      this.when+=15/(bpm+heat*10)
+      if(n===0&&track!==3){
+        for(const x of [12,19,root===8||root===3?28:27,38])synth('triangle',x,2.8,.084,1300)
+      }
+      if(song.bass[n]!=='-'){
+        const x=[0,12,7,3][Number(song.bass[n])]
+        synth(song.voice,x,.26,.165,song.tone+heat*620)
+        if(track===6||track===3)synth('triangle',x,.36,.16,340,-.12)
+      }
+      if(song.kick[n]==='x'||heat>.72&&n===14)this.note(bus,'sine',151,40,.26,.54,t)
+      if(song.snare[n]==='x'){
+        this.note(bus,'noise',1,1,.18,.14,t,1600)
+        this.note(bus,'triangle',185,97,.11,.14,t)
+      }
+      if(song.hats[n]==='x'||heat>.55&&n%2)this.note(bus,'noise',1,1,.052,.084,t,7600)
+      const note=song.lead[Math.floor(i/2)%song.lead.length]
+      if(!(n%2)&&note>=0){
+        synth(song.wave,note+(track===6?12:24),song.gate,song.wave==='square'?.048:.094,2100)
+        if(track===1||track===5)synth('sine',note+12,.63,.07,2000,.065)
+      }
+      if(heat>.36||track===2||track===4)synth('triangle',[24,31,36,39][i%4],.17,.086,2600)
+      if(f&&this.battle.r.hp<this.battle.r.max*.25&&[0,3].includes(n))this.note(bus,'sine',86,49,.225,.55,t)
+      this.when+=15/(song.bpm+heat*10)
     }
   }
 }

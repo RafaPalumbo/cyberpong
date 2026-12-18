@@ -4,14 +4,15 @@ import {chips,describe,colors,rarity,families} from './chips.js'
 import {level,price,canInstall,events,validEvent,units,sellValue,upgrade} from './economy.js'
 import {badges,padLocks,levelLocks,ready,challenges} from './progress.js'
 import {pattern} from './ai.js'
-import {trailColors} from './render.js'
+import {wardrobe,trailColors,palette} from './garage.js'
+import {chassis} from './foes.js'
 
 const action=(id,label,cls='',disabled=false,title='')=>`<button data-action="${id}" class="${cls}" ${disabled?'disabled':''} ${title?'aria-label="'+title+'" title="'+title+'"':''}>${label}</button>`
 const big=(id,s,off=false)=>action(id,icon('play')+s,'primary',off)
 const sprite=(id,type='chip')=>`<i class="sprite ${type}" style="--i:${type==='chip'?id%10:0};--j:${type==='chip'?Math.floor(id/10):id}"></i>`
 const padImage=i=>sprite(i,'paddle')
-const botImage=i=>sprite(i,'robot')
-export const sceneStyle=i=>`--ax:${i%2*100}%;--ay:${Math.floor(i/2)*50}%;--tint:${tints[i]}`
+const botImage=i=>`<img class="racket" src="${chassis[i][0]}" alt="Raquete de ${enemies[i].name}" style="--beam:${chassis[i][1]}">`
+export const sceneStyle=i=>`--art:var(--arena${i});--tint:${tints[i]}`
 const number=x=>String(x).padStart(2,'0')
 const badgeName=k=>badges.find(b=>b[3]===k)?.[1]||''
 const navButton=(id,glyph,label)=>action(id,icon(glyph)+lettering(label),'menu-button','',label)
@@ -25,13 +26,14 @@ function titleScreen(p){
       <nav>
         ${action(has?'continue':'new',icon('play')+lettering(has?'CONTINUAR':'NOVA RUN')+'<i></i>','start',false,has?'Continuar':'Nova run')}
         ${has?navButton('new','bolt','Nova run'):''}
+        ${navButton('garage','paint','Personalizar')}
         ${navButton('codex','chip','Cyberchips')}
         ${navButton('history','history','Histórico')}
         ${navButton('settings','settings','Configurações')}
         ${navButton('help','help','Como jogar')}
       </nav>
     </div>
-    <footer><span><b class="slashes"></b> V1.0.0</span><span class="hints"><kbd>↑</kbd><kbd>↓</kbd> NAVEGAR　 <kbd>ENTER</kbd> SELECIONAR</span></footer>`
+    <footer><span><b class="slashes"></b> V1.1.0</span><span class="hints"><kbd>↑</kbd><kbd>↓</kbd> NAVEGAR　 <kbd>ENTER</kbd> SELECIONAR</span></footer>`
 }
 const backButton=()=>action('back',icon('back')+'Voltar','sub')
 function frame(title,sub,inside,tail='',cls='',extra=''){
@@ -132,13 +134,15 @@ export function page(ui){
       const win=screen==='victory'
       return frame(win?'Circuito completo':'Fim de run','Setor '+number(r.sector)+'  /  '+r.seed,statistics(r)+`<p>${win?'Continue no infinito com a sua build ou registre a vitória.':'A run terminou. Seus desbloqueios ficam disponíveis.'}</p>`,action('finish',win?'Registrar vitória':'Menu principal')+big(win?'infinite':'retry',win?'Modo infinito':'Repetir seed'),'medium')
     }
+    case 'garage':return garagePage(ui)
     case 'codex':return frame('Cyberchips','Acervo  /  '+p.seen.length+' de 80 instalados',`<div class="tabs">${['Todos',...families].map((n,i)=>action('filter:'+(i-1),n,filter===i-1?'selected':'')).join('')}</div><div class="grid cards">${chips.filter(x=>filter<0||filter===x.group).map(x=>`<article>${chipBody(x.id)}<small>${p.seen.includes(x.id)?'Instalado antes':[70,78].includes(x.id)&&!p.boss?'Derrote um chefe':'Por descobrir'}</small></article>`).join('')}</div>`,'','wide',backButton())
     case 'history':return frame('Histórico','Arquivo  /  '+p.history.length+' runs',`<div class="tabs">${action('badges',icon('medal')+'Conquistas · '+p.badges.length+'/'+badges.length)}</div>${p.history.map((h,i)=>`<div class="line"><div><strong>${h.result} · ${h.points} pts</strong><p>${h.date} · ${h.seed} · ${levels[h.diff]} · ${pads[h.pad][0]} · Setor ${h.sector}</p></div>${action('repeat:'+i,'Usar seed')}</div>`).join('')||'<p>Suas runs concluídas aparecerão aqui.</p>'}`,'','medium',backButton())
     case 'badges':return frame('Conquistas','Progresso permanente',badges.map(([a,b,c,k])=>`<div class="line item ${p[k]?'accent':''}">${icon(p[k]?'medal':'lock')}<div><strong>${a}</strong><p>${b} · ${c}</p></div></div>`).join(''),'','medium',backButton())
     case 'settings':return frame('Configurações','Sistema',`${[['music','Música'],['effects','Efeitos']].map(([id,n])=>`<label class="line">${n}<input id="${id}" type="range" min="0" max="100" value="${settings[id]}"></label>`).join('')}
-    ${[['muted','Silenciar'],['shake','Tremor de tela'],['crt','CRT e shader']].map(([id,n])=>`<div class="line">${n}${action('option:'+id,settings[id]?'Ligado':'Desligado',settings[id]?'selected':'')}</div>`).join('')}
+    ${[['muted','Silenciar'],['shake','Tremor de tela'],['crt','Luz e ambiente'],['lock','Capturar mouse']].map(([id,n])=>`<div class="line">${n}${action('option:'+id,settings[id]!==false?'Ligado':'Desligado',settings[id]!==false?'selected':'')}</div>`).join('')}
+    <div class="line">Visual da raquete${action('garage',icon('paint')+'Personalizar')}</div>
     <div class="line">Rastro<div class="tabs">${trailColors.map((col,i)=>action('trail:'+i,`<i style="background:${col}" class="swatch"></i>`,i===settings.trail?'selected':'',!ready(p,['','pulse','chain','endless'][i]),['Ciano','Solar','Violeta','Esmeralda'][i])).join('')}</div></div>`,'','medium',backButton())
-    case 'help':return frame('Como jogar','Manual  /  Cyber Pong Reboot',`<div class="manual"><h2>Defenda a esquerda</h2><p>Use W/S, setas, mouse, analógico esquerdo ou arraste na arena. A raquete rebate sozinha. Mire com as pontas e use o movimento para ajustar o ângulo. Faça a bola passar pelo rival até zerar sua integridade.</p>
+    case 'help':return frame('Como jogar','Manual  /  Cyber Pong Reboot',`<div class="manual"><h2>Defenda a esquerda</h2><p>Use W/S, setas, mouse, analógico esquerdo ou arraste na arena. A raquete rebate sozinha. Mire com as pontas e use o movimento para ajustar o ângulo. No computador, entrar na arena captura o mouse. Esc pausa e libera o cursor. Se a captura estiver bloqueada, clique na arena. Alt + Enter alterna a tela cheia. Faça a bola passar pelo rival até zerar sua integridade.</p>
     <h2>Swing e Perfect Hit</h2><p>Pressione F, clique, toque em Swing ou use A para ampliar o alcance. Acerte no último instante, a menos de 53 pixels da raquete, para causar mais dano e ganhar 32 de energia. Cada três elos rendem Credits.</p>
     <h2>Overdrive</h2><p>Com a barra cheia, pressione Espaço, botão direito, Overdrive ou X. O disparo acelera as bolas que já voltam ao inimigo. Se nenhuma estiver indo, ele fica armado. Pressione de novo para cancelar.</p>
     <h2>Monte sua build</h2><p>Vença três setores. Sua vida e energia passam de um duelo a outro. Escolha um chip por vitória e combine duplicatas até o nível 3. Nas lojas, compre kits (Q ou LB) e células (E ou RB). Use Esc ou Start para pausar. O progresso é salvo neste navegador.</p>
@@ -180,4 +184,22 @@ export function updateHud(c){
   button('swing').classList.toggle('charging',!!f.cd)
   button('drive').classList.toggle('ready',r.energy>=c.cost)
   document.querySelectorAll('.rack .sprite').forEach((e,i)=>{const id=c.ids[i];e.classList.toggle('off',!c.lv(id));e.classList.toggle('proc',c.activations[id]>f.t)})
+}
+
+function garagePage({p}){
+  const options=wardrobe.map(([key,label,items,locks],i)=>{
+    const n=p.settings[key]||0
+    return `<div class="part"><b>${label}</b><div>${items.map((item,j)=>{
+      const locked=!ready(p,locks[j])
+      const tint=key==='paint'?palette[j]:key==='trail'?trailColors[j]:null
+      const glyph=tint?`<i class="dot" style="background:${tint}"></i>`:''
+      return action('equip:'+i+':'+j,(locked?icon('lock'):glyph)+item,n===j?'selected':'',false,locked?badgeName(locks[j]):item)
+    }).join('')}</div></div>`
+  }).join('')
+  return frame('Personalizar','Oficina  /  Visual permanente',`<div class="garage">
+    <div class="preview"><canvas id="preview" width="480" height="352" aria-label="Prévia da sua raquete"></canvas>
+    <small>${pads[p.run?.pad||0][0]} · prévia em tempo real</small>
+    <p>As opções ficam salvas entre runs. Selecione um cadeado para ver como liberar o visual.</p>
+    ${action('resetStyle','Restaurar original','sub')}</div>
+    <div class="parts">${options}</div></div>`,'','wide',backButton())
 }

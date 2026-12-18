@@ -52,46 +52,6 @@ for i,m in enumerate(motifs):
             if row&(128>>x):
                 rect(8+x,9+y,1,1,a,.55);rect(8+x,8+y,1,1,lit if y<3 else a)
 save('chips')
-# Robot portraits built from unique helmet profiles, fins, eyes, masks and crests.
-sheet(32*4,32*21)
-for i in range(21):
-    for frame in range(4):
-        X,Y=frame*32,i*32
-        a=['2dffba','b583ff','ff9c44','45cfff','99ff79','ab96ff','ff6368','fbee74','ff9e51','26edb6','ff5196','8ed8ff','a485ff','81ff9d','aefaff','ff255c','ff783c','c667ff','ffe369','ff43c4','48ffea'][i]
-        def pair(x,y,w,h,c,f=1):
-            rect(x,y,w,h,c,f);rect(32-x-w,y,w,h,c,f)
-        def bar(y,w,h,c,f=1):rect(16-w,y,w*2,h,c,f)
-        boss=i>=15
-        metal='495179' if not boss else '683471'
-        for y in range(5,28):
-            w=min(11,6+y-5,5+(28-y)//2)+(i%3-1)
-            if i%4==2:w=min(13,w+2)
-            bar(y,w,1,dark);bar(y,w-1,1,metal,.7 if y<16 else .42)
-            if y<13:bar(y,w-2,1,a,.45 if y>7 else .75)
-        for j in range(8):
-            x=[3+j//2,8-j//2,2,9-j,6+j//2][i%5]
-            pair(x,3+j+(i%3)*2,2+j//4,1,metal)
-            pair(x,3+j+(i%3)*2,1,1,a)
-        if boss:
-            for j in range(7):
-                pair(1+j,1+j*2,2+j//2,2,a,.92)
-                bar(j,1+j//2,1,a)
-        pair(2,13,4,8,dark);pair(3,13,2,6,a,.6)
-        pair(3,14+frame,2,2,lit)
-        bar(12,10,7,dark);bar(13,11,3,dark)
-        bar(8,2+i%3,3,dark);bar(8,1+i%3,2,a);bar(8,1,1,lit)
-        if i%4==0:
-            bar(13,4,5,a);bar(14,2,3,lit);bar(14,1,3,dark)
-        else:
-            for j in range(6):
-                y=14+([0,j//2,0,2-j//2][i%4])
-                pair(j+7,y,1,1 if frame==3 else 2,a)
-                if frame!=3:pair(j+7,y,1,1,lit)
-        bar(20,5+i%3,4,dark)
-        for j in range(3):pair(10+j*2,20,1,1+(j+i)%3,a,.85)
-        bar(25,3,1,a,.75)
-        if boss:pair(4,22,2,6,a);pair(2,26,2,3,lit)
-save('rivals')
 sheet(16*4,48*5)
 for i in range(5):
     for frame in range(4):

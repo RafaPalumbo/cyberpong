@@ -24,7 +24,8 @@ function game(payload=null){
   const ctx=new Proxy({},{
     get:(_,name)=>(...args)=>{
       for(const a of args)if(typeof a==='number'&&!Number.isFinite(a))throw Error('Invalid canvas '+name)
-      if(name==='drawImage'&&draws.length<30)draws.push(args[0].src.slice(0,22))
+      if(name==='createLinearGradient')return {addColorStop(){}}
+      if(name==='drawImage'&&draws.length<30)draws.push(args[0].src.split(',')[0])
     }
   })
   const get=id=>elements[id]??={
@@ -35,7 +36,15 @@ function game(payload=null){
   const document={getElementById:get,body:get('body'),documentElement:{},querySelector:get,
     querySelectorAll:()=>[],addEventListener:(k,fn)=>events[k]=fn}
   const window={addEventListener:(k,fn)=>events[k]=fn,localStorage:{getItem:()=>payload,setItem:(_,s)=>payload=s}}
-  const context={window,document,location:{protocol:'file:'},navigator:{},setTimeout(){},clearTimeout(){},
+  const lockStats={requests:0,releases:0}
+  get('court').requestPointerLock=()=>{
+    lockStats.requests++;document.pointerLockElement=get('court')
+    events.pointerlockchange()
+  }
+  document.exitPointerLock=()=>{
+    lockStats.releases++;document.pointerLockElement=null;events.pointerlockchange()
+  }
+  const context={window,document,performance:{now:()=>now},location:{protocol:'file:'},navigator:{},setTimeout(){},clearTimeout(){},
     requestAnimationFrame:fn=>frame=fn,Image:class {naturalWidth=1}}
   script.runInNewContext(context)
   const click=action=>{
@@ -44,7 +53,7 @@ function game(payload=null){
     events.click({target:{closest:()=>({dataset:{action}})},detail:0})
   }
   const run=n=>{for(let i=0;i<n;i++)frame(now+=1000/60)}
-  return {click,run,events,draws,save:()=>payload,screen:()=>document.body.dataset.screen,view:()=>get('view').innerHTML}
+  return {click,run,events,draws,lockStats,unlock:document.exitPointerLock,save:()=>payload,screen:()=>document.body.dataset.screen,view:()=>get('view').innerHTML}
 }
 test('HTML portátil sem recursos externos e navegação real do pacote',()=>{
   assert.ok(!html.includes('assets/'));assert.ok(!html.includes('src/main.js'))
@@ -54,7 +63,7 @@ test('HTML portátil sem recursos externos e navegação real do pacote',()=>{
   g.events.input({target:{id:'seed',value:'QA2026'}});g.click('begin')
   assert.equal(g.screen(),'map')
   g.click('node:0');g.click('fight');g.run(95)
-  assert.ok(g.draws.length&&g.draws.every(s=>s.startsWith('data:image/png;base64,')))
+  assert.ok(g.draws.length&&g.draws.every(s=>s.startsWith('data:image/'))&&g.draws.some(s=>s.includes('svg')))
   g.events.courtpointermove({clientY:165})
   g.click('swing');g.run(8);g.click('pause');g.click('inventory');g.click('back')
   g.click('home')
@@ -90,7 +99,7 @@ test('telas de todas as rotas, recompensas e infinito',()=>{
 })
 test('Web Audio gera notas, ruído e automação de parâmetros finitos',()=>{
   let count=0
-  function param(){return {setValueAtTime:check,exponentialRampToValueAtTime:check,setTargetAtTime:check}}
+  function param(){return {setValueAtTime:check,linearRampToValueAtTime:check,exponentialRampToValueAtTime:check,setTargetAtTime:check}}
   function check(...args){assert.ok(args.every(Number.isFinite));count++}
   class AC{
     sampleRate=44100;currentTime=10
@@ -117,3 +126,37 @@ test('Web Audio gera notas, ruído e automação de parâmetros finitos',()=>{
     assert.ok(count>1000);assert.equal(s.song,2)
   }finally{globalThis.setInterval=original;delete globalThis.document;delete globalThis.window}
 })
+
+test('a versão distribuída solta na pausa e na perda de foco e libera a loja',()=>{
+  const g=game()
+  g.events.pointerdown({target:{closest:()=>null},pointerType:'mouse'})
+  for(const k of ['new','difficulty','begin','node:0','fight'])g.click(k)
+  assert.equal(g.lockStats.requests,1)
+  g.events.mousemove({movementY:25});g.run(3)
+  g.unlock()
+  assert.equal(g.screen(),'pause');g.click('resume')
+  assert.equal(g.lockStats.requests,2)
+  g.events.blur();assert.equal(g.screen(),'pause')
+  g.click('resume');g.events.keydown({code:'Escape'})
+  assert.deepEqual(g.lockStats,{requests:3,releases:3})
+  g.click('inventory');g.click('back');g.click('home')
+  assert.deepEqual(g.lockStats,{requests:3,releases:3})
+  const p=defaults();p.run=newRun('SHOP')
+  enterNode(p.run,route(p.run)[2][0])
+  const shop=game(JSON.stringify(p))
+  shop.click('continue');assert.equal(shop.screen(),'shop');assert.equal(shop.lockStats.requests,0)
+})
+test('a oficina do pacote altera e salva a prévia sem consumir recursos',()=>{
+  const p=defaults(),r=p.run=newRun('GARAGE')
+  const g=game(JSON.stringify(p))
+  g.click('garage')
+  for(const action of ['equip:0:1','equip:1:1','equip:2:1','equip:3:1','equip:5:1','equip:6:1']){
+    g.click(action);g.run(5)
+  }
+  const after=JSON.parse(g.save())
+  assert.equal(after.settings.skin,1);assert.equal(after.settings.reactor,1)
+  assert.deepEqual(after.run,r)
+  const resume=game(g.save());resume.click('garage');resume.run(2);resume.click('resetStyle')
+  assert.equal(JSON.parse(resume.save()).settings.skin,0)
+})
+

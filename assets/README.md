@@ -1,24 +1,48 @@
-# Recursos do Reboot
+# Produção audiovisual 1.1
 
-As coordenadas das folhas começam no canto superior esquerdo. Os índices são baseados em zero. A arte usa interpolação por vizinho mais próximo no Canvas e a propriedade CSS `image-rendering: pixelated`.
+## Cenários e composição
 
-| Caminho | Uso |
+Cada uma das seis arenas possui uma ilustração independente em 2:1, produzida para este jogo e codificada em WebP com qualidade 96. Os arquivos têm 1774 × 887 pixels de origem. A resolução lógica da física continua em 960 × 480. O fundo utiliza o enquadramento da quadra, separado da simulação. A passagem de desenho lê o tamanho CSS e a densidade da tela, com teto de 4096 pixels de largura. Em QHD, o fundo bitmap é escalado quando necessário. O HUD, os textos, as formas das raquetes, o primeiro plano e as partículas são desenhados separadamente.
+
+| Arquivo | Arena |
 | --- | --- |
-| `identity/logo.svg` | Letras vetoriais em degraus, extrusão e retícula do título |
-| `identity/mark.svg` | Ícone de navegador |
-| `scenes/district.webp` | Ilustração original do menu com gato, pôr do sol e skyline |
-| `scenes/arenas.webp` | Atlas 2 × 3. Neon District, Data Center, Void Network, Corrupted Mainframe, Quantum Reactor e Firewall Core em ordem de leitura |
-| `sprites/chips.png` | 10 × 8 células de 24 × 24 px. Coluna igual ao restante da divisão do ID por dez, linha igual à família |
-| `sprites/paddles.png` | 4 quadros × 5 linhas de 16 × 48 px. Uma linha por raquete |
-| `sprites/rivals.png` | 4 quadros × 21 linhas de 32 × 32 px. Linhas 15 a 20 reservadas aos chefes |
-| `sprites/spark.png` | Explosão de 8 quadros de 32 × 32 px, reproduzida em 320 ms |
-| `shaders/field.js` | Passagem aditiva em GLSL com brilho, pulsação e distorção. O Canvas mantém as indicações de perigo quando WebGL estiver indisponível |
-| `audio/score.js` | Partituras de Sinal da meia-noite, Circuito 734 e Zero absoluto, envelopes de efeitos e acordes |
-| `../src/type.js` | Fonte matricial do menu e pictogramas de navegação |
-| `../src/audio.js` | Sintetizador, bateria, filtros, ganho, eco e compressor |
+| arenas/neon.webp | Neon District |
+| arenas/data.webp | Data Center |
+| arenas/void.webp | Void Network |
+| arenas/corrupt.webp | Corrupted Mainframe |
+| arenas/quantum.webp | Quantum Reactor |
+| arenas/firewall.webp | Firewall Core |
 
-![Chips](sprites/chips.png)
+O módulo scenery.js compõe o contraste, as luzes, as partículas e o deslocamento relativo das bordas. O shader de campo é uma camada aditiva opcional. Desative Luz e ambiente em Configurações para reduzir movimento e brilho. A retícula fica atrás da interface.
 
-A ilustração do menu e o atlas de arenas foram gerados para este projeto e codificados em WebP. A identidade, os glifos, os retratos e os demais sprites foram construídos em código. Para recompilar as folhas PNG, execute `python3 sprites.py` na raiz e depois `python3 build.py`. O sintetizador produz a música e os efeitos em tempo real, sem samples externos. O áudio segue o relógio de Web Audio e usa a intensidade do combate para alterar as camadas rítmicas.
+## Formas e tipografia
 
-O ajuste de CRT controla a retícula e a passagem WebGL. O tremor pode ser desligado em separado. O rastro das bolas é reduzido quando há mais de dez em campo. As opções de cores são cosméticas.
+| Recurso | Conteúdo |
+| --- | --- |
+| frames/ | 21 raquetes vetoriais em SVG transparente, com vista de 144 × 448. A borda esquerda de contato é fixa |
+| identity/ | Logo em camadas e ícone vetorial |
+| scenes/district.webp | Arte original do menu, preservada da versão 1.0 |
+| sprites/chips.png | Folha de 10 × 8 células de 24 × 24. Linha por família |
+| sprites/paddles.png | Raquetes originais do jogador, 4 quadros de 16 × 48 por linha |
+| sprites/spark.png | Explosão em 8 quadros de 32 × 32 |
+| fonts/ | Adwaita Sans variável e Adwaita Mono Bold em subconjuntos latinos incorporados, com [licença SIL OFL 1.1](fonts/OFL.txt) |
+| shaders/field.js | Pulso, distorção e luz ao redor da bola em WebGL |
+
+Para regenerar a arte vetorial e seu índice, use `python3 frames.py` na raiz. Para regenerar chips, raquetes do jogador e explosões, use `python3 sprites.py`. Em seguida, rode `python3 build.py`. A personalização da raquete do jogador é desenhada por garage.js tanto na oficina quanto na partida. Os arquivos de arte e a prévia não alteram as dimensões de colisão.
+
+## Trilha original
+
+Os padrões de notas e percussão residem em audio/score.js. O sintetizador de src/audio.js usa um único agendador e controla o ganho de música e o de efeitos separadamente. Cada faixa possui linha de atraso própria. A transição dura 360 ms. Uma terceira solicitação de música desconecta imediatamente a faixa mais antiga.
+
+| Faixa | Uso | BPM base |
+| --- | --- | ---: |
+| Sinal da meia-noite | Menu | 94 |
+| Circuito 734 | Synthwave | 121 |
+| Fundição | Techno industrial | 133 |
+| Salto de bit | Chiptune | 147 |
+| Desvio orbital | Eletrônica experimental | 110 |
+| Limiar vermelho | Dark synth | 106 |
+| Zero absoluto | Chefes | 139 |
+| Bazar de néon | Loja | 89 |
+
+A arena e o progresso da run influenciam a seleção. O jogador ouve a mesma faixa quando retoma o mesmo combate na sessão. Não há downloads de samples ou de fontes em serviços externos.

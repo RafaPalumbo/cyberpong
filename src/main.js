@@ -1,3 +1,5 @@
+import {Capture} from './pointer.js'
+import {preview,fitCanvas,wardrobe,equip} from './garage.js'
 import {newRun,route,clamp,shareCode,parseCode} from './world.js'
 import {Battle} from './combat.js'
 import {STEP} from './physics.js'
@@ -16,6 +18,22 @@ let painter,battle,noticeId,exitClock=0,frames=0,sinceSave=0,lag=0,prior=0
 const keys=new Set(),input={y:null,axis:0},stack=[]
 const randomSeed=()=>Math.random().toString(36).slice(2,10).toUpperCase()
 const clean=s=>s.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24)
+const sample=new Image()
+sample.src='assets/sprites/paddles.png'
+let lastPointer='',lockLost=-Infinity
+const capture=new Capture(document,court,()=>active()&&!battle?.f.end,()=>{
+  lockLost=performance.now()
+  pause()
+},say)
+function resizeSurface(){
+  if(active())painter?.resize()
+  if(ui.screen==='garage')fitCanvas($('preview'),240,176)
+}
+window.addEventListener('resize',resizeSurface)
+function grab(){
+  if(opts.lock&&lastPointer!=='touch'&&lastPointer!=='pen'&&lastPointer!=='pad'
+      &&(lastPointer==='mouse'||window.matchMedia?.('(any-pointer:fine)').matches))capture.request()
+}
 const active=()=>ui.screen==='fight'
 function say(message){
   $('notice').textContent=message;$('notice').classList.add('show')
@@ -28,7 +46,8 @@ function persist(){
 function show(screen,keep=false){
   ui.screen=screen
   const playing=active()
-  sound.battle=playing?battle:null
+  if(!playing)capture.release()
+  sound.cue(stack.includes('shop')?'shop':screen,playing?battle:null)
   document.body.dataset.screen=screen;document.body.classList.toggle('no-fx',!opts.crt)
   document.body.classList.toggle('ingame',playing)
   const paused=screen==='pause'||stack.includes('pause')
@@ -37,7 +56,10 @@ function show(screen,keep=false){
   view.innerHTML=page(ui)
   view.scrollTop=scroll
   if(!keep){input.y=null;keys.clear();lag=0}
-  if(playing){makeHud(battle);painter.draw(battle,0)}
+  if(playing){
+    makeHud(battle);painter.resize();painter.draw(battle,0)
+    grab()
+  }else if(screen==='garage')resizeSurface()
 }
 function go(screen){
   stack.length=0
@@ -46,7 +68,7 @@ function go(screen){
 function openPage(screen){stack.push(ui.screen);show(screen)}
 function back(){
   if(active()){pause();return}
-  if(ui.screen==='pause'){go('fight');return}
+  if(ui.screen==='pause'){if(performance.now()-lockLost>280)go('fight');return}
   if(stack.length)show(stack.pop())
   else if(['brief','map','shop','loot','event','repair'].includes(ui.screen)){persist();go('home')}
   else if(['victory','loss'].includes(ui.screen))act('finish')
@@ -62,10 +84,10 @@ function loadBattle(){
   })
   exitClock=0;sinceSave=0
 }
-function enter(){
+function enter(saved=false){
   const r=p.run
   if(r.phase==='fight')loadBattle()
-  persist();go(r.phase)
+  persist();go(saved&&r.phase==='fight'?'pause':r.phase)
   if(r.phase==='victory')sound.play('clear')
 }
 function nextRoom(){advance(p.run);enter()}
@@ -97,11 +119,21 @@ function act(raw){
     case 'home':persist();go('home');return
     case 'new':fresh();return
     case 'repeat':fresh(p.history[id]);return
-    case 'continue':enter();if(active())pause();return
+    case 'continue':enter(true);return
     case 'resume':go('fight');return
     case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>say('Tela cheia indisponível'));return
     case 'mute':opts.muted=!opts.muted;sound.sync();break
     case 'option':opts[arg]=!opts[arg];sound.sync();break
+    case 'garage':openPage('garage');return
+    case 'equip':{
+      const value=Number(raw.split(':')[2])
+      if(!equip(p,id,value)){
+        const need=wardrobe[id][3][value]
+        say(badges.find(b=>b[3]===need)?.[1]||'Bloqueado');return
+      }
+      sound.play('install');break
+    }
+    case 'resetStyle':for(const [key] of wardrobe)opts[key]=0;break
     case 'trail':opts.trail=id;break
     case 'filter':ui.filter=id;break
     case 'inventory':case 'badges':case 'settings':case 'history':case 'help':case 'codex':openPage(cmd);return
@@ -150,6 +182,11 @@ function navigate(delta){
 document.addEventListener('keydown',e=>{
   sound.init()
   if(e.code==='Escape'&&!e.repeat){back();return}
+  if(e.altKey&&e.code==='Enter'&&!e.repeat){
+    e.preventDefault()
+    const mode=document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.()
+    mode?.catch(()=>say('Tela cheia indisponível'));return
+  }
   if(['INPUT','SELECT'].includes(e.target.tagName))return
   if(active()){
     if(moveKeys.includes(e.code)){e.preventDefault();keys.add(e.code);input.y=null}
@@ -181,6 +218,7 @@ document.addEventListener('pointerover',e=>{
 })
 const liveKeys=['swing','drive','med','cell']
 document.addEventListener('pointerdown',e=>{
+  lastPointer=e.pointerType
   sound.init()
   const id=e.target.closest('button')?.dataset.action
   if(active()&&liveKeys.includes(id)){e.preventDefault();act(id)}
@@ -193,20 +231,35 @@ document.addEventListener('click',e=>{
   act(id)
 })
 function target(e){
-  if(!active())return
+  if(!active()||capture.locked)return
   const b=court.getBoundingClientRect()
   input.y=clamp((e.clientY-b.top)*480/b.height,0,480)
 }
 court.addEventListener('pointermove',target)
 court.addEventListener('pointerdown',e=>{
   if(!active())return
-  e.preventDefault();court.setPointerCapture(e.pointerId);target(e)
-  if(e.pointerType==='mouse')act(e.button===2?'drive':'swing')
+  e.preventDefault()
+  if(capture.locked)return
+  court.setPointerCapture?.(e.pointerId);target(e)
+  if(e.pointerType==='mouse'){
+    if(opts.lock)capture.request()
+    act(e.button===2?'drive':'swing')
+  }
+})
+document.addEventListener('mousemove',e=>{
+  if(active()&&capture.locked&&Number.isFinite(e.movementY)){
+    input.y=capture.relative(input.y??battle.f.y,e.movementY)
+  }
+})
+document.addEventListener('mousedown',e=>{
+  if(active()&&capture.locked&&[0,2].includes(e.button)){
+    e.preventDefault();act(e.button===2?'drive':'swing')
+  }
 })
 court.addEventListener('contextmenu',e=>e.preventDefault())
 window.addEventListener('blur',()=>{keys.clear();pause()})
 document.addEventListener('visibilitychange',()=>{sound.sync();if(document.hidden)pause()})
-window.addEventListener('pagehide',persist)
+window.addEventListener('pagehide',()=>{capture.release();pause();persist()})
 let held=[]
 function gamepad(){
   const gamepads=navigator.getGamepads?.()
@@ -214,7 +267,7 @@ function gamepad(){
   if(!pad){held=[];return 0}
   const pressed=pad.buttons.map(b=>b.pressed)
   const tap=i=>pressed[i]&&!held[i]
-  if(pressed.some(Boolean))sound.init()
+  if(pressed.some(Boolean)){lastPointer='pad';sound.init()}
   if(active()){
     const binds={0:'swing',2:'drive',4:'med',5:'cell',9:'pause'}
     for(const [i,k] of Object.entries(binds))if(tap(i))act(k)
@@ -234,12 +287,14 @@ function loop(now){
   const dt=clamp((now-prior)/1000,0,.1);prior=now
   let axis=0
   try{axis=gamepad()}catch{}
+  if(ui.screen==='garage')preview($('preview'),sample,opts,p.run?.pad||0,now/1000)
   if(active()){
     const f=battle.f
     input.axis=axis||Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
     if(input.axis)input.y=null
     lag+=dt
     while(lag>=STEP){battle.step(STEP,input);lag-=STEP}
+    if(f.end&&capture.locked)capture.release()
     painter.draw(battle,dt)
     if(++frames%3===0)updateHud(battle)
     if((sinceSave+=dt)>1.5){persist();sinceSave=0}

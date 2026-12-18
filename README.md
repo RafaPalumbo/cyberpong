@@ -6,6 +6,16 @@ Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas e
 
 ![Distrito ao anoitecer](assets/scenes/district.webp)
 
+## Atualização 1.1
+
+As 21 raquetes adversárias agora têm carcaças vetoriais individuais, com indicação de disparo, impacto e fase. A revisão traz seis ilustrações independentes, tipografia local, áudio com troca de faixa e captura relativa do mouse. O motor de combate, os chips, os valores da economia, as probabilidades e as rotas foram preservados.
+
+![Catálogo de raquetes](docs/raquetes.png)
+
+Na opção **Personalizar**, selecione carcaça, paleta, material, partículas, rastro, núcleo e rebatida. As alterações aparecem na prévia e são salvas imediatamente no perfil local. Um cadeado informa a conquista necessária. As personalizações não usam Credits e não mudam os atributos. As conquistas anteriores continuam válidas.
+
+Para instalar ou compilar os aplicativos, consulte [Linux e Windows](desktop/README.md).
+
 ## Jogar
 
 Abra a versão portátil `CyberPong-Reboot.html` no navegador. O arquivo contém as imagens, os scripts e o sintetizador, e funciona sem internet. Para gerar esse arquivo a partir do repositório, use Python 3.10 ou mais recente.
@@ -29,6 +39,8 @@ O navegador guarda o progresso localmente em `cyberpong.reboot.v1`. Ao jogar pel
 | Pausar | Esc | Botão de pausa | Start |
 | Inventário | I durante o duelo | Chips no rodapé | Pelo menu de pausa |
 | Navegar | Setas, Tab, Enter e Esc | Clicar ou tocar | Direcional, A e B |
+
+Entrar e retomar solicitam captura do mouse em computadores. Esc libera e pausa, assim como perder o foco ou a captura. Clique na quadra se o navegador exigir outra interação. A opção **Capturar mouse** permite voltar ao controle absoluto. Alt + Enter alterna entre janela e tela cheia.
 
 A defesa automática cobre a altura da raquete. As pontas dão mais ângulo e a velocidade vertical da raquete influencia o disparo. O Swing estende o alcance por 172 ms. O Perfect Hit exige contato nos primeiros 74 ms e até 53 unidades da face, antes dos modificadores. Um Overdrive sem bola em saída fica armado até o próximo acerto. A segunda ativação cancela a reserva.
 
@@ -76,8 +88,11 @@ Use Node.js 22+ e Python 3.10+. Rode os comandos a partir da raiz.
 ```sh
 node tests/engine.test.js
 node tests/release.test.js
+node tests/polish.test.js
 ```
 
 Os testes verificam geração de 1.000 seeds, colisões de alta velocidade, combinações de chips, dano, economia, estabilidade numérica das 3.160 duplas, chefes, restauração, conclusão da run e 12.000 passos com 36 bolas. O teste do pacote verifica o HTML gerado, simula entradas, percorre telas e registra chamadas de Canvas e Web Audio com adaptadores de teste.
+
+A atualização também testa 7 combinações de tamanho e densidade, as 21 geometrias de contato, 40 trocas de faixa, recusa e perda de captura, perfis antigos e 3 runs completas com e sem personalização.
 
 Esses testes não medem a taxa de quadros do navegador, latência real, mixagem em alto-falantes ou compatibilidade física de telas e controles. Antes de uma publicação comercial, valide esses pontos em desktop e celular, incluindo modo paisagem, pausa ao sair da aba, suporte a WebGL, persistência offline e balanceamento com pessoas jogando.

@@ -24,6 +24,7 @@ export function lettering(s){
   return `<svg role="img" aria-label="${s}" class="letters" viewBox="0 0 ${x-1.6} 7.1" style="width:${(x-1.6)/7.1}em"><path d="${d}" fill="currentColor"/></svg>`
 }
 const art={
+ paint:'M12 1h3v3h-1v2h-2v2h-2v2H7v3H6v1H4v1H0v-2h1v-3h1V9h2V8h2V6h2V4h2V2h2ZM3 11v2h2v-2Z',
  play:'M4 1h2v1h2v2h2v1h2v2h2v2h-2v2h-2v1H8v2H6v1H4Z',
  chip:'M4 0h2v2h4V0h2v2h2v2h2v2h-2v4h2v2h-2v2h-2v2h-2v-2H6v2H4v-2H2v-2H0v-2h2V6H0V4h2V2h2ZM4 4v8h8V4ZM6 6h4v4H6Z',
  history:'M5 1h7v1h2v2h1v8h-1v2h-2v1H5v-1H3v-2H2v-2h2v2h2v1h5v-1h2V5h-1V4h-1V3H6v1H4v2h2v2H0V2h2v2h1V2h2ZM7 5h2v3h2v2H7Z',

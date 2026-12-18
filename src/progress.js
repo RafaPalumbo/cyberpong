@@ -1,5 +1,5 @@
 import {offers,repair} from './economy.js'
-export const defaults=()=>({v:1,history:[],seen:[],badges:[],settings:{music:46,effects:65,muted:false,crt:true,shake:true,trail:0},run:null})
+export const defaults=()=>({v:1,history:[],seen:[],badges:[],settings:{music:46,effects:65,muted:false,crt:true,shake:true,lock:true,trail:0,skin:0,finish:0,reactor:0,sparks:0,paint:0,strike:0},run:null})
 export const badges=[
  ['Primeiro boot','Vença um duelo','Raquete Spectra','first'],
  ['Pulso limpo','Faça 3 Perfect Hits na run','Rastro solar','pulse'],
@@ -20,7 +20,7 @@ export const key='cyberpong.reboot.v1'
 export function restore(storage){
   try{
     const p=JSON.parse(storage.getItem(key))
-    if(p?.v===1&&p.settings&&Array.isArray(p.history)&&Array.isArray(p.badges))return p
+    if(p?.v===1&&p.settings&&Array.isArray(p.history)&&Array.isArray(p.badges)){p.settings={...defaults().settings,...p.settings};return p}
   }catch{}
   return defaults()
 }

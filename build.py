@@ -7,12 +7,12 @@ import re,sys,json
 root=Path(__file__).resolve().parent
 target=Path(sys.argv[1]) if len(sys.argv)>1 else root/'dist'/'CyberPong-Reboot.html'
 target.parent.mkdir(parents=True,exist_ok=True)
-scripts=['src/world','src/chips','src/economy','src/progress','src/physics','src/ai','src/combat','assets/shaders/field','assets/audio/score','src/audio','src/render','src/type','src/ui','src/main']
+scripts=['src/world','src/chips','src/economy','src/progress','src/physics','src/ai','src/combat','assets/shaders/field','assets/audio/score','src/audio','src/garage','src/foes','src/scenery','src/pointer','src/render','src/type','src/ui','src/main']
 scripts=[s+'.js' for s in scripts]
-mime={'svg':'image/svg+xml','png':'image/png','webp':'image/webp'}
+mime={'ttf':'font/ttf','svg':'image/svg+xml','png':'image/png','webp':'image/webp'}
 def read(s):return (root/s).read_text(encoding='utf-8')
 images={str(p.relative_to(root).as_posix()):'data:'+mime[p.suffix[1:]]+';base64,'+b64encode(p.read_bytes()).decode() for p in sorted((root/'assets').rglob('*.*')) if p.suffix[1:] in mime}
-assets=['index.html','style.css',*scripts,*images]
+assets=['assets/fonts/OFL.txt','index.html','style.css',*scripts,*images]
 digest=sha256(b''.join((root/s).read_bytes() for s in assets)).hexdigest()[:12]
 worker="""const name='cp-reboot-%s',resources=%s
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(resources)).then(()=>self.skipWaiting())))
@@ -29,7 +29,7 @@ js='\n;\n'.join(re.sub(r'^export ','',re.sub(r'^import .*?$','',read(s),flags=re
 js=js.replace("'assets/sprites/'+name+'.png'",'spriteSources[name]')
 js=re.sub(r"^if\('serviceWorker'.*$",'',js,flags=re.M)
 js="(()=>{'use strict';\nconst spriteSources="+json.dumps({Path(k).stem:v for k,v in images.items() if k.endswith('.png')})+';\n'+js+'\n})();'
-html=read('index.html').replace('<link rel="stylesheet" href="style.css">','<style>'+read('style.css')+'</style>').replace('<script type="module" src="src/main.js"></script>','<script>'+js+'</script>')
+html=read('index.html').replace('</head>','<!--'+read('assets/fonts/OFL.txt').replace('--','—')+'--></head>').replace('<link rel="stylesheet" href="style.css">','<style>'+read('style.css')+'</style>').replace('<script type="module" src="src/main.js"></script>','<script>'+js+'</script>')
 for k,v in images.items():html=html.replace(k,v)
 target.write_text(html,encoding='utf-8')
 print(target,target.stat().st_size,digest)
