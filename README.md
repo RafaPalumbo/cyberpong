@@ -4,9 +4,15 @@
 
 Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas em energia e monte uma raquete com Cyberchips. A arte, o som e as regras desta versão foram criados para o Reboot.
 
-![Distrito ao anoitecer](assets/scenes/district.webp)
+![Duelo no terraço](assets/scenes/duel.webp)
 
-## Atualização 1.1
+## Atualização 1.2
+
+A nova capa mostra o duelo. O logotipo vetorial e a interface continuam separados do fundo. O controle aceita tanto eventos de ponteiro quanto de mouse. Se o navegador gerar os dois para o mesmo gesto, o movimento e o ataque são processados uma vez. O teclado, o toque, o controle, os parâmetros de combate e o perfil v1 foram preservados.
+
+A [edição Linux x86-64](desktop/README.md) está disponível como AppImage e executável avulso. Ambos carregam o HTML portátil e usam os mesmos dados locais. Para publicação no Netlify, extraia o pacote web e publique a pasta com `index.html` na raiz. Execute `python3 desktop/package.py --web-only` para gerar a distribuição web em `dist`. O ZIP inclui o service worker e as dependências locais. Uma instalação anterior pode exigir reabrir a página após a primeira atualização do cache.
+
+## Recursos da versão 1.1
 
 As 21 raquetes adversárias agora têm carcaças vetoriais individuais, com indicação de disparo, impacto e fase. A revisão traz seis ilustrações independentes, tipografia local, áudio com troca de faixa e captura relativa do mouse. O motor de combate, os chips, os valores da economia, as probabilidades e as rotas foram preservados.
 
@@ -89,10 +95,14 @@ Use Node.js 22+ e Python 3.10+. Rode os comandos a partir da raiz.
 node tests/engine.test.js
 node tests/release.test.js
 node tests/polish.test.js
+node tests/desktop.test.js
+node tests/offline.test.js
 ```
 
 Os testes verificam geração de 1.000 seeds, colisões de alta velocidade, combinações de chips, dano, economia, estabilidade numérica das 3.160 duplas, chefes, restauração, conclusão da run e 12.000 passos com 36 bolas. O teste do pacote verifica o HTML gerado, simula entradas, percorre telas e registra chamadas de Canvas e Web Audio com adaptadores de teste.
 
 A atualização também testa 7 combinações de tamanho e densidade, as 21 geometrias de contato, 40 trocas de faixa, recusa e perda de captura, perfis antigos e 3 runs completas com e sem personalização.
+
+O teste de desktop joga pelo pacote distribuído, usando entradas de mouse simuladas em quatro cadências, com eventos de ponteiro, mouse, ambos e permissão de captura negada. Cada caso entra na loja, conclui três setores e recupera um checkpoint. O teste offline instala o cache do service worker em memória, remove a versão anterior e solicita os recursos da publicação sem rede.
 
 Esses testes não medem a taxa de quadros do navegador, latência real, mixagem em alto-falantes ou compatibilidade física de telas e controles. Antes de uma publicação comercial, valide esses pontos em desktop e celular, incluindo modo paisagem, pausa ao sair da aba, suporte a WebGL, persistência offline e balanceamento com pessoas jogando.

@@ -20,7 +20,7 @@ function titleScreen(p){
   const has=p.run
   return `<div class="tools">
     ${action('mute',icon(p.settings.muted?'mute':'sound'),'tool',false,p.settings.muted?'Ativar som':'Silenciar')}
-    ${document.documentElement.requestFullscreen?action('full',icon('full'),'tool',false,'Tela cheia'):''}</div>
+    ${(document.documentElement.requestFullscreen||globalThis.window?.webkit?.messageHandlers?.cyberPong)?action('full',icon('full'),'tool',false,'Tela cheia'):''}</div>
     <div class="home ${has?'saved':''}">
       <img class="logo" src="assets/identity/logo.svg" alt="Cyber Pong Reboot">
       <nav>
@@ -33,7 +33,7 @@ function titleScreen(p){
         ${navButton('help','help','Como jogar')}
       </nav>
     </div>
-    <footer><span><b class="slashes"></b> V1.1.0</span><span class="hints"><kbd>↑</kbd><kbd>↓</kbd> NAVEGAR　 <kbd>ENTER</kbd> SELECIONAR</span></footer>`
+    <footer><span><b class="slashes"></b> V1.2.0</span><span class="hints"><kbd>↑</kbd><kbd>↓</kbd> NAVEGAR　 <kbd>ENTER</kbd> SELECIONAR</span></footer>`
 }
 const backButton=()=>action('back',icon('back')+'Voltar','sub')
 function frame(title,sub,inside,tail='',cls='',extra=''){
@@ -142,7 +142,7 @@ export function page(ui){
     ${[['muted','Silenciar'],['shake','Tremor de tela'],['crt','Luz e ambiente'],['lock','Capturar mouse']].map(([id,n])=>`<div class="line">${n}${action('option:'+id,settings[id]!==false?'Ligado':'Desligado',settings[id]!==false?'selected':'')}</div>`).join('')}
     <div class="line">Visual da raquete${action('garage',icon('paint')+'Personalizar')}</div>
     <div class="line">Rastro<div class="tabs">${trailColors.map((col,i)=>action('trail:'+i,`<i style="background:${col}" class="swatch"></i>`,i===settings.trail?'selected':'',!ready(p,['','pulse','chain','endless'][i]),['Ciano','Solar','Violeta','Esmeralda'][i])).join('')}</div></div>`,'','medium',backButton())
-    case 'help':return frame('Como jogar','Manual  /  Cyber Pong Reboot',`<div class="manual"><h2>Defenda a esquerda</h2><p>Use W/S, setas, mouse, analógico esquerdo ou arraste na arena. A raquete rebate sozinha. Mire com as pontas e use o movimento para ajustar o ângulo. No computador, entrar na arena captura o mouse. Esc pausa e libera o cursor. Se a captura estiver bloqueada, clique na arena. Alt + Enter alterna a tela cheia. Faça a bola passar pelo rival até zerar sua integridade.</p>
+    case 'help':return frame('Como jogar','Manual  /  Cyber Pong Reboot',`<div class="manual"><h2>Defenda a esquerda</h2><p>Use W/S, setas, mouse, analógico esquerdo ou arraste na arena. A raquete rebate sozinha. Mire com as pontas e use o movimento para ajustar o ângulo. No computador, entrar na arena captura o mouse. Esc pausa e libera o cursor. Se a captura for recusada, mova o mouse dentro da arena. Clique nela para tentar de novo. Alt + Enter alterna a tela cheia. Faça a bola passar pelo rival até zerar sua integridade.</p>
     <h2>Swing e Perfect Hit</h2><p>Pressione F, clique, toque em Swing ou use A para ampliar o alcance. Acerte no último instante, a menos de 53 pixels da raquete, para causar mais dano e ganhar 32 de energia. Cada três elos rendem Credits.</p>
     <h2>Overdrive</h2><p>Com a barra cheia, pressione Espaço, botão direito, Overdrive ou X. O disparo acelera as bolas que já voltam ao inimigo. Se nenhuma estiver indo, ele fica armado. Pressione de novo para cancelar.</p>
     <h2>Monte sua build</h2><p>Vença três setores. Sua vida e energia passam de um duelo a outro. Escolha um chip por vitória e combine duplicatas até o nível 3. Nas lojas, compre kits (Q ou LB) e células (E ou RB). Use Esc ou Start para pausar. O progresso é salvo neste navegador.</p>

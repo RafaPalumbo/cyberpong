@@ -160,3 +160,73 @@ test('a oficina do pacote altera e salva a prévia sem consumir recursos',()=>{
   assert.equal(JSON.parse(resume.save()).settings.skin,0)
 })
 
+
+function startMouse(){
+  const g=game()
+  g.events.pointerdown({target:{closest:()=>null},pointerType:'mouse'})
+  for(const k of ['new','difficulty','begin','node:0','fight'])g.click(k)
+  assert.equal(g.lockStats.requests,1)
+  return g
+}
+const snapshot=g=>{g.events.blur();return JSON.parse(g.save()).run.fight}
+const mouseEvent=(extra={})=>({pointerType:'mouse',pointerId:1,button:0,clientY:80,timeStamp:25,preventDefault(){},...extra})
+test('captura com apenas Pointer Events move e ativa Swing sem mousedown',()=>{
+  const g=startMouse()
+  g.events.courtpointermove(mouseEvent({movementY:38}))
+  g.run(6)
+  g.events.courtpointerdown(mouseEvent())
+  const f=snapshot(g)
+  assert.deepEqual([f.y,f.swing],[278,.172])
+})
+test('eventos de compatibilidade não duplicam movimento e o caminho só de mouse funciona',()=>{
+  const g=startMouse()
+  g.events.courtpointermove(mouseEvent({movementY:-40}))
+  g.events.mousemove(mouseEvent({movementY:-40}))
+  g.events.mousemove(mouseEvent({movementY:12,timeStamp:27}))
+  g.run(6)
+  g.events.mousedown(mouseEvent())
+  const f=snapshot(g)
+  assert.deepEqual([f.y,f.swing],[212,.172])
+})
+test('retomar com teclado mantém W, S, setas e F após movimento do mouse',()=>{
+  for(const code of ['KeyW','ArrowUp','KeyS','ArrowDown']){
+    const g=startMouse()
+    g.events.mousemove(mouseEvent({movementY:-30}));g.run(6)
+    g.events.keydown({code:'Escape'})
+    g.click('resume')
+    const down=code=>g.events.keydown({code,target:{tagName:'BODY'},preventDefault(){}})
+    down(code);g.run(3);g.events.keyup({code})
+    down('KeyF')
+    const f=snapshot(g)
+    assert.ok(['KeyS','ArrowDown'].includes(code)?f.y>210:f.y<210)
+    assert.equal(f.swing,.172)
+  }
+})
+
+test('sob captura, eventos direcionados ao documento chegam à raquete',()=>{
+  const g=startMouse(),target={closest:()=>null}
+  g.events.pointermove(mouseEvent({target,movementY:37}))
+  g.events.mousemove(mouseEvent({target,movementY:37}))
+  g.run(6)
+  g.events.pointerdown(mouseEvent({target}))
+  const f=snapshot(g)
+  assert.deepEqual([f.y,f.swing],[277,.172])
+})
+test('com captura desligada o clique e o movimento absoluto continuam ativos',()=>{
+  const p=defaults();p.settings.lock=false
+  const g=game(JSON.stringify(p))
+  g.events.pointerdown({target:{closest:()=>null},pointerType:'mouse'})
+  for(const k of ['new','difficulty','begin','node:0','fight'])g.click(k)
+  g.events.courtpointermove(mouseEvent({clientY:160}));g.run(12)
+  g.events.courtpointerdown(mouseEvent({clientY:160}))
+  const f=snapshot(g)
+  assert.deepEqual([f.y,f.swing,g.lockStats.requests],[160,.172,0])
+})
+test('toque movimenta sem ataque involuntário nem captura de mouse',()=>{
+  const g=game()
+  g.events.pointerdown({target:{closest:()=>null},pointerType:'touch'})
+  for(const k of ['new','difficulty','begin','node:0','fight'])g.click(k)
+  g.events.courtpointerdown(mouseEvent({pointerType:'touch',clientY:160}));g.run(14)
+  const f=snapshot(g)
+  assert.deepEqual([f.y,f.swing,g.lockStats.requests],[160,0,0])
+})

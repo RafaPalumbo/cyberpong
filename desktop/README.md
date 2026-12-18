@@ -1,37 +1,52 @@
-# Cyber Pong 1.1 para desktop
+# Cyber Pong Reboot 1.2 para desktop
 
 ## Linux x86-64
 
-Extraia o ZIP. Inicie o arquivo CyberPong. Se necessário, marque o arquivo como executável nas propriedades ou execute no terminal da pasta extraída.
+No Fedora KDE, baixe o AppImage. Nas propriedades do arquivo, habilite a execução e abra-o. Pelo terminal, na pasta onde salvou o arquivo, use os comandos abaixo.
 
 ```sh
-chmod +x CyberPong
-./CyberPong --check
-./CyberPong
+chmod +x CyberPong-Reboot-x86_64.AppImage
+./CyberPong-Reboot-x86_64.AppImage
 ```
 
-O executável incorpora o HTML completo. A interface nativa depende de GTK 3 e WebKitGTK 4.1 presentes no sistema. O comando de diagnóstico verifica as bibliotecas e a presença do HTML, sem abrir uma janela. Se uma dependência não estiver disponível, a versão portátil para navegador também funciona em Linux.
+O ZIP Linux inclui o executável avulso `CyberPong`, com os mesmos recursos incorporados. Extraia-o, dê permissão com `chmod +x CyberPong` se necessário e abra `./CyberPong`.
+
+As duas edições usam GTK 3, WebKitGTK 4.1, JavaScriptCore e JSON-GLib do sistema. O jogo funciona offline com essas bibliotecas instaladas. O aplicativo não inicia um servidor nem abre o navegador padrão. No Fedora, os pacotes principais são `gtk3`, `webkit2gtk4.1` e `json-glib`. A verificação abaixo informa se o carregador encontra as bibliotecas, o ícone e a página.
+
+```sh
+./CyberPong-Reboot-x86_64.AppImage --check
+./CyberPong-Reboot-x86_64.AppImage --self-test
+```
+
+O segundo comando roda a lógica do HTML distribuído em JavaScriptCore, com tela e mouse simulados. Ele joga três setores, grava um checkpoint em um diretório temporário privado e o restaura em outro contexto. O teste não acessa seu perfil. Uma linha PASS indica que o teste terminou. O diagnóstico não abre uma janela nem mede a GPU.
+
+## Janela e mouse
+
+- Use Alt + Enter ou o botão de tela cheia do menu. Para iniciar em tela cheia, acrescente `--fullscreen`.
+- A janela pode ser redimensionada. O desenho usa a cadência da tela e a simulação continua a 120 passos por segundo. O aplicativo solicita aceleração gráfica. Para investigar problemas com o driver, abra com `--software`.
+- Mova o mouse para controlar a raquete. Clique esquerdo ativa Swing e direito ativa Overdrive. O jogo pede captura ao entrar e retomar. Se for recusada, o mouse continua funcionando dentro da quadra e um clique tenta recapturar.
+- Esc pausa e libera o ponteiro. A perda de foco ou de captura também pausa. Em Configurações, desligue Capturar mouse para usar coordenadas absolutas. W/S, setas, F e Espaço continuam disponíveis.
+
+## Dados
+
+O aplicativo Linux mantém a chave `cyberpong.reboot.v1` do WebKitGTK e grava uma cópia do perfil em `$XDG_DATA_HOME/cyber-pong-reboot/profile.json`, normalmente `~/.local/share/cyber-pong-reboot/profile.json`. Se essa cópia ainda não existir, tenta abrir o perfil da versão anterior no mesmo WebKitGTK. O AppImage e o avulso usam o mesmo perfil local. Feche uma versão antes de abrir outra. A versão web e o aplicativo não sincronizam os perfis.
 
 ## Windows x64
 
-Extraia o ZIP inteiro. Mantenha CyberPong-Reboot.html ao lado de CyberPong.exe. Abra o executável para iniciar a versão offline em uma janela de aplicativo do Microsoft Edge já instalado. O executável é um iniciador e não inclui o Edge. Sem Edge, abra o HTML em um navegador compatível. Os binários desta versão não têm assinatura de distribuição.
-
-## Controles e dados
-
-Alt + Enter alterna o modo de tela. Ao entrar na arena, o jogo pede captura do mouse. Esc libera o cursor e pausa a partida. Se o sistema recusar a captura, clique na quadra para tentar novamente ou use W/S. Em Configurações, desative Capturar mouse para usar o movimento absoluto. Em telas sensíveis ao toque, arraste o dedo sobre a arena.
-
-As edições compartilham o motor, o formato do perfil e as regras. O perfil é local ao ambiente que roda o jogo. O aplicativo Linux utiliza a área de dados do WebKitGTK, enquanto o Windows utiliza o perfil do Edge. Não há sincronização entre ambientes. Manter o mesmo navegador, perfil e caminho do HTML é importante para retomar os dados da versão anterior.
+Extraia o ZIP e mantenha `CyberPong-Reboot.html` junto de `CyberPong.exe`. O iniciador abre o mesmo jogo offline em uma janela de aplicativo do Microsoft Edge instalado. O jogo usa o armazenamento do navegador. Mantenha o mesmo perfil e caminho do HTML para retomar o progresso. Os pacotes são distribuídos sem assinatura.
 
 ## Construção
 
-Na raiz do projeto, execute o empacotador. Depois compile o destino desejado. O primeiro comando de compilação usa as bibliotecas compartilhadas de uma distribuição Linux x86-64. O segundo é para a cadeia de ferramentas MinGW-w64.
+Na raiz do projeto com GCC, Python 3.10 ou posterior e as bibliotecas do sistema, execute o empacotador. A compilação Linux usa declarações da ABI pública em `platform.h`. O empacotador também gera o ZIP para Netlify. Para gerar somente a distribuição web, acrescente `--web-only`.
 
 ```sh
-python3 build.py
-gcc -O2 -Wall -o dist/CyberPong desktop/linux.c -l:libwebkit2gtk-4.1.so.0 -l:libgtk-3.so.0 -l:libglib-2.0.so.0 -l:libgobject-2.0.so.0
-x86_64-w64-mingw32-gcc -Os -nostdlib -fno-builtin -fno-stack-protector -mwindows -Wl,-e,start -o dist/CyberPong.exe desktop/windows.c -lkernel32 -luser32 -lshell32 -lshlwapi
+python3 desktop/package.py
 ```
 
-O pacote Windows 1.1 foi compilado com GCC usando a ABI Microsoft x64, o montador COFF do LLVM e a biblioteca de importação MinGW-w64. O código em C usa apenas chamadas Win32. A distribuição de testes foi verificada estaticamente. O Linux também passou no diagnóstico de carga.
+O AppImage tipo 2 usa uma imagem SquashFS 4.0 sem compressão. O carregador próprio lê o HTML diretamente, confere seu SHA-256 e entrega os bytes ao WebKitGTK. O aplicativo roda sem montar FUSE. Para extrair em uma pasta vazia, use `--appimage-extract` e abra `squashfs-root/AppRun`. O arquivo `index.html` extraído precisa permanecer ao lado de `AppRun`. A opção `--appimage-offset` informa onde começa o SquashFS. A construção compara todos os arquivos após a extração e exige o diagnóstico das três formas de execução.
 
-O objetivo é reutilizar o motor Web do sistema e evitar um segundo motor de jogo. Electron permitiria distribuir um Chromium de versão fixa, com um pacote maior. Tauri também pode usar o WebView do sistema, mas acrescentaria uma segunda cadeia de construção e integrações que esta versão não usa.
+Para recompilar o iniciador Windows com MinGW-w64, use o comando abaixo após gerar o HTML.
+
+```sh
+x86_64-w64-mingw32-gcc -Os -nostdlib -fno-builtin -fno-stack-protector -mwindows -Wl,-e,start -o dist/CyberPong.exe desktop/windows.c -lkernel32 -luser32 -lshell32 -lshlwapi
+```

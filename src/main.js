@@ -1,4 +1,4 @@
-import {Capture} from './pointer.js'
+import {Capture,CourtInput} from './pointer.js'
 import {preview,fitCanvas,wardrobe,equip} from './garage.js'
 import {newRun,route,clamp,shareCode,parseCode} from './world.js'
 import {Battle} from './combat.js'
@@ -12,7 +12,15 @@ import {Sound} from './audio.js'
 const $=id=>document.getElementById(id),view=$('view'),stage=$('stage'),court=$('court')
 let storage
 try{storage=window.localStorage}catch{}
-const p=restore(storage),opts=p.settings
+// The Linux host mirrors profile v1 to XDG. Keep the original WebKit
+// localStorage key so that an existing installation migrates on first save.
+const host=window.webkit?.messageHandlers?.cyberPong
+const p=restore(host&&window.cpProfile?{getItem:()=>window.cpProfile}:storage),opts=p.settings
+function fullscreen(){
+  if(host){host.postMessage('fullscreen');return}
+  const mode=document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.()
+  mode?.catch(()=>say('Tela cheia indisponível'))
+}
 const ui={p,screen:'home',draft:{},filter:-1},sound=new Sound(opts)
 let painter,battle,noticeId,exitClock=0,frames=0,sinceSave=0,lag=0,prior=0
 const keys=new Set(),input={y:null,axis:0},stack=[]
@@ -25,6 +33,7 @@ const capture=new Capture(document,court,()=>active()&&!battle?.f.end,()=>{
   lockLost=performance.now()
   pause()
 },say)
+const controls=new CourtInput(capture,input,()=>battle.f.y,act,()=>opts.lock)
 function resizeSurface(){
   if(active())painter?.resize()
   if(ui.screen==='garage')fitCanvas($('preview'),240,176)
@@ -41,7 +50,11 @@ function say(message){
 }
 function persist(){
   if(p.run)for(const id of Object.keys(p.run.chips).map(Number))if(!p.seen.includes(id))p.seen.push(id)
-  if(!save(storage,p))say('Armazenamento indisponível. Progresso apenas nesta sessão.')
+  const ok=save(storage,p)
+  if(host){
+    try{host.postMessage(JSON.stringify(p));return}catch{}
+  }
+  if(!ok)say('Armazenamento indisponível. Progresso apenas nesta sessão.')
 }
 function show(screen,keep=false){
   ui.screen=screen
@@ -55,7 +68,7 @@ function show(screen,keep=false){
   const scroll=keep?view.scrollTop:0
   view.innerHTML=page(ui)
   view.scrollTop=scroll
-  if(!keep){input.y=null;keys.clear();lag=0}
+  if(!keep){controls.reset();input.y=null;keys.clear();lag=0}
   if(playing){
     makeHud(battle);painter.resize();painter.draw(battle,0)
     grab()
@@ -121,7 +134,7 @@ function act(raw){
     case 'repeat':fresh(p.history[id]);return
     case 'continue':enter(true);return
     case 'resume':go('fight');return
-    case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>say('Tela cheia indisponível'));return
+    case 'full':fullscreen();return
     case 'mute':opts.muted=!opts.muted;sound.sync();break
     case 'option':opts[arg]=!opts[arg];sound.sync();break
     case 'garage':openPage('garage');return
@@ -183,9 +196,7 @@ document.addEventListener('keydown',e=>{
   sound.init()
   if(e.code==='Escape'&&!e.repeat){back();return}
   if(e.altKey&&e.code==='Enter'&&!e.repeat){
-    e.preventDefault()
-    const mode=document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.()
-    mode?.catch(()=>say('Tela cheia indisponível'));return
+    e.preventDefault();fullscreen();return
   }
   if(['INPUT','SELECT'].includes(e.target.tagName))return
   if(active()){
@@ -220,45 +231,30 @@ const liveKeys=['swing','drive','med','cell']
 document.addEventListener('pointerdown',e=>{
   lastPointer=e.pointerType
   sound.init()
-  const id=e.target.closest('button')?.dataset.action
+  if(capture.locked&&!court.contains?.(e.target))controls.down(e,true)
+  const id=e.target.closest?.('button')?.dataset.action
   if(active()&&liveKeys.includes(id)){e.preventDefault();act(id)}
 })
 document.addEventListener('click',e=>{
-  const btn=e.target.closest('button')
+  const btn=e.target.closest?.('button')
   if(!btn||btn.disabled)return
   const id=btn.dataset.action
   if(active()&&liveKeys.includes(id)&&e.detail!==0)return
   act(id)
 })
-function target(e){
-  if(!active()||capture.locked)return
-  const b=court.getBoundingClientRect()
-  input.y=clamp((e.clientY-b.top)*480/b.height,0,480)
-}
-court.addEventListener('pointermove',target)
-court.addEventListener('pointerdown',e=>{
-  if(!active())return
-  e.preventDefault()
-  if(capture.locked)return
-  court.setPointerCapture?.(e.pointerId);target(e)
-  if(e.pointerType==='mouse'){
-    if(opts.lock)capture.request()
-    act(e.button===2?'drive':'swing')
-  }
+court.addEventListener('pointermove',e=>controls.move(e,true))
+// Some engines retarget the locked pointer stream to the document.
+document.addEventListener('pointermove',e=>{
+  if(capture.locked&&!court.contains?.(e.target))controls.move(e,true)
 })
-document.addEventListener('mousemove',e=>{
-  if(active()&&capture.locked&&Number.isFinite(e.movementY)){
-    input.y=capture.relative(input.y??battle.f.y,e.movementY)
-  }
-})
-document.addEventListener('mousedown',e=>{
-  if(active()&&capture.locked&&[0,2].includes(e.button)){
-    e.preventDefault();act(e.button===2?'drive':'swing')
-  }
-})
+court.addEventListener('pointerdown',e=>controls.down(e,true))
+// WebKit and older desktop hosts may send only mouse events with lock.
+function onCourt(e){return capture.locked||e.target===court||court.contains?.(e.target)}
+document.addEventListener('mousemove',e=>{if(onCourt(e))controls.move(e,false)})
+document.addEventListener('mousedown',e=>{if(onCourt(e))controls.down(e,false)})
 court.addEventListener('contextmenu',e=>e.preventDefault())
 window.addEventListener('blur',()=>{keys.clear();pause()})
-document.addEventListener('visibilitychange',()=>{sound.sync();if(document.hidden)pause()})
+document.addEventListener('visibilitychange',()=>{sound.sync();if(document.hidden){keys.clear();pause()}})
 window.addEventListener('pagehide',()=>{capture.release();pause();persist()})
 let held=[]
 function gamepad(){

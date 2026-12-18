@@ -23,7 +23,7 @@ input[type=range]{width:56%;padding:0}
 ::selection{background:#b42a76}
 [hidden]{display:none!important}
 #sky,#view,#stars,#crt{position:fixed;inset:0}
-#sky{background:linear-gradient(90deg,#070a29a1,transparent 55%),url('assets/scenes/district.webp') center/cover;image-rendering:auto}
+#sky{--cover:url('assets/scenes/duel.webp');background:linear-gradient(90deg,#06072388 17%,#06072330 38%,transparent 51%),var(--cover) 85% 48%/cover;image-rendering:auto}
 #stars{overflow:hidden}
 #stars i{position:absolute;width:3px;height:3px;background:#fff;box-shadow:0 0 5px #43ddff;animation:drift 7s linear infinite;opacity:0}
 #stars i:nth-child(3n){background:#ff6b9f;box-shadow:0 0 8px #ff3088;width:5px;height:2px}
@@ -177,7 +177,7 @@ body:has(#stage:not([hidden])) #sky{background:#06071b}
  .home .menu-button{font-size:min(1.47vw,2.2dvh)}
 }
 @media(max-aspect-ratio:1/1){
- #sky{background:linear-gradient(0deg,#080927 0%,#090a27fa 30%,#090a2740 55%,transparent 80%),url('assets/scenes/district.webp') 82% 0/auto 70% no-repeat,#080927}
+ #sky{background:linear-gradient(0deg,#080927 0%,#090a27 51%,#090a2777 64%,transparent 81%),var(--cover) 91% top/auto min(48dvh,96vw) no-repeat,#080927}
  .home,.home.saved{top:auto;bottom:7dvh;transform:translateX(-50%);left:50%;width:min(85vw,51dvh)}
  .logo{width:84%;margin:0 auto}
  .home nav,.home.saved nav{margin:3.2dvh auto 0;width:93%;gap:.48dvh}
@@ -294,3 +294,15 @@ p,button,label{font-kerning:normal}
  .rack .chip{width:1.25em;height:1.25em}
 }
 
+
+/* The duel stays on the right behind the menu. Portrait uses the
+   entire upper part of the screen and keeps its text below the impact. */
+@media(orientation:landscape) and (max-aspect-ratio:3/2){
+ body[data-screen=home] #sky{
+   background-image:linear-gradient(90deg,#03032bec 0%,#05052abf 32%,transparent 58%),var(--cover);
+   background-size:cover,cover;background-position:center,87% center
+ }
+}
+@media(min-aspect-ratio:21/10){
+ body[data-screen=home] #sky{background-size:cover,auto 119dvh;background-position:center,right 47%;background-repeat:no-repeat;background-color:#03032b}
+}

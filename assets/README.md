@@ -1,4 +1,4 @@
-# Produção audiovisual 1.1
+# Produção audiovisual 1.2
 
 ## Cenários e composição
 
@@ -15,13 +15,17 @@ Cada uma das seis arenas possui uma ilustração independente em 2:1, produzida 
 
 O módulo scenery.js compõe o contraste, as luzes, as partículas e o deslocamento relativo das bordas. O shader de campo é uma camada aditiva opcional. Desative Luz e ambiente em Configurações para reduzir movimento e brilho. A retícula fica atrás da interface.
 
+## Capa e ícone
+
+A capa original foi gerada em 1672 × 941. A edição para download em 3840 × 2160 usa ampliação Lanczos e leve ajuste de nitidez. O jogo usa o arquivo WebP de origem e o logotipo SVG independente. Os recortes responsivos mantêm a proporção da imagem. Em retrato a arte ocupa o topo, com o título e os controles na região inferior. O ícone de duas raquetes e uma bola foi desenhado em SVG e exportado para PNG de 512 pixels no aplicativo Linux.
+
 ## Formas e tipografia
 
 | Recurso | Conteúdo |
 | --- | --- |
 | frames/ | 21 raquetes vetoriais em SVG transparente, com vista de 144 × 448. A borda esquerda de contato é fixa |
 | identity/ | Logo em camadas e ícone vetorial |
-| scenes/district.webp | Arte original do menu, preservada da versão 1.0 |
+| scenes/duel.webp | Duelo no terraço, arte original de 1672 × 941, em WebP com qualidade 97. Marca e textos independentes da ilustração |
 | sprites/chips.png | Folha de 10 × 8 células de 24 × 24. Linha por família |
 | sprites/paddles.png | Raquetes originais do jogador, 4 quadros de 16 × 48 por linha |
 | sprites/spark.png | Explosão em 8 quadros de 32 × 32 |

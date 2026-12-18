@@ -3,7 +3,7 @@ export class Capture {
   constructor(doc,field,live,onExit,notice){
     Object.assign(this,{doc,field,live,onExit,notice})
     this.owned=false;this.pending=false;this.epoch=0;this.wanted=false
-    doc.addEventListener('pointerlockchange',()=>{
+    const changed=()=>{
       const had=this.owned
       this.owned=this.locked
       if(this.owned){
@@ -13,32 +13,90 @@ export class Capture {
         this.wanted=false
         this.onExit()
       }
-    })
-    doc.addEventListener('pointerlockerror',()=>this.denied(this.epoch))
+    }
+    for(const prefix of ['','webkit']){
+      doc.addEventListener(prefix+'pointerlockchange',changed)
+      doc.addEventListener(prefix+'pointerlockerror',()=>this.denied(this.epoch))
+    }
   }
-  get locked(){return this.doc.pointerLockElement===this.field}
+  get locked(){return (this.doc.pointerLockElement??this.doc.webkitPointerLockElement)===this.field}
   request(){
     if(!this.live()||this.pending||this.locked)return
     this.wanted=true;this.pending=true
     const id=++this.epoch
-    if(!this.field.requestPointerLock){this.denied(id);return}
+    const request=this.field.requestPointerLock??this.field.webkitRequestPointerLock
+    if(!request){this.denied(id);return}
     try{
-      const result=this.field.requestPointerLock()
+      const result=request.call(this.field)
       result?.catch(()=>this.denied(id))
     }catch{this.denied(id)}
   }
   denied(id){
     if(id!==this.epoch||!this.pending||this.locked)return
     this.pending=false
-    if(this.live())this.notice('Clique na arena para capturar o mouse. W/S também funciona.')
+    if(this.live())this.notice('Mouse livre. Mova na arena ou clique para tentar capturar de novo.')
   }
   release(){
     this.wanted=false;this.pending=false;this.epoch++
-    if(this.locked)this.doc.exitPointerLock?.()
+    if(this.locked)(this.doc.exitPointerLock??this.doc.webkitExitPointerLock)?.call(this.doc)
     this.owned=false
   }
   relative(y,delta){
     const h=this.field.getBoundingClientRect().height
     return Math.min(480,Math.max(0,y+delta*480/Math.max(1,h)))
+  }
+}
+
+// A physical action may generate pointer*, mouse*, or both in that order.
+// Consume the first usable event immediately, once, even if preventDefault()
+// suppresses compatibility mouse events. Pointer lock freezes clientY.
+export class CourtInput {
+  constructor(capture,input,position,act,lockEnabled){
+    Object.assign(this,{capture,input,position,act,lockEnabled})
+    this.reset()
+  }
+  reset(){this.movePair=null;this.downPair=null;this.lastY=null}
+  duplicate(slot,pointer,e,value){
+    const stamp=e.timeStamp??performance.now(),pair=this[slot]
+    this[slot]=pointer?{stamp,value}:null
+    return !pointer&&pair&&Math.abs(stamp-pair.stamp)<3&&
+      (pair.value===value||stamp===pair.stamp)
+  }
+  absolute(e){
+    const b=this.capture.field.getBoundingClientRect()
+    if(Number.isFinite(e.clientY)&&b.height>0)
+      this.input.y=Math.max(0,Math.min(480,(e.clientY-b.top)*480/b.height))
+  }
+  move(e,pointer){
+    const c=this.capture
+    if(!c.live())return
+    if(!c.locked){this.lastY=null;this.absolute(e);return}
+    if(e.pointerType&&e.pointerType!=='mouse')return
+    let dy=e.movementY??e.webkitMovementY
+    // Some hosts only report a useful delta on the compatibility event.
+    if(!dy&&this.lastY!==null)dy=e.clientY-this.lastY
+    if(Number.isFinite(e.clientY))this.lastY=e.clientY
+    if(!Number.isFinite(dy)||!dy||this.duplicate('movePair',pointer,e,dy))return
+    this.input.y=c.relative(this.input.y??this.position(),dy)
+  }
+  down(e,pointer){
+    const c=this.capture
+    if(!c.live())return
+    if(pointer&&e.pointerType&&e.pointerType!=='mouse'){
+      e.preventDefault()
+      if(!c.locked){
+        this.absolute(e)
+        try{c.field.setPointerCapture?.(e.pointerId)}catch{} // already released
+      }
+      return
+    }
+    if(![0,2].includes(e.button)||e.sourceCapabilities?.firesTouchEvents)return
+    if(this.duplicate('downPair',pointer,e,e.button))return
+    if(!c.locked){
+      this.absolute(e)
+      if(this.lockEnabled())c.request()
+    }
+    this.act(e.button===2?'drive':'swing')
+    e.preventDefault()
   }
 }

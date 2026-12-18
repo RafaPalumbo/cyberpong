@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Cyber Pong Reboot
+Comment=Neon table tennis roguelike
+Comment[pt_BR]=Roguelike de Pong futurista
+Exec=AppRun
+Icon=cyber-pong-reboot
+Terminal=false
+Categories=Game;ArcadeGame;
+StartupWMClass=cyber-pong-reboot
+X-AppImage-Version=1.2.0
