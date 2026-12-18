@@ -1,0 +1,77 @@
+import {offers,repair} from './economy.js'
+export const defaults=()=>({v:1,history:[],seen:[],badges:[],settings:{music:46,effects:65,muted:false,crt:true,shake:true,trail:0},run:null})
+export const badges=[
+ ['Primeiro boot','Vença um duelo','Raquete Spectra','first'],
+ ['Pulso limpo','Faça 3 Perfect Hits na run','Rastro solar','pulse'],
+ ['Mão de ferro','Vença uma elite','Geada e desafio Hardcore','elite'],
+ ['Acesso raiz','Derrube um chefe','Ronin, Insano, Singularity e Quasar','boss'],
+ ['Sem limites','Conclua três setores','Ruptura e desafio Compacto','clear'],
+ ['Em cadeia','Alcance combo 6','Rastro violeta','chain'],
+ ['Além do núcleo','Conclua o setor 4','Rastro esmeralda','endless']
+]
+export const ready=(p,k)=>!k||!!p[k]
+export const padLocks=['','','','first','boss']
+export const levelLocks=['','','','boss','clear']
+export const challenges=['Clássico','Compacto • 3 slots fixos, 100 CR','Hardcore • dano recebido +5']
+export function mark(p,k){
+  if(!p[k]){p[k]=true;p.badges.push(k)}
+}
+export const key='cyberpong.reboot.v1'
+export function restore(storage){
+  try{
+    const p=JSON.parse(storage.getItem(key))
+    if(p?.v===1&&p.settings&&Array.isArray(p.history)&&Array.isArray(p.badges))return p
+  }catch{}
+  return defaults()
+}
+export function save(storage,p){
+  try{storage.setItem(key,JSON.stringify(p));return true}catch{return false}
+}
+export function enterNode(r,n){
+  r.node=n;r.path.push(n.id)
+  if(n.kind==='shop'){r.phase='shop';r.reroll=0;r.stock=offers(r,true)}
+  else r.phase=['event','repair'].includes(n.kind)?n.kind:'brief'
+}
+export function advance(r){
+  delete r.fight;delete r.stock;delete r.loot;delete r.node
+  r.phase='map'
+  if(++r.step===5){
+    r.step=0
+    if(r.sector===3)r.phase='victory'
+    else {r.sector++;repair(r,25)}
+  }
+}
+export function trialWon(r){
+  const f=r.fight
+  return [f.t<=45,f.perfect>=2,f.best>=4,f.misses===0][r.node.trial]
+}
+export function settle(p,battle){
+  const {f,r}=battle
+  if(!f.end||f.done)return
+  f.done=true
+  const s=r.stats
+  for(const k of ['goals','hits','perfect','drives'])s[k]+=f[k]
+  s.combo=Math.max(s.combo,f.best);s.score=r.points
+  if(s.perfect>=3)mark(p,'pulse')
+  if(f.best>=6)mark(p,'chain')
+  if(f.end==='loss'){r.phase='loss';return}
+  s.wins++;mark(p,'first')
+  if(r.node.kind==='elite')mark(p,'elite')
+  if(f.boss){
+    mark(p,'boss')
+    if(r.sector>=3)mark(p,'clear')
+    if(r.sector>3)mark(p,'endless')
+  }
+  f.objective=r.node.kind==='trial'&&trialWon(r)
+  if(f.objective)s.objectives++
+  battle.pay((f.boss?58:f.strong?42:r.node.kind==='arena'?32:23)+(f.objective?52:0))
+  battle.emit('win')
+  r.loot=offers(r);r.phase='loot'
+}
+export function record(p,result){
+  const r=p.run
+  if(!r)return
+  p.history.unshift({result,seed:r.seed,sector:r.sector,pad:r.pad,diff:r.diff,challenge:r.challenge,expanded:r.expanded,rare:r.rare,stats:r.stats,points:r.points,date:new Date().toLocaleDateString('pt-BR')})
+  p.history=p.history.slice(0,40)
+  p.run=null
+}

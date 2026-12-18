@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 520 291" width="1040" height="582">
+<defs>
+ <linearGradient id="a" x2="0" y2="100%"><stop stop-color="white"/><stop offset=".5" stop-color="#fffaff"/><stop offset=".51" stop-color="#e3e5ff"/><stop offset="1" stop-color="#b4c1ff"/></linearGradient>
+ <linearGradient id="b" x2="0" y2="100%"><stop stop-color="#b6fffb"/><stop offset=".2" stop-color="#42fff3"/><stop offset=".52" stop-color="#14fbea"/><stop offset=".53" stop-color="#14ecf4"/><stop offset="1" stop-color="#009ff8"/></linearGradient>
+ <pattern id="line" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#1e1c82" opacity=".14"/></pattern>
+ <path id="cy" fill-rule="evenodd" d="M0 12h6V6h6V0h74v26H30v47h56v26H12v-6H6v-6H0Z
+ M94 0h30v33h6v6h14v-6h6V0h30v42h-6v8h-8v8h-14v41h-30V58h-14v-8h-8v-8h-6Z
+ M188 0h77v6h7v6h6v30h-7v6h-5v4h6v6h6v29h-6v6h-7v6h-77Z M217 22v17h31V22Z M217 60v17h31V60Z
+ M286 0h84v24h-54v14h46v22h-46v15h54v24h-84Z
+ M378 0h77v6h7v6h6v43h-7v7h-12v6h7v7h7v9h6v15h-34V87h-6v-9h-6V68h-15v31h-30Z M408 24v21h30V24Z"/>
+ <path id="po" fill-rule="evenodd" d="M0 0h94v6h8v7h7v55h-7v7h-8v6H36v30H0Z M36 28v25h37V28Z
+ M118 13h7V6h8V0h81v6h8v7h7v85h-7v7h-8v6h-81v-6h-8v-7h-7Z M154 28v55h39V28Z
+ M238 0h39v9h8v12h8v12h8v12h8v10h4V0h35v111h-39v-9h-8V90h-8V78h-8V66h-8V56h-4v55h-35Z
+ M357 13h7V6h8V0h97v27h-76v57h42V70h-24V46h58v65h-97v-6h-8v-7h-7Z"/>
+ <g id="base"><use xlink:href="#cy"/><use xlink:href="#po" y="110"/></g>
+ <path id="sub" fill-rule="evenodd" d="M0 0h30v5h5v15h-5v5h5v10h-10V25H10v10H0Z M10 8v9h15V8Z M52 0h35v8H62v6h20v7H62v6h25v8H52Z
+ M104 0h30v5h5v10h-5v5h5v10h-5v5h-30Z M114 7v7h15V7Z M114 21v7h15v-7Z
+ M156 5h5V0h25v5h5v25h-5v5h-25v-5h-5Z M166 8v19h15V8Z M208 5h5V0h25v5h5v25h-5v5h-25v-5h-5Z M218 8v19h15V8Z
+ M260 0h36v9h-13v26h-10V9h-13Z M-83 4h64v5h-64Z M-70 15h51v5h-51Z M-57 26h38v5h-38Z M315 4h64v5h-64Z M315 15h51v5h-51Z M315 26h38v5h-38Z"/>
+</defs>
+<g transform="translate(44 3) skewX(-10)">
+ <use xlink:href="#base" y="6" stroke="#090932" fill="#090932" stroke-width="7"/>
+ <use xlink:href="#base" y="6" x="-2" fill="#ce2089"/>
+ <use xlink:href="#base" y="4" fill="#443fad"/>
+ <use xlink:href="#cy" fill="url(#a)"/><use xlink:href="#po" y="110" fill="url(#b)"/>
+ <use xlink:href="#base" fill="url(#line)"/>
+ <use xlink:href="#sub" x="87" y="250" fill="#7d1661"/><use xlink:href="#sub" x="87" y="247" fill="#ff438c"/>
+</g></svg>

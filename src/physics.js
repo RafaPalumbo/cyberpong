@@ -1,0 +1,57 @@
+import {clamp} from './world.js'
+export const STEP=1/120, MAX_BALLS=36, LEFT=55, RIGHT=905
+export function boundaries(f){
+  const active=f.rules.includes(2)||f.wall
+  const target=active?36-34*Math.cos(f.t*1.65):0
+  f.edge+=clamp(target-f.edge,-.65,.65)
+  f.diamond=240+Math.sin(f.t*2)*145
+}
+export function integrate(c,b,dt){
+  const {f}=c, inbound=b.vx<0
+  const has=id=>f.rules.includes(id)
+  const oldX=b.x,oldY=b.y
+  if(f.slow&&inbound)dt*=.64
+  if(f.time)dt*=f.time>1.45?.65:1.25
+  if(has(4)&&Math.abs(b.x-480)<90)dt*=1.38
+  const force=f.gravity?-410:has(3)?340*Math.sin(f.t*1.5):0
+  b.vy=clamp(b.vy+dt*(b.spin+force*(inbound?1-.32*c.lv(56):1)+(f.well?(240-b.y)*4:0)),-920,920)
+  b.x+=b.vx*dt;b.y+=b.vy*dt
+  const edge=f.edge+8
+  if(b.y<=edge||b.y>=480-edge){
+    const top=b.y<=edge
+    b.y=top?edge:480-edge
+    if(top?b.vy<0:b.vy>0){
+      b.vy*=-1
+      if(!inbound)c.emit('wall',b)
+      c.signal('bounce',b.x,b.y)
+    }
+  }
+  if(inbound?oldX>480&&b.x<=480:oldX<480&&b.x>=480){
+    if((has(1)&&Math.abs(Math.abs(b.y-240)-114)<49)||b.warp){
+      b.y=480-b.y;b.warp=false;c.signal('warp',480,b.y)
+    }
+    if((has(5)||f.shift)&&Math.abs(b.y-f.diamond)<47){
+      b.vy=(b.y<f.diamond?-1:1)*Math.max(290,Math.abs(b.vy))
+      c.signal('bounce',480,b.y)
+    }
+    if(has(7)&&!inbound){c.gain(12);c.signal('power',480,b.y)}
+  }
+  // Interpolate the centre at contact with the paddle face, even at maximum speed.
+  const crossing=x=>oldY+(b.y-oldY)*clamp((x-oldX)/(b.x-oldX),0,1)
+  if(inbound){
+    const early=.022*c.lv(71)
+    const reach=early*Math.abs(b.vx)
+    if(f.swing>0&&oldX>=LEFT-8&&b.x<=LEFT+72+19*c.lv(55)+reach&&Math.abs(f.y-b.y)<=f.ph/2+32){
+      c.hit(b,f.y,true,f.t-f.pressed<=.074+early&&b.x<=LEFT+53+10*c.lv(55)+reach)
+    }else if(oldX>=LEFT&&b.x<=LEFT){
+      const y=crossing(LEFT)
+      if(Math.abs(f.y-y)<=f.ph/2+8)c.hit(b,f.y,false,false)
+      else if(c.lv(11)&&Math.abs(480-f.y-y)<=f.ph*.15*c.lv(11)+8)c.hit(b,480-f.y,false,false)
+    }
+  }else if(oldX<=RIGHT&&b.x>=RIGHT&&Math.abs(f.ey-crossing(RIGHT))<=f.eh/2+8)c.returnBall(b)
+  if(b.x< -8||b.x>968){
+    c.point(b,b.x>968)
+    return false
+  }
+  return true
+}

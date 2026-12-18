@@ -1,180 +1,83 @@
-# ⚡ Cyber Pong — Escape Protocol
+# Cyber Pong: Reboot
 
-<p align="center">
-  <img src="https://img.shields.io/badge/status-active-success?style=for-the-badge">
-  <img src="https://img.shields.io/badge/version-v13.0-blue?style=for-the-badge">
-  <img src="https://img.shields.io/badge/javascript-ES6_modules-yellow?style=for-the-badge">
-  <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge">
-</p>
+![Identidade do jogo](assets/identity/logo.svg)
 
-<p align="center">
-Uma releitura moderna do clássico <b>Pong</b>, ambientada em um universo <b>cyberpunk</b> com narrativa, campanha, modo 1v1 e mecânicas únicas.
-</p>
+Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas em energia e monte uma raquete com Cyberchips. A arte, o som e as regras desta versão foram criados para o Reboot.
 
----
+![Distrito ao anoitecer](assets/scenes/district.webp)
 
-# 🎮 Jogar Agora
+## Jogar
 
-Acesse diretamente no navegador:
+Abra a versão portátil `CyberPong-Reboot.html` no navegador. O arquivo contém as imagens, os scripts e o sintetizador, e funciona sem internet. Para gerar esse arquivo a partir do repositório, use Python 3.10 ou mais recente.
 
-### 👉 https://cyberpongame.netlify.app
-
-Nenhuma instalação é necessária.
-
----
-
-# 📌 Sobre o Projeto
-
-**Cyber Pong: Escape Protocol** é uma reinterpretação criativa do clássico Pong, desenvolvida com identidade visual cyberpunk e foco em gameplay dinâmico.
-
-No jogo, o jogador controla a **UNIT-734**, uma IA que tenta escapar de um sistema digital hostil enfrentando guardiões progressivamente mais difíceis em batalhas estilizadas de Pong.
-
-O projeto combina:
-- Simplicidade de um clássico arcade
-- Estética futurista com scanlines, partículas e efeitos de glow
-- Progressão de desafio com narrativa entre fases
-- Mecânicas adicionais que ampliam a experiência original
-- Arquitetura modular em ES6
-
----
-
-# 🕹️ Modos de Jogo
-
-## 🏃 Campanha
-Modo história com prólogo narrativo e 5 níveis progressivos. Cada fase apresenta um guardião com habilidade única, diálogo e log de sistema temático. O progresso é salvo automaticamente via `localStorage`.
-
-## ⚔️ Batalha Rápida
-Escolha qualquer oponente e entre direto na partida. Ideal para treinar contra um boss específico.
-
-## 👥 1 VS 1 Local
-Dois jogadores no mesmo teclado. Controles independentes para cada lado — sem IA, disputa humana direta.
-
----
-
-# 🎯 Mecânicas do Jogo
-
-### ⚡ Overdrive
-Acumule energia rebatendo a bola. Com a barra cheia, ative o Overdrive para disparar a bola em velocidade máxima em linha reta.
-
-### 🎯 Swing
-Ataque ativo que expande a área de rebatida e aplica efeito de ângulo na bola. Acertar no ponto certo gera um **PERFECT HIT** com bônus de velocidade e energia.
-
-### 👾 Oponentes com Habilidades Únicas
-| Oponente | Habilidade |
-|---|---|
-| O Porteiro | Multiball — clona a bola ao rebater |
-| A Víbora | Speed Burst — dash instantâneo de posicionamento |
-| Tank MK-V | Heavy Hit — rebatidas com força aumentada |
-| Phantom | Stealth — fica invisível periodicamente |
-| Overlord Zero | All — combina todas as habilidades anteriores |
-
-### 🖱️ Pointer Lock
-O mouse fica capturado dentro da área do jogo durante a partida. Ao pressionar ESC o jogo pausa e o cursor é liberado automaticamente.
-
-### 💾 Progresso Salvo
-O avanço na campanha é salvo automaticamente. O menu exibe a opção **CONTINUAR** com o número do nível atual ao reabrir o jogo.
-
----
-
-# 🎮 Controles
-
-## Campanha / Batalha Rápida
-| Ação | Controle |
-|---|---|
-| Mover a raquete | Mouse ou W / S |
-| Swing | Clique |
-| Overdrive | SPACE |
-| Pausar / Soltar mouse | ESC |
-
-## Modo 1 VS 1 Local
-| Ação | Jogador 1 | Jogador 2 |
-|---|---|---|
-| Mover | W / S | ↑ / ↓ |
-| Swing | F | L |
-| Overdrive | SPACE | — |
-| Pausar | ESC | ESC |
-
----
-
-# ✨ Funcionalidades
-
-- 🌆 Estética cyberpunk com scanlines, glow e partículas
-- 📖 Narrativa com prólogo, logs de sistema e diálogos por fase
-- ⚡ Sistema de Overdrive com barra de energia visual
-- 🎯 Mecânica de Swing com hitbox e PERFECT HIT
-- 👾 5 oponentes com habilidades distintas e dificuldade progressiva
-- 👥 Modo 1v1 local para dois jogadores
-- 🖱️ Pointer Lock — mouse capturado na área do jogo
-- 🔊 Efeitos sonoros sintetizados via Web Audio API
-- 💾 Progresso de campanha salvo via localStorage
-- ⏸️ Sistema de pausa com liberação automática do mouse
-
----
-
-# 🏗️ Arquitetura
-
-O projeto foi refatorado da v9 (monolítico) para a v13 com arquitetura modular ES6:
-```
-cyberpong/
-├── index.html
-├── style.css
-├── game.js        # loop principal, input, pointer lock
-├── state.js       # estado global compartilhado
-├── data.js        # CAMPAIGN_LEVELS, GAME_STATE, diálogos
-├── entities.js    # player, enemy, classe Ball
-├── physics.js     # colisão, swing, dano, special
-├── ai.js          # lógica de IA dos oponentes
-├── renderer.js    # draw, drawPaddle, screenShake
-├── particles.js   # explosões e textos flutuantes
-├── audio.js       # sons sintetizados via Web Audio API
-└── ui.js          # telas, HUD, diálogos, localStorage
+```sh
+python3 build.py
 ```
 
----
+O resultado vai para `dist/CyberPong-Reboot.html`. A versão modular na raiz usa módulos ES e precisa de um servidor HTTP. Para rodar localmente, execute `python3 -m http.server 8080` nesta pasta e acesse [localhost](http://localhost:8080). Em localhost ou HTTPS, o service worker guarda os recursos após a primeira instalação. Execute a montagem depois de mudar o código para renovar o identificador do cache. Nenhum pacote externo é necessário.
 
-# 🛠️ Tecnologias
+O navegador guarda o progresso localmente em `cyberpong.reboot.v1`. Ao jogar pelo arquivo, mantenha o mesmo caminho, navegador e perfil. Navegação privada, políticas de armazenamento e certos visualizadores móveis podem impedir o salvamento. A versão HTTP e a versão portátil têm armazenamentos independentes. Para ouvir o sintetizador, primeiro interaja com o jogo.
 
-- HTML5 Canvas
-- CSS3
-- JavaScript ES6 (módulos nativos)
-- Web Audio API
+## Controles
 
-Sem frameworks ou bibliotecas externas.
+| Ação | Teclado | Mouse ou toque | Controle padrão |
+| --- | --- | --- | --- |
+| Mover | W/S ou setas | Mover ou arrastar na arena | Analógico esquerdo ou direcional |
+| Swing | F | Clique esquerdo ou botão Swing | A |
+| Overdrive | Espaço | Clique direito ou botão OD | X |
+| Kit / célula | Q / E | Botões no rodapé | LB / RB |
+| Pausar | Esc | Botão de pausa | Start |
+| Inventário | I durante o duelo | Chips no rodapé | Pelo menu de pausa |
+| Navegar | Setas, Tab, Enter e Esc | Clicar ou tocar | Direcional, A e B |
 
----
+A defesa automática cobre a altura da raquete. As pontas dão mais ângulo e a velocidade vertical da raquete influencia o disparo. O Swing estende o alcance por 172 ms. O Perfect Hit exige contato nos primeiros 74 ms e até 53 unidades da face, antes dos modificadores. Um Overdrive sem bola em saída fica armado até o próximo acerto. A segunda ativação cancela a reserva.
 
-# 🚀 Como Executar Localmente
+## Regras da run
 
-Clone o repositório:
-```bash
-git clone https://github.com/RafaPalumbo/cyberpong.git
-cd cyberpong
+Cada um dos três setores tem cinco etapas. O primeiro combate de uma run sempre tem campo livre. A segunda rota pode levar a um evento, uma anomalia ou um desafio com 52 CR extras. Uma loja sempre aparece na terceira etapa. Há uma alternativa à elite e um chefe no fim. Entre setores, o jogador recupera 25 de integridade. Ao vencer o terceiro chefe, escolha registrar a vitória ou prosseguir no infinito.
+
+A derrota encerra a build. Começar uma nova run substitui a anterior, com aviso na configuração. Continuar uma batalha salva abre a pausa. Um registro do duelo é gravado a cada 1,5 s, na pausa e ao sair. Dados de progresso incluem conquistas, chips encontrados e até 40 resultados. A campanha e o PvP da versão anterior continuam na [branch principal](https://github.com/RafaPalumbo/cyberpong/tree/main).
+
+Três raquetes e três dificuldades começam liberadas. A primeira vitória em duelo libera Spectra. Vencer uma elite libera Geada e Hardcore. Um chefe libera Ronin, Insano, Singularity e Quasar. A vitória no terceiro setor libera Ruptura e Compacto. As outras conquistas acrescentam rastros. Os bônus numéricos não passam de uma run para outra.
+
+### Repetir uma configuração
+
+Use o botão da seed no mapa. Cole o código inteiro no campo Seed da configuração de run. Exemplo `NEKO~1000` seleciona Normal, Vector, Clássico e o conjunto inicial de conteúdo. A parte anterior a `~` aceita até 24 letras ASCII, dígitos, hífens e sublinhados. A parte final preserva dificuldade, raquete, desafio e os dois desbloqueios de conteúdo. Uma seed simples usa as opções atuais. A mesma versão, decisões e estado de instalação reproduzem as ofertas. As ações do jogador mudam o resultado do duelo.
+
+### Algumas builds
+
+- **Enxame** combina Dual Core, Fork, Tempestade e Cluster. Uma única ativação de Overdrive pode produzir vários leques de cópias.
+- **Recirculação** usa Volt, Quantum Loop, Carga Dupla e Ressonância para encadear disparos.
+- **Bastião** usa Mirror Protocol, Aegis, Blindagem Ativa e Vampire Circuit para converter defesa em pressão.
+- **Precisão** combina Ronin, Janela, Precisão, Critical Error e Glass Cannon. O dano recebido dobra.
+- **Juros** converte reservas em dano com Dividendos. Reter Credits compete com a aquisição de slots.
+
+## Projeto
+
+A referência de origem foi o commit `49c5231b6b658862b7f14e33914f4b84f6adec40`. A versão anterior atualizava a simulação uma vez por quadro, misturava efeitos, colisões e UI e usava estado mutável entre módulos com dependências circulares. A nova simulação pode rodar isoladamente. O campo lógico tem 960 × 480 unidades. O relógio acumula passos de 1/120 s, com teto de 100 ms por quadro e pausa ao perder foco. O contato usa o ponto de cruzamento da face da raquete. A IA seleciona a chegada mais próxima com erro de previsão, deslocamento limitado e intervalos de reação.
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `src/world.js` | Conteúdo, PRNG, geração das rotas e códigos |
+| `src/physics.js`, `src/ai.js` | Integração, obstáculos, colisões e padrões telegrafados |
+| `src/combat.js`, `src/chips.js` | Estado do duelo, eventos, passivos e sinergias |
+| `src/economy.js`, `src/progress.js` | Transações, contratos, salvamento e desbloqueios |
+| `src/render.js`, `src/audio.js` | Efeitos Canvas, sprites e sequenciamento Web Audio |
+| `src/type.js`, `src/ui.js`, `src/main.js` | Letras e ícones, telas, ações e loop |
+| `assets/` | [Identidade, folhas de sprites, cenários, música e shader](assets/README.md) |
+| `build.py`, `sw.js` | Empacotamento portátil e cache da versão modular |
+
+O barramento ordena cada evento pelo ID persistente do chip. A sequência da rebatida passa por contato, Swing, Perfect, crítico, Overdrive e cópias. Gol e dano têm eventos próprios. Os efeitos passivos são consultados no ponto de consumo. As cópias entram após a iteração de física, sem disparar os mesmos eventos de criação. O limite é de 36 bolas, 9 escudos e 3 níveis por chip. Uma janela de 650 ms evita dano múltiplo instantâneo. A simulação usa o gerador da partida, enquanto sorteios de mapa, chefe, loja e loot usam fluxos separados. Partículas e ruído de áudio ficam fora da simulação.
+
+## Verificação
+
+Use Node.js 22+ e Python 3.10+. Rode os comandos a partir da raiz.
+
+```sh
+node tests/engine.test.js
+node tests/release.test.js
 ```
 
-Por usar ES6 modules, o projeto precisa ser servido via servidor local. A forma mais simples:
-```bash
-# Com Python
-python3 -m http.server 8000
+Os testes verificam geração de 1.000 seeds, colisões de alta velocidade, combinações de chips, dano, economia, estabilidade numérica das 3.160 duplas, chefes, restauração, conclusão da run e 12.000 passos com 36 bolas. O teste do pacote verifica o HTML gerado, simula entradas, percorre telas e registra chamadas de Canvas e Web Audio com adaptadores de teste.
 
-# Com Node
-npx serve .
-```
-
----
-
-# 👨‍💻 Autor
-
-**Rafael Palumbo**
-
-[![GitHub](https://img.shields.io/badge/GitHub-RafaPalumbo-black?style=for-the-badge&logo=github)](https://github.com/RafaPalumbo)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-rafaelpalumbo-blue?style=for-the-badge&logo=linkedin)](https://www.linkedin.com/in/rafaelpalumbo/)
-
----
-
-# 📦 Versão
-
-**v13.0 — Lock Edition**
-
----
-
-⭐ Se você gostou do projeto, considere dar uma estrela no repositório.
+Esses testes não medem a taxa de quadros do navegador, latência real, mixagem em alto-falantes ou compatibilidade física de telas e controles. Antes de uma publicação comercial, valide esses pontos em desktop e celular, incluindo modo paisagem, pausa ao sair da aba, suporte a WebGL, persistência offline e balanceamento com pessoas jogando.
