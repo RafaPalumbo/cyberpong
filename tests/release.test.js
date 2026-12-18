@@ -18,7 +18,7 @@ assert.equal(build.status,0)
 const html=readFileSync(file,'utf8')
 rmSync(tmp,{recursive:true})
 const script=new vm.Script(html.split('<script>')[1].split('</script>')[0],{filename:'release.js'})
-function game(payload=null){
+function game(payload=null,native=false){
   const events={},elements={},draws=[]
   let frame,now=0
   const ctx=new Proxy({},{
@@ -36,6 +36,7 @@ function game(payload=null){
   const document={getElementById:get,body:get('body'),documentElement:{},querySelector:get,
     querySelectorAll:()=>[],addEventListener:(k,fn)=>events[k]=fn}
   const window={addEventListener:(k,fn)=>events[k]=fn,localStorage:{getItem:()=>payload,setItem:(_,s)=>payload=s}}
+  if(native)window.webkit={messageHandlers:{cyberPong:{postMessage:value=>{payload=value}}}}
   const lockStats={requests:0,releases:0}
   get('court').requestPointerLock=()=>{
     lockStats.requests++;document.pointerLockElement=get('court')
@@ -229,4 +230,44 @@ test('toque movimenta sem ataque involuntário nem captura de mouse',()=>{
   g.events.courtpointerdown(mouseEvent({pointerType:'touch',clientY:160}));g.run(14)
   const f=snapshot(g)
   assert.deepEqual([f.y,f.swing,g.lockStats.requests],[160,0,0])
+})
+
+test('sensibilidade salva na pausa, movimento reverso e retomada do perfil antigo',()=>{
+  const g=startMouse()
+  g.events.keydown({code:'Escape'})
+  g.click('settings')
+  g.events.input({target:{id:'sensitivity',value:'3'}})
+  g.events.change({target:{id:'sensitivity'}})
+  assert.equal(JSON.parse(g.save()).settings.sensitivity,3)
+  g.click('back');g.click('resume')
+  g.events.courtpointermove(mouseEvent({movementY:10}));g.run(6)
+  assert.equal(snapshot(g).y,270)
+  const again=game(g.save())
+  again.events.pointerdown({target:{closest:()=>null},pointerType:'mouse'})
+  again.click('continue');again.click('resume')
+  again.events.courtpointermove(mouseEvent({movementY:1000}));again.run(30)
+  again.events.courtpointermove(mouseEvent({movementY:-5,timeStamp:550}));again.run(4)
+  assert.equal(snapshot(again).y,414)
+})
+
+test('perfil Linux antigo recupera luz e captura uma vez, sem alterar a partida',()=>{
+  const p=defaults()
+  p.run=newRun('PRESERVAR')
+  p.settings.crt=false;p.settings.lock=false
+  const g=game(JSON.stringify(p),true)
+  const after=JSON.parse(g.save())
+  assert.deepEqual(after.run,p.run)
+  assert.equal(after.settings.sensitivity,2.5)
+  assert.ok(after.settings.lock&&after.settings.crt)
+  g.click('settings');g.click('option:crt');g.click('option:lock')
+  const again=game(g.save(),true)
+  again.click('settings');again.click('back')
+  const saved=JSON.parse(again.save())
+  assert.ok(!saved.settings.crt&&!saved.settings.lock)
+  assert.equal(saved.settings.sensitivity,2.5)
+  assert.deepEqual(saved.run,p.run)
+  const web=game(JSON.stringify(p));web.click('settings');web.click('option:shake')
+  const original=JSON.parse(web.save())
+  assert.equal(original.settings.sensitivity,1)
+  assert.ok(!original.settings.crt&&!original.settings.lock)
 })

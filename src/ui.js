@@ -33,7 +33,7 @@ function titleScreen(p){
         ${navButton('help','help','Como jogar')}
       </nav>
     </div>
-    <footer><span><b class="slashes"></b> V1.2.0</span><span class="hints"><kbd>↑</kbd><kbd>↓</kbd> NAVEGAR　 <kbd>ENTER</kbd> SELECIONAR</span></footer>`
+    <footer><span><b class="slashes"></b> V1.2.1</span><span class="hints"><kbd>↑</kbd><kbd>↓</kbd> NAVEGAR　 <kbd>ENTER</kbd> SELECIONAR</span></footer>`
 }
 const backButton=()=>action('back',icon('back')+'Voltar','sub')
 function frame(title,sub,inside,tail='',cls='',extra=''){
@@ -140,6 +140,7 @@ export function page(ui){
     case 'badges':return frame('Conquistas','Progresso permanente',badges.map(([a,b,c,k])=>`<div class="line item ${p[k]?'accent':''}">${icon(p[k]?'medal':'lock')}<div><strong>${a}</strong><p>${b} · ${c}</p></div></div>`).join(''),'','medium',backButton())
     case 'settings':return frame('Configurações','Sistema',`${[['music','Música'],['effects','Efeitos']].map(([id,n])=>`<label class="line">${n}<input id="${id}" type="range" min="0" max="100" value="${settings[id]}"></label>`).join('')}
     ${[['muted','Silenciar'],['shake','Tremor de tela'],['crt','Luz e ambiente'],['lock','Capturar mouse']].map(([id,n])=>`<div class="line">${n}${action('option:'+id,settings[id]!==false?'Ligado':'Desligado',settings[id]!==false?'selected':'')}</div>`).join('')}
+    <label class="line mouse-gain"><span>Sensibilidade do mouse capturado <output id="sensitivityValue">${(settings.sensitivity??1).toFixed(2).replace('.',',')}×</output></span><input id="sensitivity" type="range" min="0.5" max="5" step="0.25" value="${settings.sensitivity??1}"></label>
     <div class="line">Visual da raquete${action('garage',icon('paint')+'Personalizar')}</div>
     <div class="line">Rastro<div class="tabs">${trailColors.map((col,i)=>action('trail:'+i,`<i style="background:${col}" class="swatch"></i>`,i===settings.trail?'selected':'',!ready(p,['','pulse','chain','endless'][i]),['Ciano','Solar','Violeta','Esmeralda'][i])).join('')}</div></div>`,'','medium',backButton())
     case 'help':return frame('Como jogar','Manual  /  Cyber Pong Reboot',`<div class="manual"><h2>Defenda a esquerda</h2><p>Use W/S, setas, mouse, analógico esquerdo ou arraste na arena. A raquete rebate sozinha. Mire com as pontas e use o movimento para ajustar o ângulo. No computador, entrar na arena captura o mouse. Esc pausa e libera o cursor. Se a captura for recusada, mova o mouse dentro da arena. Clique nela para tentar de novo. Alt + Enter alterna a tela cheia. Faça a bola passar pelo rival até zerar sua integridade.</p>

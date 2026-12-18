@@ -10,7 +10,7 @@ function platform(hz,height,mode){
   const get=id=>elements[id]??={
     dataset:{},innerHTML:'',style:{},classList:{add:noop,remove:noop,toggle:noop},
     getBoundingClientRect:()=>({height,width:height*2,top:30}),
-    getContext:k=>k==='2d'?ctx:null,closest:()=>null,
+    getContext:k=>{check(k==='2d','unexpected WebGL layer');return ctx},closest:()=>null,
     addEventListener:(k,v)=>handlers[id+k]=v
   }
   const court=get('court'),body=get('body')
@@ -45,6 +45,7 @@ function platform(hz,height,mode){
     const {p,input}=api
     const state=()=>body.dataset.screen
     if(p.run){
+      check(p.settings.sensitivity===2,'restored sensitivity')
       click('continue')
       check(state()==='pause'&&!doc.pointerLockElement,'resume must start paused')
       click('resume')
@@ -54,6 +55,7 @@ function platform(hz,height,mode){
       check(state()==='pause'&&!doc.pointerLockElement,'focus loss')
       return 'resumed'
     }
+    check(p.settings.sensitivity===2.5,'default desktop gain')
     click('full');click('full');check(full===2,'fullscreen bridge')
     click('new');click('difficulty');click('diff:0')
     handlers.input({target:{id:'seed',value:'WIN'}});click('begin')
@@ -67,12 +69,21 @@ function platform(hz,height,mode){
         check(state()==='fight'&&!!doc.pointerLockElement===(mode!=='absolute'),'lock')
         const f=r.fight
         if(i===0){
-          send('move',0,48,288)
+          check(get('glow').hidden,'native field visible')
+          send('move',0,mode==='absolute'?48:19.2,288)
           for(let k=0;k<hz/8;k++)tick()
           check(Math.abs(f.y-288)<.001,'relative movement or duplicate '+f.y)
           send('down',0,0,288);check(f.swing>0,'left button')
           handlers.keydown({code:'Escape'})
           check(state()==='pause'&&!doc.pointerLockElement,'escape')
+          click('settings')
+          check(get('view').innerHTML.includes('id="sensitivity"'),'sensitivity slider')
+          handlers.input({target:{id:'sensitivity',value:'2'}})
+          handlers.change({target:{id:'sensitivity'}})
+          check(JSON.parse(profile).settings.sensitivity===2,'gain persisted')
+          click('back');click('resume')
+          ms+=1000;tick()
+          check(state()==='pause'&&!doc.pointerLockElement,'stalled frame pause')
           click('resume')
           if(doc.pointerLockElement){
             doc.exitPointerLock()
@@ -83,7 +94,9 @@ function platform(hz,height,mode){
         for(let j=0;j<180*hz&&state()==='fight';j++){
           const b=f.balls.filter(b=>b.vx<0).sort((a,b)=>a.x-b.x)[0]
           const aim=b?b.y+(b.y>240?-28:28):240
-          send('move',0,aim-(input.y??f.y),aim)
+          const origin=input.y??f.y
+          const reverse=(origin-f.y)*(aim-origin)<0
+          send('move',0,(aim-(reverse?f.y:origin))/p.settings.sensitivity,aim)
           if(b&&b.x<96&&!f.cd){send('down',0,0,aim);if(f.swing)swings++}
           if(r.energy>=100&&!f.armed)send('down',2,0,aim)
           tick()

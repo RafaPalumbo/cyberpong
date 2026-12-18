@@ -42,7 +42,7 @@ export class Capture {
     this.owned=false
   }
   relative(y,delta){
-    const h=this.field.getBoundingClientRect().height
+    const h=this.height||(this.height=this.field.getBoundingClientRect().height)
     return Math.min(480,Math.max(0,y+delta*480/Math.max(1,h)))
   }
 }
@@ -51,11 +51,11 @@ export class Capture {
 // Consume the first usable event immediately, once, even if preventDefault()
 // suppresses compatibility mouse events. Pointer lock freezes clientY.
 export class CourtInput {
-  constructor(capture,input,position,act,lockEnabled){
-    Object.assign(this,{capture,input,position,act,lockEnabled})
+  constructor(capture,input,position,act,lockEnabled,gain=()=>1,limit=()=>0){
+    Object.assign(this,{capture,input,position,act,lockEnabled,gain,limit})
     this.reset()
   }
-  reset(){this.movePair=null;this.downPair=null;this.lastY=null}
+  reset(){this.capture.height=0;this.movePair=null;this.downPair=null;this.lastY=null;this.lastSample=null}
   duplicate(slot,pointer,e,value){
     const stamp=e.timeStamp??performance.now(),pair=this[slot]
     this[slot]=pointer?{stamp,value}:null
@@ -77,7 +77,14 @@ export class CourtInput {
     if(!dy&&this.lastY!==null)dy=e.clientY-this.lastY
     if(Number.isFinite(e.clientY))this.lastY=e.clientY
     if(!Number.isFinite(dy)||!dy||this.duplicate('movePair',pointer,e,dy))return
-    this.input.y=c.relative(this.input.y??this.position(),dy)
+    // Do not accumulate hidden travel beyond the paddle's actual stop.
+    // When reversing, discard the queue left by a previous fast sweep.
+    const y=this.position(),edge=this.limit()
+    let goal=this.input.y??y
+    if(this.lastSample!==null&&this.lastSample!==y&&(goal-y)*dy<0)goal=y
+    this.lastSample=y
+    const next=c.relative(goal,dy*this.gain())
+    this.input.y=Math.max(edge,Math.min(480-edge,next))
   }
   down(e,pointer){
     const c=this.capture

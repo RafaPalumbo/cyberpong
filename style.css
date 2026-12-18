@@ -306,3 +306,7 @@ p,button,label{font-kerning:normal}
 @media(min-aspect-ratio:21/10){
  body[data-screen=home] #sky{background-size:cover,auto 119dvh;background-position:center,right 47%;background-repeat:no-repeat;background-color:#03032b}
 }
+
+.mouse-gain{gap:1em}
+.mouse-gain output{font-family:CPMono,monospace;color:var(--a);white-space:nowrap}
+.mouse-gain input[type=range]{width:44%;flex-shrink:0}

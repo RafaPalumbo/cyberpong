@@ -3,12 +3,22 @@ import {ambience,drawOpponent} from './scenery.js'
 import {trailColors,playerArt,fitCanvas,hitStyle} from './garage.js'
 import {tints,clamp,moves} from './world.js'
 import {chips} from './chips.js'
-import {shader} from '../assets/shaders/field.js'
+import {shader,courtLight} from '../assets/shaders/field.js'
 const cyan='#33fff0',pink='#ff4584',yellow='#ffdf65',ice='#fffaff'
 export class Render {
   constructor(canvas,glow,opts){
     this.canvas=canvas;this.ctx=canvas.getContext('2d')
-    this.shader=shader(glow);this.opts=opts
+    this.opts=opts
+    this.shader=null
+    // WebKitGTK can present the entire RGB plane of a blended GL canvas.
+    // On desktop draw the highlights directly behind the sprites instead.
+    if(!globalThis.window?.webkit?.messageHandlers?.cyberPong){
+      try{this.shader=shader(glow)}catch{this.shader=null}
+    }
+    const fallback=()=>{this.shader=null;glow.hidden=true}
+    if(!this.shader)fallback()
+    else glow.addEventListener?.('webglcontextlost',fallback)
+    this.fallback=fallback
     this.images={}
     for(const name of ['paddles','spark']){
       const img=this.images[name]=new Image()
@@ -55,6 +65,7 @@ export class Render {
     if(this.opts.shake&&this.shake>0)ctx.translate(Math.round((Math.random()-.5)*this.shake),Math.round((Math.random()-.5)*this.shake))
     this.shake=Math.max(0,this.shake-35*dt)
     ambience(ctx,r.node.arena,f,this.opts.crt)
+    if(this.opts.crt&&!this.shader)courtLight(ctx,f,tint)
     const bottom=480-f.edge, top=f.edge
     for(let y=top+5;y<bottom;y+=20)rect(479,y,2,10,'#dedafc66')
     for(let x=0;x<960;x+=40){
@@ -145,6 +156,8 @@ export class Render {
     }
     this.texts=this.texts.filter(p=>p.t<.72)
     ctx.restore()
-    if(this.opts.crt)this.shader(f)
+    if(this.opts.crt&&this.shader){
+      try{this.shader(f)}catch{this.fallback()}
+    }
   }
 }

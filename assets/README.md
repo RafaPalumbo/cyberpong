@@ -13,7 +13,7 @@ Cada uma das seis arenas possui uma ilustração independente em 2:1, produzida 
 | arenas/quantum.webp | Quantum Reactor |
 | arenas/firewall.webp | Firewall Core |
 
-O módulo scenery.js compõe o contraste, as luzes, as partículas e o deslocamento relativo das bordas. O shader de campo é uma camada aditiva opcional. Desative Luz e ambiente em Configurações para reduzir movimento e brilho. A retícula fica atrás da interface.
+O módulo scenery.js compõe o contraste, as luzes, as partículas e o deslocamento relativo das bordas. Na web, o shader usa alfa pré-multiplicado. No Linux os destaques e ondas ficam no Canvas 2D, atrás dos sprites, sem superfície WebGL sobre a arena. Desative Luz e ambiente em Configurações para reduzir movimento e brilho. A retícula fica atrás da interface.
 
 ## Capa e ícone
 

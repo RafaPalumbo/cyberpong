@@ -16,6 +16,12 @@ try{storage=window.localStorage}catch{}
 // localStorage key so that an existing installation migrates on first save.
 const host=window.webkit?.messageHandlers?.cyberPong
 const p=restore(host&&window.cpProfile?{getItem:()=>window.cpProfile}:storage),opts=p.settings
+// Profiles from 1.2.0 have no sensitivity setting. Keep the old browser
+// mapping and shorten the travel required for captured desktop input.
+const upgradeLights=host&&opts.sensitivity==null&&opts.crt===false&&opts.lock===false
+if(upgradeLights){opts.crt=true;opts.lock=true}
+if(!Number.isFinite(opts.sensitivity)||opts.sensitivity<.5||opts.sensitivity>5)
+  opts.sensitivity=host?2.5:1
 function fullscreen(){
   if(host){host.postMessage('fullscreen');return}
   const mode=document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.()
@@ -33,8 +39,10 @@ const capture=new Capture(document,court,()=>active()&&!battle?.f.end,()=>{
   lockLost=performance.now()
   pause()
 },say)
-const controls=new CourtInput(capture,input,()=>battle.f.y,act,()=>opts.lock)
+const controls=new CourtInput(capture,input,()=>battle.f.y,act,()=>opts.lock,
+  ()=>opts.sensitivity,()=>battle.f.ph/2+battle.f.edge)
 function resizeSurface(){
+  capture.height=0
   if(active())painter?.resize()
   if(ui.screen==='garage')fitCanvas($('preview'),240,176)
 }
@@ -222,8 +230,13 @@ document.addEventListener('input',e=>{
     }
   }
   if(el.id==='challenge')ui.draft.challenge=+el.value
+  if(el.id==='sensitivity'){
+    opts.sensitivity=clamp(Number(el.value)||1,.5,5)
+    $('sensitivityValue').textContent=opts.sensitivity.toFixed(2).replace('.',',')+'×'
+  }
   if(['music','effects'].includes(el.id)){opts[el.id]=+el.value;sound.sync();persist()}
 })
+document.addEventListener('change',e=>{if(e.target.id==='sensitivity')persist()})
 document.addEventListener('pointerover',e=>{
   if(!active()&&e.target.closest('button')&&!e.target.closest('button').contains(e.relatedTarget))sound.play('nav')
 })
@@ -280,6 +293,14 @@ function gamepad(){
   return Math.abs(y)>.17?y:0
 }
 function loop(now){
+  // A stalled compositor must not let a rally continue without a visible frame.
+  requestAnimationFrame(loop)
+  if(active()&&prior&&now-prior>850&&!battle.f.end){
+    prior=now;pause();say('Pausa automática após interrupção da imagem.');return
+  }
+  tickFrame(now)
+}
+function tickFrame(now){
   const dt=clamp((now-prior)/1000,0,.1);prior=now
   let axis=0
   try{axis=gamepad()}catch{}
@@ -301,10 +322,13 @@ function loop(now){
       enter()
     }
   }
-  requestAnimationFrame(loop)
 }
 $('stars').innerHTML=Array.from({length:36},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*i*7)%89}%;animation-delay:-${i*.47}s"></i>`).join('')
 go('home')
+if(upgradeLights){
+  persist()
+  say('Luz e captura reativadas · Ajuste a sensibilidade em Configurações')
+}
 requestAnimationFrame(loop)
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{})
 

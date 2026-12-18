@@ -6,6 +6,10 @@ Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas e
 
 ![Duelo no terraço](assets/scenes/duel.webp)
 
+## Atualização 1.2.1
+
+O Linux agora usa luzes locais no Canvas 2D. O shader web grava cores com alfa pré-multiplicado. A sensibilidade do mouse capturado pode ser alterada em Configurações durante a pausa. O valor inicial no Linux é 2,5× e o ajuste é salvo no perfil. A inversão de direção descarta o movimento acumulado e o alvo respeita a distância entre a raquete e a parede. Interrupções do desenho superiores a 850 ms pausam o duelo na volta da imagem.
+
 ## Atualização 1.2
 
 A nova capa mostra o duelo. O logotipo vetorial e a interface continuam separados do fundo. O controle aceita tanto eventos de ponteiro quanto de mouse. Se o navegador gerar os dois para o mesmo gesto, o movimento e o ataque são processados uma vez. O teclado, o toque, o controle, os parâmetros de combate e o perfil v1 foram preservados.

@@ -5,8 +5,8 @@
 No Fedora KDE, baixe o AppImage. Nas propriedades do arquivo, habilite a execução e abra-o. Pelo terminal, na pasta onde salvou o arquivo, use os comandos abaixo.
 
 ```sh
-chmod +x CyberPong-Reboot-x86_64.AppImage
-./CyberPong-Reboot-x86_64.AppImage
+chmod +x CyberPong-1.2.1-x86_64.AppImage
+./CyberPong-1.2.1-x86_64.AppImage
 ```
 
 O ZIP Linux inclui o executável avulso `CyberPong`, com os mesmos recursos incorporados. Extraia-o, dê permissão com `chmod +x CyberPong` se necessário e abra `./CyberPong`.
@@ -14,16 +14,22 @@ O ZIP Linux inclui o executável avulso `CyberPong`, com os mesmos recursos inco
 As duas edições usam GTK 3, WebKitGTK 4.1, JavaScriptCore e JSON-GLib do sistema. O jogo funciona offline com essas bibliotecas instaladas. O aplicativo não inicia um servidor nem abre o navegador padrão. No Fedora, os pacotes principais são `gtk3`, `webkit2gtk4.1` e `json-glib`. A verificação abaixo informa se o carregador encontra as bibliotecas, o ícone e a página.
 
 ```sh
-./CyberPong-Reboot-x86_64.AppImage --check
-./CyberPong-Reboot-x86_64.AppImage --self-test
+./CyberPong-1.2.1-x86_64.AppImage --check
+./CyberPong-1.2.1-x86_64.AppImage --self-test
 ```
 
 O segundo comando roda a lógica do HTML distribuído em JavaScriptCore, com tela e mouse simulados. Ele joga três setores, grava um checkpoint em um diretório temporário privado e o restaura em outro contexto. O teste não acessa seu perfil. Uma linha PASS indica que o teste terminou. O diagnóstico não abre uma janela nem mede a GPU.
 
+## Correções da versão 1.2.1
+
+No Linux, os destaques luminosos passam pelo próprio Canvas 2D. O aplicativo deixa o compositor GTK escolher a aceleração disponível. A sensibilidade inicial do mouse capturado é de 2,5× no aplicativo Linux e 1× no navegador para perfis sem um valor salvo. Em **Esc → Configurações**, ajuste a sensibilidade de 0,5× a 5×. Se o perfil Linux antigo tinha Luz e ambiente e Capturar mouse desligados juntos e ainda não tinha sensibilidade configurada, a primeira abertura reativa essas duas opções uma vez. Você pode desligá-las novamente, e a sua escolha será lembrada. A sensibilidade só afeta o deslocamento relativo. O limite de velocidade de cada raquete permanece o mesmo.
+
+Quando o jogo passa mais de 850 ms sem receber quadros durante um duelo, a partida é pausada assim que a imagem volta. O cursor é liberado para retomar em segurança. O jogo não consegue intervir enquanto o sistema operacional estiver travado.
+
 ## Janela e mouse
 
 - Use Alt + Enter ou o botão de tela cheia do menu. Para iniciar em tela cheia, acrescente `--fullscreen`.
-- A janela pode ser redimensionada. O desenho usa a cadência da tela e a simulação continua a 120 passos por segundo. O aplicativo solicita aceleração gráfica. Para investigar problemas com o driver, abra com `--software`.
+- A janela pode ser redimensionada. O desenho usa a cadência da tela e a simulação continua a 120 passos por segundo. O aplicativo permite aceleração gráfica conforme a disponibilidade do sistema. Para investigar problemas com o driver, abra com `--software`.
 - Mova o mouse para controlar a raquete. Clique esquerdo ativa Swing e direito ativa Overdrive. O jogo pede captura ao entrar e retomar. Se for recusada, o mouse continua funcionando dentro da quadra e um clique tenta recapturar.
 - Esc pausa e libera o ponteiro. A perda de foco ou de captura também pausa. Em Configurações, desligue Capturar mouse para usar coordenadas absolutas. W/S, setas, F e Espaço continuam disponíveis.
 
