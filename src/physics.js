@@ -1,3 +1,4 @@
+import {tuning,foesConfig} from './balance.js'
 import {clamp} from './world.js'
 export const STEP=1/120, MAX_BALLS=36, LEFT=55, RIGHT=905
 export function boundaries(f){
@@ -6,6 +7,7 @@ export function boundaries(f){
   f.edge+=clamp(target-f.edge,-.65,.65)
   f.diamond=240+Math.sin(f.t*2)*145
 }
+export const cutExit=(f,y)=>240-clamp(y-240,-foesConfig.cutSpan,foesConfig.cutSpan)
 export function integrate(c,b,dt){
   const {f}=c, inbound=b.vx<0
   const has=id=>f.rules.includes(id)
@@ -14,7 +16,7 @@ export function integrate(c,b,dt){
   if(f.time)dt*=f.time>1.45?.65:1.25
   if(has(4)&&Math.abs(b.x-480)<90)dt*=1.38
   const force=f.gravity?-410:has(3)?340*Math.sin(f.t*1.5):0
-  b.vy=clamp(b.vy+dt*(b.spin+force*(inbound?1-.32*c.lv(56):1)+(f.well?(240-b.y)*4:0)),-920,920)
+  b.vy=clamp(b.vy+dt*(b.spin+force*(inbound?1-c.power(56)/100:1)+(f.well?(240-b.y)*4:0)),-920,920)
   b.x+=b.vx*dt;b.y+=b.vy*dt
   const edge=f.edge+8
   if(b.y<=edge||b.y>=480-edge){
@@ -34,19 +36,23 @@ export function integrate(c,b,dt){
       b.vy=(b.y<f.diamond?-1:1)*Math.max(290,Math.abs(b.vy))
       c.signal('bounce',480,b.y)
     }
-    if(has(7)&&!inbound){c.gain(12);c.signal('power',480,b.y)}
+    if(has(7)&&!inbound){c.gain(tuning.induction);c.signal('power',480,b.y)}
+  }
+  if(inbound&&b.cut&&oldX>foesConfig.cutX&&b.x<=foesConfig.cutX){
+    b.cut=false;b.y=cutExit(f,b.y);b.vy*=.35
+    c.signal('warp',foesConfig.cutX,b.y)
   }
   // Interpolate the centre at contact with the paddle face, even at maximum speed.
   const crossing=x=>oldY+(b.y-oldY)*clamp((x-oldX)/(b.x-oldX),0,1)
   if(inbound){
-    const early=.022*c.lv(71)
+    const early=c.power(71)/1000
     const reach=early*Math.abs(b.vx)
-    if(f.swing>0&&oldX>=LEFT-8&&b.x<=LEFT+72+19*c.lv(55)+reach&&Math.abs(f.y-b.y)<=f.ph/2+32){
-      c.hit(b,f.y,true,f.t-f.pressed<=.074+early&&b.x<=LEFT+53+10*c.lv(55)+reach)
+    if(f.swing>0&&oldX>=LEFT-8&&b.x<=LEFT+tuning.reach+c.power(55)+reach&&Math.abs(f.y-b.y)<=f.ph/2+tuning.vertical){
+      c.hit(b,f.y,true,f.t-f.pressed<=tuning.window+early&&b.x<=LEFT+tuning.perfectReach+.5*c.power(55)+reach)
     }else if(oldX>=LEFT&&b.x<=LEFT){
       const y=crossing(LEFT)
       if(Math.abs(f.y-y)<=f.ph/2+8)c.hit(b,f.y,false,false)
-      else if(c.lv(11)&&Math.abs(480-f.y-y)<=f.ph*.15*c.lv(11)+8)c.hit(b,480-f.y,false,false)
+      else if(c.lv(11)&&Math.abs(480-f.y-y)<=f.ph*c.power(11)/200+8)c.hit(b,480-f.y,false,false)
     }
   }else if(oldX<=RIGHT&&b.x>=RIGHT&&Math.abs(f.ey-crossing(RIGHT))<=f.eh/2+8)c.returnBall(b)
   if(b.x< -8||b.x>968){

@@ -1,0 +1,792 @@
+{
+  "count": 28,
+  "rows": {
+    "total": {
+      "n": 2100,
+      "win": 1430,
+      "loss": [
+        494,
+        109,
+        58
+      ],
+      "timeout": 9,
+      "pct": 68.095
+    },
+    "Aprendiz": {
+      "n": 420,
+      "win": 393,
+      "loss": [
+        4,
+        12,
+        11
+      ],
+      "timeout": 0,
+      "pct": 93.571
+    },
+    "Vector": {
+      "n": 420,
+      "win": 297,
+      "loss": [
+        84,
+        26,
+        12
+      ],
+      "timeout": 1,
+      "pct": 70.714
+    },
+    "iniciante": {
+      "n": 700,
+      "win": 171,
+      "loss": [
+        414,
+        74,
+        41
+      ],
+      "timeout": 0,
+      "pct": 24.429
+    },
+    "iniciante/Aprendiz": {
+      "n": 140,
+      "win": 113,
+      "loss": [
+        4,
+        12,
+        11
+      ],
+      "timeout": 0,
+      "pct": 80.714
+    },
+    "Vector/Aprendiz": {
+      "n": 84,
+      "win": 81,
+      "loss": [
+        0,
+        2,
+        1
+      ],
+      "timeout": 0,
+      "pct": 96.429
+    },
+    "Bastião": {
+      "n": 420,
+      "win": 326,
+      "loss": [
+        61,
+        18,
+        12
+      ],
+      "timeout": 3,
+      "pct": 77.619
+    },
+    "Bastião/Aprendiz": {
+      "n": 84,
+      "win": 84,
+      "loss": [
+        0,
+        0,
+        0
+      ],
+      "timeout": 0,
+      "pct": 100
+    },
+    "Volt": {
+      "n": 420,
+      "win": 265,
+      "loss": [
+        120,
+        23,
+        10
+      ],
+      "timeout": 2,
+      "pct": 63.095
+    },
+    "Volt/Aprendiz": {
+      "n": 84,
+      "win": 76,
+      "loss": [
+        1,
+        3,
+        4
+      ],
+      "timeout": 0,
+      "pct": 90.476
+    },
+    "Spectra": {
+      "n": 420,
+      "win": 285,
+      "loss": [
+        100,
+        21,
+        12
+      ],
+      "timeout": 2,
+      "pct": 67.857
+    },
+    "Spectra/Aprendiz": {
+      "n": 84,
+      "win": 81,
+      "loss": [
+        1,
+        1,
+        1
+      ],
+      "timeout": 0,
+      "pct": 96.429
+    },
+    "Ronin": {
+      "n": 420,
+      "win": 257,
+      "loss": [
+        129,
+        21,
+        12
+      ],
+      "timeout": 1,
+      "pct": 61.19
+    },
+    "Ronin/Aprendiz": {
+      "n": 84,
+      "win": 71,
+      "loss": [
+        2,
+        6,
+        5
+      ],
+      "timeout": 0,
+      "pct": 84.524
+    },
+    "Normal": {
+      "n": 420,
+      "win": 326,
+      "loss": [
+        47,
+        33,
+        14
+      ],
+      "timeout": 0,
+      "pct": 77.619
+    },
+    "iniciante/Normal": {
+      "n": 140,
+      "win": 47,
+      "loss": [
+        46,
+        33,
+        14
+      ],
+      "timeout": 0,
+      "pct": 33.571
+    },
+    "Vector/Normal": {
+      "n": 84,
+      "win": 68,
+      "loss": [
+        4,
+        10,
+        2
+      ],
+      "timeout": 0,
+      "pct": 80.952
+    },
+    "Bastião/Normal": {
+      "n": 84,
+      "win": 76,
+      "loss": [
+        4,
+        0,
+        4
+      ],
+      "timeout": 0,
+      "pct": 90.476
+    },
+    "Volt/Normal": {
+      "n": 84,
+      "win": 59,
+      "loss": [
+        16,
+        8,
+        1
+      ],
+      "timeout": 0,
+      "pct": 70.238
+    },
+    "Spectra/Normal": {
+      "n": 84,
+      "win": 62,
+      "loss": [
+        8,
+        10,
+        4
+      ],
+      "timeout": 0,
+      "pct": 73.81
+    },
+    "Ronin/Normal": {
+      "n": 84,
+      "win": 61,
+      "loss": [
+        15,
+        5,
+        3
+      ],
+      "timeout": 0,
+      "pct": 72.619
+    },
+    "Veterano": {
+      "n": 420,
+      "win": 278,
+      "loss": [
+        105,
+        21,
+        16
+      ],
+      "timeout": 0,
+      "pct": 66.19
+    },
+    "iniciante/Veterano": {
+      "n": 140,
+      "win": 8,
+      "loss": [
+        100,
+        18,
+        14
+      ],
+      "timeout": 0,
+      "pct": 5.714
+    },
+    "Vector/Veterano": {
+      "n": 84,
+      "win": 56,
+      "loss": [
+        19,
+        4,
+        5
+      ],
+      "timeout": 0,
+      "pct": 66.667
+    },
+    "Bastião/Veterano": {
+      "n": 84,
+      "win": 63,
+      "loss": [
+        8,
+        9,
+        4
+      ],
+      "timeout": 0,
+      "pct": 75
+    },
+    "Volt/Veterano": {
+      "n": 84,
+      "win": 54,
+      "loss": [
+        24,
+        3,
+        3
+      ],
+      "timeout": 0,
+      "pct": 64.286
+    },
+    "Spectra/Veterano": {
+      "n": 84,
+      "win": 56,
+      "loss": [
+        23,
+        2,
+        3
+      ],
+      "timeout": 0,
+      "pct": 66.667
+    },
+    "Ronin/Veterano": {
+      "n": 84,
+      "win": 49,
+      "loss": [
+        31,
+        3,
+        1
+      ],
+      "timeout": 0,
+      "pct": 58.333
+    },
+    "Insano": {
+      "n": 420,
+      "win": 243,
+      "loss": [
+        147,
+        19,
+        10
+      ],
+      "timeout": 1,
+      "pct": 57.857
+    },
+    "iniciante/Insano": {
+      "n": 140,
+      "win": 3,
+      "loss": [
+        125,
+        10,
+        2
+      ],
+      "timeout": 0,
+      "pct": 2.143
+    },
+    "Vector/Insano": {
+      "n": 84,
+      "win": 52,
+      "loss": [
+        28,
+        3,
+        1
+      ],
+      "timeout": 0,
+      "pct": 61.905
+    },
+    "Bastião/Insano": {
+      "n": 84,
+      "win": 57,
+      "loss": [
+        19,
+        6,
+        2
+      ],
+      "timeout": 0,
+      "pct": 67.857
+    },
+    "Volt/Insano": {
+      "n": 84,
+      "win": 43,
+      "loss": [
+        34,
+        5,
+        2
+      ],
+      "timeout": 0,
+      "pct": 51.19
+    },
+    "Spectra/Insano": {
+      "n": 84,
+      "win": 47,
+      "loss": [
+        31,
+        3,
+        2
+      ],
+      "timeout": 1,
+      "pct": 55.952
+    },
+    "Ronin/Insano": {
+      "n": 84,
+      "win": 44,
+      "loss": [
+        35,
+        2,
+        3
+      ],
+      "timeout": 0,
+      "pct": 52.381
+    },
+    "Ruptura": {
+      "n": 420,
+      "win": 190,
+      "loss": [
+        191,
+        24,
+        7
+      ],
+      "timeout": 8,
+      "pct": 45.238
+    },
+    "iniciante/Ruptura": {
+      "n": 140,
+      "win": 0,
+      "loss": [
+        139,
+        1,
+        0
+      ],
+      "timeout": 0,
+      "pct": 0
+    },
+    "Vector/Ruptura": {
+      "n": 84,
+      "win": 40,
+      "loss": [
+        33,
+        7,
+        3
+      ],
+      "timeout": 1,
+      "pct": 47.619
+    },
+    "Bastião/Ruptura": {
+      "n": 84,
+      "win": 46,
+      "loss": [
+        30,
+        3,
+        2
+      ],
+      "timeout": 3,
+      "pct": 54.762
+    },
+    "Volt/Ruptura": {
+      "n": 84,
+      "win": 33,
+      "loss": [
+        45,
+        4,
+        0
+      ],
+      "timeout": 2,
+      "pct": 39.286
+    },
+    "Spectra/Ruptura": {
+      "n": 84,
+      "win": 39,
+      "loss": [
+        37,
+        5,
+        2
+      ],
+      "timeout": 1,
+      "pct": 46.429
+    },
+    "Ronin/Ruptura": {
+      "n": 84,
+      "win": 32,
+      "loss": [
+        46,
+        5,
+        0
+      ],
+      "timeout": 1,
+      "pct": 38.095
+    },
+    "intermediário": {
+      "n": 700,
+      "win": 577,
+      "loss": [
+        72,
+        34,
+        15
+      ],
+      "timeout": 2,
+      "pct": 82.429
+    },
+    "intermediário/Aprendiz": {
+      "n": 140,
+      "win": 140,
+      "loss": [
+        0,
+        0,
+        0
+      ],
+      "timeout": 0,
+      "pct": 100
+    },
+    "intermediário/Normal": {
+      "n": 140,
+      "win": 139,
+      "loss": [
+        1,
+        0,
+        0
+      ],
+      "timeout": 0,
+      "pct": 99.286
+    },
+    "intermediário/Veterano": {
+      "n": 140,
+      "win": 130,
+      "loss": [
+        5,
+        3,
+        2
+      ],
+      "timeout": 0,
+      "pct": 92.857
+    },
+    "intermediário/Insano": {
+      "n": 140,
+      "win": 104,
+      "loss": [
+        20,
+        9,
+        7
+      ],
+      "timeout": 0,
+      "pct": 74.286
+    },
+    "intermediário/Ruptura": {
+      "n": 140,
+      "win": 64,
+      "loss": [
+        46,
+        22,
+        6
+      ],
+      "timeout": 2,
+      "pct": 45.714
+    },
+    "experiente": {
+      "n": 700,
+      "win": 682,
+      "loss": [
+        8,
+        1,
+        2
+      ],
+      "timeout": 7,
+      "pct": 97.429
+    },
+    "experiente/Aprendiz": {
+      "n": 140,
+      "win": 140,
+      "loss": [
+        0,
+        0,
+        0
+      ],
+      "timeout": 0,
+      "pct": 100
+    },
+    "experiente/Normal": {
+      "n": 140,
+      "win": 140,
+      "loss": [
+        0,
+        0,
+        0
+      ],
+      "timeout": 0,
+      "pct": 100
+    },
+    "experiente/Veterano": {
+      "n": 140,
+      "win": 140,
+      "loss": [
+        0,
+        0,
+        0
+      ],
+      "timeout": 0,
+      "pct": 100
+    },
+    "experiente/Insano": {
+      "n": 140,
+      "win": 136,
+      "loss": [
+        2,
+        0,
+        1
+      ],
+      "timeout": 1,
+      "pct": 97.143
+    },
+    "experiente/Ruptura": {
+      "n": 140,
+      "win": 126,
+      "loss": [
+        6,
+        1,
+        1
+      ],
+      "timeout": 6,
+      "pct": 90
+    }
+  },
+  "meter": {
+    "battles": 18846,
+    "seconds": 471434.7166666671,
+    "damage": 1940914,
+    "energy": 4978136,
+    "enemyAttacks": 94118,
+    "drives": 51323,
+    "hits": 173286,
+    "perfect": 47521,
+    "earned": 1271476,
+    "spent": 704511,
+    "shops": 4950,
+    "bought": 6510,
+    "upgraded": 5998,
+    "remaining": 640465,
+    "peakBalls": 36,
+    "timeouts": 9
+  },
+  "avg": {
+    "seconds": 25.015,
+    "damage": 102.988,
+    "energy": 264.148,
+    "enemyAttacks": 4.994,
+    "drives": 2.723,
+    "hits": 9.195,
+    "perfect": 2.522,
+    "earned": 605.465,
+    "spent": 335.481,
+    "shops": 2.357,
+    "bought": 1.315,
+    "upgraded": 1.212,
+    "remaining": 304.983
+  },
+  "bosses": {
+    "Arconte": {
+      "played": 599,
+      "defeated": 578,
+      "seconds": 19609.583,
+      "attacks": 3304,
+      "pct": 96.494
+    },
+    "Cérbero": {
+      "played": 1029,
+      "defeated": 988,
+      "seconds": 26322.342,
+      "attacks": 4720,
+      "pct": 96.016
+    },
+    "Colosso": {
+      "played": 869,
+      "defeated": 790,
+      "seconds": 46824.067,
+      "attacks": 9363,
+      "pct": 90.909
+    },
+    "Matriarca": {
+      "played": 948,
+      "defeated": 861,
+      "seconds": 20371.683,
+      "attacks": 4181,
+      "pct": 90.823
+    },
+    "Overlord Zero": {
+      "played": 585,
+      "defeated": 542,
+      "seconds": 13626.433,
+      "attacks": 3045,
+      "pct": 92.65
+    },
+    "Oráculo": {
+      "played": 810,
+      "defeated": 772,
+      "seconds": 31604.108,
+      "attacks": 5221,
+      "pct": 95.309
+    }
+  },
+  "builds": {
+    "0": 265,
+    "1": 168,
+    "2": 247,
+    "3": 165,
+    "4": 274,
+    "5": 209,
+    "6": 265,
+    "7": 142,
+    "mista": 365
+  },
+  "combos": 1917,
+  "pairs": 3002,
+  "freq": {
+    "Cache": 175,
+    "Bateria": 196,
+    "Fork": 269,
+    "Railgun": 457,
+    "Mirror Protocol": 170,
+    "Ruptura": 296,
+    "Buffer": 140,
+    "Singularity": 94,
+    "Recompilar": 190,
+    "Aegis": 456,
+    "Firewall Vivo": 210,
+    "Dínamo": 247,
+    "Mercado Cinza": 211,
+    "Carga Dupla": 353,
+    "Quasar": 65,
+    "Refluxo": 230,
+    "Ressonância": 264,
+    "Fusão": 96,
+    "Quantum Loop": 277,
+    "Amplificador": 234,
+    "Repulsor": 109,
+    "Insider": 276,
+    "Black Hole": 203,
+    "Echo Shield": 317,
+    "Placa Larga": 124,
+    "Infinite Feedback": 187,
+    "Célula Solar": 269,
+    "Ice Nine": 465,
+    "Time Warp": 250,
+    "Corrente": 110,
+    "Aríete": 268,
+    "Blood Money": 220,
+    "Faraday": 199,
+    "Casco Frio": 169,
+    "Jackpot": 153,
+    "Curto": 203,
+    "Glass Cannon": 143,
+    "Ponto Fraco": 71,
+    "Sem Freio": 272,
+    "Dual Core": 578,
+    "Troca de Fase": 263,
+    "Efeito Magnus": 222,
+    "Arco Voltaico": 170,
+    "Prisma": 244,
+    "Microgravidade": 188,
+    "Vampire Circuit": 168,
+    "Seguro": 142,
+    "Fantasma": 259,
+    "Corrupted Code": 289,
+    "Precisão": 487,
+    "Caça-prêmios": 143,
+    "Turbo": 198,
+    "Corta-luz": 221,
+    "Minerador": 92,
+    "Reação em Cadeia": 206,
+    "Instabilidade": 179,
+    "Pulso EMP": 320,
+    "Cashback": 116,
+    "Janela": 125,
+    "Dividendos": 221,
+    "Desvio Fatal": 187,
+    "Juros": 225,
+    "Incinerador": 230,
+    "Afterburn": 219,
+    "Cluster": 76,
+    "Ping": 158,
+    "Supernova": 204,
+    "Emboscada": 266,
+    "Fio Navalha": 180,
+    "Blindagem Ativa": 197,
+    "Segunda Vida": 74,
+    "Tempestade": 209,
+    "Overclock": 238,
+    "Bounty": 149,
+    "Antivírus": 176,
+    "Critical Error": 204,
+    "Rebobinar": 271,
+    "Triângulo": 326,
+    "Backup": 236,
+    "Lança Íon": 83
+  },
+  "casts": {
+    "Expansão": 9951,
+    "Prensa": 5722,
+    "Teleporte": 6310,
+    "Desvio": 2112,
+    "Silêncio": 2813,
+    "Perfuração": 1206,
+    "Camuflagem": 3573,
+    "Distorção": 9727,
+    "Martelo": 8823,
+    "Arrancada": 7982,
+    "Salva": 3490,
+    "Gelo": 4881,
+    "Blindar": 6479,
+    "Saca-rolha": 7771,
+    "Fragmentar": 4266,
+    "Polaridade": 4775,
+    "Dreno": 3356,
+    "Ruído": 881
+  },
+  "effects": {}
+}

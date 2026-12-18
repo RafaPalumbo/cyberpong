@@ -6,6 +6,12 @@ Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas e
 
 ![Duelo no terraço](assets/scenes/duel.webp)
 
+## Atualização 1.3.0
+
+O adversário lê a trajetória em intervalos, mira espaços livres e precisa de energia e tempo para usar uma habilidade. Aprenda as três fases de cada chefe na prévia. Em Insano e Ruptura, o Corte mostra a saída prevista em amarelo. Antecipe a defesa. Em trocas longas, a raquete adversária perde mobilidade. A partir do quarto Overdrive defendido na mesma troca, cada disparo defendido causa 7 de dano direto por sobrecarga.
+
+O [relatório de balanceamento](docs/BALANCEAMENTO.md) reúne as curvas de nível, os preços, os resultados e os limites dos testes. O perfil v1 migra ao carregar. As raquetes mantêm sua estrutura original. A oficina permite partículas, rastros da bola e efeitos de rebatida. Para Arch x86-64, use o [pacote local para pacman](desktop/README.md).
+
 ## Atualização 1.2.2
 
 Com **Capturar mouse** ligado, abra **Esc → Configurações** para escolher entre 0,5× e 50× em passos de 0,25×. O seletor rápido oferece 1×, 2,5×, 5×, 10×, 15×, 25× e 50×. O jogo preserva o valor salvo. A sensibilidade controla a distância até o alvo da raquete. Cada modelo mantém sua velocidade máxima.
@@ -22,11 +28,11 @@ A [edição Linux x86-64](desktop/README.md) está disponível como AppImage e e
 
 ## Recursos da versão 1.1
 
-As 21 raquetes adversárias agora têm carcaças vetoriais individuais, com indicação de disparo, impacto e fase. A revisão traz seis ilustrações independentes, tipografia local, áudio com troca de faixa e captura relativa do mouse. O motor de combate, os chips, os valores da economia, as probabilidades e as rotas foram preservados.
+As 21 raquetes adversárias receberam carcaças individuais, com indicação de disparo, impacto e fase. A revisão traz seis ilustrações independentes, tipografia local, áudio com troca de faixa e captura relativa do mouse. O motor de combate, os chips, os valores da economia, as probabilidades e as rotas foram preservados.
 
 ![Catálogo de raquetes](docs/raquetes.png)
 
-Na opção **Personalizar**, selecione carcaça, paleta, material, partículas, rastro, núcleo e rebatida. As alterações aparecem na prévia e são salvas imediatamente no perfil local. Um cadeado informa a conquista necessária. As personalizações não usam Credits e não mudam os atributos. As conquistas anteriores continuam válidas.
+Na opção **Personalizar**, selecione partículas, rastro e rebatida. As alterações aparecem na prévia e são salvas imediatamente no perfil local. Um cadeado informa a conquista necessária. As personalizações não usam Credits e não mudam os atributos. As conquistas anteriores continuam válidas.
 
 Para instalar ou compilar os aplicativos, consulte [Linux e Windows](desktop/README.md).
 
@@ -56,11 +62,11 @@ O navegador guarda o progresso localmente em `cyberpong.reboot.v1`. Ao jogar pel
 
 Entrar e retomar solicitam captura do mouse em computadores. Esc libera e pausa, assim como perder o foco ou a captura. Clique na quadra se o navegador exigir outra interação. A opção **Capturar mouse** permite voltar ao controle absoluto. Alt + Enter alterna entre janela e tela cheia.
 
-A defesa automática cobre a altura da raquete. As pontas dão mais ângulo e a velocidade vertical da raquete influencia o disparo. O Swing estende o alcance por 172 ms. O Perfect Hit exige contato nos primeiros 74 ms e até 53 unidades da face, antes dos modificadores. Um Overdrive sem bola em saída fica armado até o próximo acerto. A segunda ativação cancela a reserva.
+A defesa automática cobre a altura da raquete. As pontas dão mais ângulo e a velocidade vertical da raquete influencia o disparo. O Swing estende o alcance por 160 ms. O Perfect Hit exige contato nos primeiros 68 ms e até 50 unidades da face, antes dos modificadores. Um Overdrive sem bola em saída fica armado até o próximo acerto. A segunda ativação cancela a reserva.
 
 ## Regras da run
 
-Cada um dos três setores tem cinco etapas. O primeiro combate de uma run sempre tem campo livre. A segunda rota pode levar a um evento, uma anomalia ou um desafio com 52 CR extras. Uma loja sempre aparece na terceira etapa. Há uma alternativa à elite e um chefe no fim. Entre setores, o jogador recupera 25 de integridade. Ao vencer o terceiro chefe, escolha registrar a vitória ou prosseguir no infinito.
+Cada um dos três setores tem cinco etapas. O primeiro combate de uma run sempre tem campo livre. A segunda rota pode levar a um evento, uma anomalia ou um desafio com 32 CR extras. Uma loja sempre aparece na terceira etapa. Há uma alternativa à elite e um chefe no fim. Entre setores, o jogador recupera 18 de integridade. Ao vencer o terceiro chefe, escolha registrar a vitória ou prosseguir no infinito.
 
 A derrota encerra a build. Começar uma nova run substitui a anterior, com aviso na configuração. Continuar uma batalha salva abre a pausa. Um registro do duelo é gravado a cada 1,5 s, na pausa e ao sair. Dados de progresso incluem conquistas, chips encontrados e até 40 resultados. A campanha e o PvP da versão anterior continuam na [branch principal](https://github.com/RafaPalumbo/cyberpong/tree/main).
 
@@ -80,10 +86,11 @@ Use o botão da seed no mapa. Cole o código inteiro no campo Seed da configura�
 
 ## Projeto
 
-A referência de origem foi o commit `49c5231b6b658862b7f14e33914f4b84f6adec40`. A versão anterior atualizava a simulação uma vez por quadro, misturava efeitos, colisões e UI e usava estado mutável entre módulos com dependências circulares. A nova simulação pode rodar isoladamente. O campo lógico tem 960 × 480 unidades. O relógio acumula passos de 1/120 s, com teto de 100 ms por quadro e pausa ao perder foco. O contato usa o ponto de cruzamento da face da raquete. A IA seleciona a chegada mais próxima com erro de previsão, deslocamento limitado e intervalos de reação.
+A referência de origem foi o commit `49c5231b6b658862b7f14e33914f4b84f6adec40`. A versão anterior atualizava a simulação uma vez por quadro, misturava efeitos, colisões e UI e usava estado mutável entre módulos com dependências circulares. A nova simulação pode rodar isoladamente. O campo lógico tem 960 × 480 unidades. O relógio acumula passos de 1/120 s, com teto de 100 ms por quadro e pausa ao perder foco. O contato usa o ponto de cruzamento da face da raquete. A IA pontua as ameaças por tempo, alcance e dano com erro de previsão, deslocamento limitado e intervalos de reação.
 
 | Arquivo | Responsabilidade |
 | --- | --- |
+| `src/balance.js` | Economia, fundamentos, dificuldades, custos de energia e táticas dos chefes |
 | `src/world.js` | Conteúdo, PRNG, geração das rotas e códigos |
 | `src/physics.js`, `src/ai.js` | Integração, obstáculos, colisões e padrões telegrafados |
 | `src/combat.js`, `src/chips.js` | Estado do duelo, eventos, passivos e sinergias |
@@ -93,7 +100,7 @@ A referência de origem foi o commit `49c5231b6b658862b7f14e33914f4b84f6adec40`.
 | `assets/` | [Identidade, folhas de sprites, cenários, música e shader](assets/README.md) |
 | `build.py`, `sw.js` | Empacotamento portátil e cache da versão modular |
 
-O barramento ordena cada evento pelo ID persistente do chip. A sequência da rebatida passa por contato, Swing, Perfect, crítico, Overdrive e cópias. Gol e dano têm eventos próprios. Os efeitos passivos são consultados no ponto de consumo. As cópias entram após a iteração de física, sem disparar os mesmos eventos de criação. O limite é de 36 bolas, 9 escudos e 3 níveis por chip. Uma janela de 650 ms evita dano múltiplo instantâneo. A simulação usa o gerador da partida, enquanto sorteios de mapa, chefe, loja e loot usam fluxos separados. Partículas e ruído de áudio ficam fora da simulação.
+O barramento ordena cada evento pelo ID persistente do chip. A sequência da rebatida passa por contato, Swing, Perfect, crítico, Overdrive e cópias. Gol e dano têm eventos próprios. Os efeitos passivos são consultados no ponto de consumo. As cópias entram após a iteração de física, sem disparar os mesmos eventos de criação. O limite é de 36 bolas, 5 escudos e 3 níveis por chip. Uma janela de 650 ms evita dano múltiplo instantâneo. A simulação usa o gerador da partida, enquanto sorteios de mapa, chefe, loja e loot usam fluxos separados. Partículas e ruído de áudio ficam fora da simulação.
 
 ## Verificação
 
@@ -101,6 +108,7 @@ Use Node.js 22+ e Python 3.10+. Rode os comandos a partir da raiz.
 
 ```sh
 node tests/engine.test.js
+node tests/balance.test.js
 node tests/release.test.js
 node tests/polish.test.js
 node tests/desktop.test.js

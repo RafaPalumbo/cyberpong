@@ -1,4 +1,5 @@
 import {Capture,CourtInput,mouseGain,gainLabel} from './pointer.js'
+import {economy} from './balance.js'
 import {preview,fitCanvas,wardrobe,equip} from './garage.js'
 import {newRun,route,clamp,shareCode,parseCode} from './world.js'
 import {Battle} from './combat.js'
@@ -158,7 +159,6 @@ function act(raw){
       sound.play('install');break
     }
     case 'resetStyle':for(const [key] of wardrobe)opts[key]=0;break
-    case 'trail':opts.trail=id;break
     case 'filter':ui.filter=id;break
     case 'inventory':case 'badges':case 'settings':case 'history':case 'help':case 'codex':openPage(cmd);return
     case 'pad':d.pad=id;break
@@ -174,18 +174,18 @@ function act(raw){
     case 'node':enterNode(r,route(r)[r.step][id]);enter();return
     case 'fight':r.phase='fight';enter();return
     case 'trade':if(trade(r,events[r.node.event][id+2])){sound.play('install');nextRoom()}return
-    case 'fix':repair(r,45);nextRoom();return
+    case 'fix':repair(r,economy.station);nextRoom();return
     case 'guard':r.bonus=2;nextRoom();return
     case 'next':nextRoom();return
     case 'loot':
       if(!canInstall(r,id)){ui.pending=id;openPage('replace');return}
       install(r,id);sound.play('install');nextRoom();return
     case 'swap':delete r.chips[id];install(r,ui.pending);sound.play('install');nextRoom();return
-    case 'skip':r.cash+=20;nextRoom();return
+    case 'skip':r.cash+=economy.skip;nextRoom();return
     case 'sell':case 'buy':case 'up':case 'slot':case 'heal':case 'med':case 'cell':case 'roll':
       if(buy(r,cmd,id)){sound.play('buy');say(cmd==='roll'?'Ofertas renovadas':cmd==='sell'?'Chip vendido':cmd==='up'?'Nível aumentado':'Compra concluída')}
       break
-    case 'infinite':r.sector++;r.phase='map';repair(r,25);enter();return
+    case 'infinite':r.sector++;r.phase='map';repair(r,economy.sectorHeal);enter();return
     case 'retry':begin(r);return
     case 'finish':record(p,r.phase==='loss'?'Derrota':'Vitória');persist();go('home');return
   }

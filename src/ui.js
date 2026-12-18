@@ -1,11 +1,12 @@
+import {economy,bosses,tuning} from './balance.js'
 import {mouseGain,gainLabel} from './pointer.js'
 import {icon,lettering} from './type.js'
 import {arenas,enemies,pads,levels,kinds,moves,mods,route,trials,tints,shareCode} from './world.js'
 import {chips,describe,colors,rarity,families} from './chips.js'
-import {level,price,canInstall,events,validEvent,units,sellValue,upgrade} from './economy.js'
+import {level,service,offerCost,canInstall,events,validEvent,units,sellValue,upgrade} from './economy.js'
 import {badges,padLocks,levelLocks,ready,challenges} from './progress.js'
 import {pattern} from './ai.js'
-import {wardrobe,trailColors,palette} from './garage.js'
+import {wardrobe,trailColors} from './garage.js'
 import {chassis} from './foes.js'
 
 const action=(id,label,cls='',disabled=false,title='')=>`<button data-action="${id}" class="${cls}" ${disabled?'disabled':''} ${title?'aria-label="'+title+'" title="'+title+'"':''}>${label}</button>`
@@ -34,7 +35,7 @@ function titleScreen(p){
         ${navButton('help','help','Como jogar')}
       </nav>
     </div>
-    <footer><span><b class="slashes"></b> V1.2.2</span><span class="hints"><kbd>↑</kbd><kbd>↓</kbd> NAVEGAR　 <kbd>ENTER</kbd> SELECIONAR</span></footer>`
+    <footer><span><b class="slashes"></b> V1.3.0</span><span class="hints"><kbd>↑</kbd><kbd>↓</kbd> NAVEGAR　 <kbd>ENTER</kbd> SELECIONAR</span></footer>`
 }
 const backButton=()=>action('back',icon('back')+'Voltar','sub')
 function frame(title,sub,inside,tail='',cls='',extra=''){
@@ -48,7 +49,7 @@ function setup({draft:d,p}){
 }
 function difficulty({draft:d,p}){
   return frame('Configurar run','Nova run  /  02',`<small>Dificuldade</small><div class="tabs">${levels.map((n,i)=>action('diff:'+i,(ready(p,levelLocks[i])?'':icon('lock'))+n,i===d.diff?'selected':'',!ready(p,levelLocks[i]))).join('')}</div>
-    <p>${['40 de integridade extra e IA mais lenta.','Dano e tempo de reação padrão.','Menos margem de erro. Rivais reagem mais cedo.','Habilidades extras e 5 de integridade a menos.','Padrões combinados e 10 de integridade a menos.'][d.diff]}</p>
+    <p>${['40 de integridade extra e IA mais lenta.','Dano e tempo de reação padrão.','O rival calcula ricochetes e prioriza ameaças.','Habilidades extras e 5 de integridade a menos.','Leitura de trajetórias, Corte e −10 de integridade.'][d.diff]}</p>
     <div class="line"><label>Raquete</label><strong>${pads[d.pad][0]}</strong></div>
     <label class="line">Desafio<select id="challenge">${challenges.map((label,i)=>`<option value="${i}" ${d.challenge===i?'selected':''} ${ready(p,['','clear','elite'][i])?'':'disabled'}>${label}</option>`).join('')}</select></label>
     <div class="line"><label for="seed">Seed</label><input id="seed" spellcheck="false" maxlength="29" value="${d.seed}" placeholder="Aleatória">${action('random','Sortear')}</div>
@@ -85,17 +86,18 @@ function brief(r){
   return frame(e.name,kinds[n.kind]+'  /  '+arenas[n.arena],`<div class="scene splash" style="${sceneStyle(n.arena)}">${botImage(n.foe)}</div>
   <div class="cols"><div><small>Ataques</small>${pattern(r).map(id=>`<p><b>${moves[id][0]}</b> · ${moves[id][1]}</p>`).join('')}</div>
   <div><small>Arena</small>${(n.rules.length?n.rules:[0]).map(id=>`<p><b>${mods[id][0]}</b> · ${mods[id][1]}</p>`).join('')}
-  ${n.kind==='trial'?`<p class="money">${trials[n.trial]} para ganhar +52 CR.</p>`:''}
+  ${bosses[n.foe]?`<p class="accent">${bosses[n.foe].tip}</p>`:''}
+  ${n.kind==='trial'?`<p class="money">${trials[n.trial]} para ganhar +${economy.objective} CR.</p>`:''}
   ${!r.stats.wins?'<p class="accent">Mova com W/S ou arraste. Use F ou clique quando a bola estiver perto da raquete.</p>':''}</div></div>`,action('home','Salvar e sair','sub')+big('fight','Entrar na arena'),'medium',wallet(r))
 }
 function shopView(r){
-  const shopItem=(id,s,v,off)=>action(id,s+' · '+price(r,v)+' CR','',off||r.cash<price(r,v))
+  const shopItem=(id,s,off)=>action(id,s+' · '+service(r,id)+' CR','',off||r.cash<service(r,id))
   return frame('Mercado','Setor '+number(r.sector)+'  /  Loja',`<div class="grid cards shop">${r.stock.map(id=>{
     if(id===-1)return '<article class="empty">Vendido</article>'
-    const cost=price(r,chips[id].cost)
+    const cost=offerCost(r,id)
     return action('buy:'+id,chipBody(id,Math.min(3,level(r,id)+1))+`<b class="money">${canInstall(r,id)?cost+' CR':'Indisponível'}</b>`,'pick',!canInstall(r,id)||r.cash<cost)
   }).join('')}</div>
-  <div class="tabs">${shopItem('roll','Atualizar',12+6*r.reroll-5*level(r,37))}${shopItem('heal','Reparar 30',18,r.hp===r.max)}${shopItem('med','Kit +35 HP',22,r.med>=3)}${shopItem('cell','Célula +60',19,r.cell>=3)}${shopItem('slot','+1 slot',60+20*(r.slots-5),r.slots>=10||r.challenge===1)}</div>
+  <div class="tabs">${shopItem('roll','Atualizar')}${shopItem('heal','Reparar 30',r.hp===r.max)}${shopItem('med','Kit +35 HP',r.med>=3)}${shopItem('cell','Célula +60',r.cell>=3)}${shopItem('slot','+1 slot',r.slots>=10||r.challenge===1)}</div>
   <small>Equipados　 /　 ${r.med} kits　 ·　 ${r.cell} células</small>${inventory(r,true)}`,big('next','Sair da loja'),'wide',wallet(r))
 }
 function lootView(r){
@@ -105,7 +107,7 @@ function lootView(r){
   <div class="grid cards loot">${r.loot.map(id=>{
     const n=level(r,id)
     return action('loot:'+id,chipBody(id,n+1)+`<b class="accent">${n?'Melhorar':canInstall(r,id)?'Instalar':'Substituir'}</b>`,'pick')
-  }).join('')}</div>`,action('skip','Trocar por 20 CR'),'medium',wallet(r))
+  }).join('')}</div>`,action('skip','Trocar por '+economy.skip+' CR'),'medium',wallet(r))
 }
 function eventView(r){
   const [name,desc,...opts]=events[r.node.event]
@@ -127,7 +129,7 @@ export function page(ui){
     case 'shop':return shopView(r)
     case 'loot':return lootView(r)
     case 'event':return eventView(r)
-    case 'repair':return frame('Estação de reparo','Oficina',`<p>Escolha um serviço gratuito.</p><div class="stack">${action('fix','Recuperar 45 de integridade','',r.hp>=r.max)}${action('guard','+2 escudos no próximo duelo')}</div>`,'','medium',wallet(r))
+    case 'repair':return frame('Estação de reparo','Oficina',`<p>Escolha um serviço gratuito.</p><div class="stack">${action('fix','Recuperar '+economy.station+' de integridade','',r.hp>=r.max)}${action('guard','+2 escudos no próximo duelo')}</div>`,'','medium',wallet(r))
     case 'replace':return frame('Substituir chip','Instalar  /  '+chips[ui.pending].name,`<p>Escolha o chip a perder.</p><div class="grid cards">${Object.keys(r.chips).map(id=>action('swap:'+id,chipBody(+id,level(r,id)),'pick')).join('')}</div>`,backButton(),'wide')
     case 'inventory':return frame('Inventário',pads[r.pad][0]+'  /  '+r.cash+' CR  /  '+Object.keys(r.chips).length+' de '+r.slots+' slots',`<p>${r.med} kits de reparo　 ·　 ${r.cell} células　 ·　 Bônus de Feedback +${r.feedback}</p>${inventory(r)}`,'','wide',backButton())
     case 'pause':return frame('Jogo pausado','Setor '+number(r.sector)+'  /  '+r.seed,`<div class="stack">${big('resume','Retomar')+action('inventory','Inventário')+action('settings','Configurações')+action('help','Como jogar')+action('home','Salvar e sair')}</div>`,'','narrow')
@@ -143,13 +145,14 @@ export function page(ui){
     ${[['muted','Silenciar'],['shake','Tremor de tela'],['crt','Luz e ambiente'],['lock','Capturar mouse']].map(([id,n])=>`<div class="line">${n}${action('option:'+id,settings[id]!==false?'Ligado':'Desligado',settings[id]!==false?'selected':'')}</div>`).join('')}
     <label class="line mouse-gain"><span>Sensibilidade do mouse capturado <output id="sensitivityValue">${gainLabel(settings.sensitivity??1)}</output></span><input id="sensitivity" type="range" min="${mouseGain.min}" max="${mouseGain.max}" step="${mouseGain.step}" value="${settings.sensitivity??1}"></label>
     <div class="gain-presets" role="group" aria-label="Sensibilidade rápida">${mouseGain.presets.map(n=>action('gain:'+n,gainLabel(n),n===settings.sensitivity?'selected':'')).join('')}</div>
-    <div class="line">Visual da raquete${action('garage',icon('paint')+'Personalizar')}</div>
-    <div class="line">Rastro<div class="tabs">${trailColors.map((col,i)=>action('trail:'+i,`<i style="background:${col}" class="swatch"></i>`,i===settings.trail?'selected':'',!ready(p,['','pulse','chain','endless'][i]),['Ciano','Solar','Violeta','Esmeralda'][i])).join('')}</div></div>`,'','medium',backButton())
+    <div class="line">Efeitos visuais${action('garage',icon('paint')+'Personalizar')}</div>
+`,'','medium',backButton())
     case 'help':return frame('Como jogar','Manual  /  Cyber Pong Reboot',`<div class="manual"><h2>Defenda a esquerda</h2><p>Use W/S, setas, mouse, analógico esquerdo ou arraste na arena. A raquete rebate sozinha. Mire com as pontas e use o movimento para ajustar o ângulo. No computador, entrar na arena captura o mouse. Esc pausa e libera o cursor. Se a captura for recusada, mova o mouse dentro da arena. Clique nela para tentar de novo. Alt + Enter alterna a tela cheia. Faça a bola passar pelo rival até zerar sua integridade.</p>
-    <h2>Swing e Perfect Hit</h2><p>Pressione F, clique, toque em Swing ou use A para ampliar o alcance. Acerte no último instante, a menos de 53 pixels da raquete, para causar mais dano e ganhar 32 de energia. Cada três elos rendem Credits.</p>
-    <h2>Overdrive</h2><p>Com a barra cheia, pressione Espaço, botão direito, Overdrive ou X. O disparo acelera as bolas que já voltam ao inimigo. Se nenhuma estiver indo, ele fica armado. Pressione de novo para cancelar.</p>
+    <h2>Swing e Perfect Hit</h2><p>Pressione F, clique, toque em Swing ou use A para ampliar o alcance. Acerte no último instante, a menos de ${tuning.perfectReach} pixels da raquete, para causar mais dano e ganhar ${tuning.energy[2]} de energia. Perfeitos e combos pagam até ${economy.skillBudget} CR por duelo. Chips de combate rendem até mais ${economy.chipBudget} CR.</p>
+    <h2>Contra-ataques</h2><p>O rival ganha energia ao devolver a bola. O alerta amarelo antecede a habilidade. Quando aparecer CORTE, proteja a altura do marcador de saída. Em trocas longas, a raquete rival perde mobilidade.</p>
+    <h2>Overdrive</h2><p>Com a barra cheia, pressione Espaço, botão direito, Overdrive ou X. O disparo acelera as bolas que já voltam ao inimigo. Se nenhuma estiver indo, ele fica armado. Pressione de novo para cancelar. A partir do quarto Overdrive defendido na mesma troca, o rival sofre ${tuning.overload} de dano por disparo defendido.</p>
     <h2>Monte sua build</h2><p>Vença três setores. Sua vida e energia passam de um duelo a outro. Escolha um chip por vitória e combine duplicatas até o nível 3. Nas lojas, compre kits (Q ou LB) e células (E ou RB). Use Esc ou Start para pausar. O progresso é salvo neste navegador.</p>
-    <p>Cada escudo bloqueia um gol. Danos seguidos têm 0,65 s de proteção. Chefes mudam de padrão ao perder um e dois terços de vida. Acompanhe os avisos amarelos.</p></div>`,'','medium',backButton())
+    <p>Cada escudo bloqueia um gol. O limite é de 5. Críticos acima de 100% convertem cada 10 pontos excedentes em +6,5% de dano. Danos seguidos têm 0,65 s de proteção. Chefes mudam de padrão ao perder um e dois terços de vida. Acompanhe os avisos amarelos.</p></div>`,'','medium',backButton())
     case 'fight':return ''
     default:throw Error('Tela desconhecida '+screen)
   }
@@ -172,10 +175,10 @@ export function updateHud(c){
   const meter=(id,ratio)=>document.getElementById(id).style.width=Math.min(100,ratio*100)+'%'
   meter('health',r.hp/r.max);meter('damage',f.hp/f.max);meter('energy',r.energy/c.cost)
   write('hp',r.hp+'/'+r.max);write('enemy',f.hp+'/'+f.max)
-  write('condition',f.frost?'GELO':f.barrier?'BARREIRA':f.immune?'PROTEÇÃO':'ESCUDOS '+f.shields+'  /  '+r.energy+' EN')
+  write('condition',f.frost?'GELO':f.barrier?'BARREIRA '+f.barrier.toFixed(1)+'s':f.immune?'PROTEÇÃO':f.until?.faraday>f.t?'FARADAY '+(f.until.faraday-f.t).toFixed(1)+'s · '+f.shields+' ESC':'ESCUDOS '+f.shields+'  /  '+r.energy+' EN')
   write('score',String(r.points).padStart(7,'0'))
   write('streak','COMBO ×'+f.combo)
-  write('status',f.freeze?'CONGELADO':f.loaded?moves[f.loaded][0]:f.guard?'ESCUDO':f.boss?'FASE '+f.phase:kinds[r.node.kind])
+  write('status',(f.freeze?'CONGELADO':f.loaded?moves[f.loaded][0]:f.guard?'ESCUDO':f.boss?'FASE '+f.phase:kinds[r.node.kind])+' · '+Math.floor(f.brain.en)+' EN')
   write('balance',r.cash+' CR · '+(r.node.kind==='trial'?trials[r.node.trial]+' · '+Math.floor(f.t)+'s':f.perfect+' PERFECT'))
   write('trigger',f.armed?'ARMADO':r.energy>=c.cost?'OVERDRIVE!':'OD '+r.energy+'/'+c.cost)
   const button=id=>document.querySelector('[data-action="'+id+'"]')
@@ -186,7 +189,7 @@ export function updateHud(c){
   }
   button('swing').classList.toggle('charging',!!f.cd)
   button('drive').classList.toggle('ready',r.energy>=c.cost)
-  document.querySelectorAll('.rack .sprite').forEach((e,i)=>{const id=c.ids[i];e.classList.toggle('off',!c.lv(id));e.classList.toggle('proc',c.activations[id]>f.t)})
+  document.querySelectorAll('.rack .sprite').forEach((e,i)=>{const id=c.ids[i];e.classList.toggle('off',!c.lv(id)||f.until?.[({10:'vamp',17:'faraday',20:'loop',19:'living',70:'singular'})[id]]>f.t);e.classList.toggle('proc',c.activations[id]>f.t)})
 }
 
 function garagePage({p}){
@@ -194,12 +197,12 @@ function garagePage({p}){
     const n=p.settings[key]||0
     return `<div class="part"><b>${label}</b><div>${items.map((item,j)=>{
       const locked=!ready(p,locks[j])
-      const tint=key==='paint'?palette[j]:key==='trail'?trailColors[j]:null
+      const tint=key==='trail'?trailColors[j]:null
       const glyph=tint?`<i class="dot" style="background:${tint}"></i>`:''
       return action('equip:'+i+':'+j,(locked?icon('lock'):glyph)+item,n===j?'selected':'',false,locked?badgeName(locks[j]):item)
     }).join('')}</div></div>`
   }).join('')
-  return frame('Personalizar','Oficina  /  Visual permanente',`<div class="garage">
+  return frame('Personalizar','Oficina  /  Efeitos permanentes',`<div class="garage">
     <div class="preview"><canvas id="preview" width="480" height="352" aria-label="Prévia da sua raquete"></canvas>
     <small>${pads[p.run?.pad||0][0]} · prévia em tempo real</small>
     <p>As opções ficam salvas entre runs. Selecione um cadeado para ver como liberar o visual.</p>

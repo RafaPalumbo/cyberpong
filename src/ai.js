@@ -1,72 +1,171 @@
 import {clamp,enemies,moves} from './world.js'
+import {circuits,foesConfig,bosses,tuning} from './balance.js'
+import {RIGHT} from './physics.js'
 
 export function pattern(r){
   const e=enemies[r.node.foe],a=e.pattern.slice()
-  if(e.id<15 && (r.node.kind==='elite'||r.diff>2||r.sector>3)){
-    const skill=['curve','dash','time','wide','warp'][(r.node.foe+r.sector)%5]
-    a.push(skill===a[0]?'smash':skill)
-  }
+  if(e.id<15&&(r.node.kind==='elite'||r.diff>2||r.sector>3))a.push(foesConfig.secondary[e.id])
+  if((r.diff===4&&(r.sector>1||r.step>0)||r.diff===3&&['elite','boss'].includes(r.node.kind))&&!r.node.rules.includes(1))a.push('cut')
   return a
 }
-function cast(c,skill){
-  const f=c.f
-  c.signal('attack',900,f.ey,moves[skill][0])
-  switch(skill){
-    case 'gravity':f.gravity=4;break
-    case 'cloak':f.cloak=2.4;break
-    case 'dash':f.dash=.42;break
-    case 'wide':f.wide=3;break
-    case 'ward':f.guard=1;break
-    case 'jam':f.jam=4;break
-    case 'wall':f.wall=4;break
-    case 'shift':f.shift=5;break
-    case 'time':f.time=3;break
-    case 'lock':
-      if(!c.lv(76)&&c.ids.length){f.muted=c.ids[Math.floor(c.random()*c.ids.length)];f.lock=3}
-      break
-    case 'leech':c.gain(-22);break
-    case 'frost':f.frost=2;break
-    default:f.loaded=skill
+const orders=bosses.map(b=>b.phases.map(phase=>phase.split(' ')))
+const shots=new Set(['cut','smash','curve','burst','warp','split','pierce'])
+// Read only observed positions and velocities. Never forecast a player's input or future roll.
+function reflectY(y,edge){
+  const span=480-2*edge
+  return edge+span-Math.abs(((y-edge)%(2*span)+2*span)%(2*span)-span)
+}
+function estimate(f,b,eta,lead,diff){
+  const t=Math.min(eta,lead),edge=f.edge+8
+  const force=diff>=2?b.spin+(f.gravity?-410:f.rules.includes(3)?340*Math.sin(f.t*1.5):0):0
+  let y=reflectY(b.y+b.vy*t+force*t*t*.5,edge)
+  if(diff>=3&&b.x<480&&b.x+t*b.vx>=480&&f.rules.includes(1)){
+    const crossing=reflectY(b.y+b.vy*(480-b.x)/b.vx,edge)
+    if(Math.abs(Math.abs(crossing-240)-114)<49)y=480-y
+  }
+  return y
+}
+function readCourt(c,profile,stage,speed){
+  const {f,r}=c, brain=f.brain
+  let pick=null,best=-Infinity,count=0
+  for(const b of f.balls){
+    if(b.vx<=0||b.x>RIGHT)continue
+    count++
+    const eta=(RIGHT-b.x)/b.vx
+    if(count>profile.focus&&eta>=(pick?.eta??10))continue
+    const y=estimate(f,b,eta,profile.lead+stage*.067,r.diff)
+    const gap=Math.abs(y-f.ey)-f.eh*.5
+    const margin=speed*eta-gap
+    const feasible=margin>=-12
+    const score=-eta*2+(profile.focus>1?(feasible?1.3:0)+Math.min(1,b.damage/130)*.65+(b.od?.25:0):0)
+    if(score>best){best=score;pick={b,y,eta,gap,margin,feasible}}
+  }
+  if(!pick)return null
+  const exposed=Math.abs(f.y-240)>84,finisher=r.hp<=tuning.foeLoss[r.diff]+6
+  const danger=count>1||pick.b.od||pick.b.crit||pick.b.damage>=f.hp||pick.margin<25
+  const pressure=exposed||finisher||f.combo>=3||brain.volley>1
+  return {...pick,count,exposed,finisher,danger,pressure}
+}
+function utility(c,key,q){
+  if(!q)return 0
+  const {r,f}=c,{pressure,exposed,margin,eta,feasible,y,danger,finisher,count,gap}=q
+  if(eta<0||eta>2.55)return 0
+  if(key==='ward')return !f.guard&&danger&&(margin<32||count>1)?(margin<0?12:7):0
+  if(key==='dash')return gap>9&&margin<64&&margin>-145&&eta>.03&&eta<.96?10:0
+  if(key==='wide')return !f.wide&&(count>1||margin<76||Math.abs(y-240)>125)&&margin>=-42?8:0
+  if(!feasible)return 0
+  switch(key){
+    case 'leech':return r.energy>=22&&!f.armed?5+r.energy/20:0
+    case 'lock':return !c.lv(76)&&!f.lock&&c.ids.length&&(pressure||r.energy>55||count>1)?7:0
+    case 'frost':return !f.frost&&(exposed||pressure||Math.abs(y-240)>92)?7:0
+    case 'cloak':return !f.cloak&&eta<1.45&&(pressure||Math.abs(y-240)>65)?6:0
+    case 'jam':return !f.rules.includes(6)&&!f.jam&&pressure?5:0
+    case 'wall':return !f.rules.includes(2)&&!f.wall&&(exposed||Math.abs(y-240)>96)?7:0
+    case 'shift':return !f.shift&&!f.rules.includes(5)&&!f.rules.includes(1)&&Math.abs(y-f.diamond)<159?7:0
+    case 'time':return !f.time&&(danger||pressure||q.b.vx>630)?6:0
+    case 'gravity':return !f.gravity&&!f.rules.includes(3)&&(f.y>212||danger)?6:0
+    case 'cut':return !f.shift&&!f.frost&&!f.time&&count===1&&(pressure||q.b.od)?(exposed?11:9):0
+    case 'warp':return Math.abs(y-240)>46||exposed?7:0
+    case 'pierce':return !f.barrier&&(f.shields||finisher||pressure)?(f.shields?11:6):0
+    case 'split':case 'burst':return count<4&&(pressure||f.combo>1||f.y!==240)?(exposed?9:6):0
+    case 'smash':return (pressure||Math.abs(y-240)>65)?(finisher?10:7):0
+    case 'curve':return Math.abs(y-240)>45||pressure?6:0
+  }
+  return 0
+}
+function choose(c,q,profile,strategy){
+  const {f}=c,m=f.brain
+  if(!q||m.wait>0||f.loaded||q.eta<profile.warning+.035)return
+  let choice='',top=0
+  const list=strategy&&f.phase>1&&f.skills.includes('cut')?[...strategy,'cut']:strategy||f.skills
+  for(const key of list){
+    if(foesConfig.costs[key]>m.en||key===m.last&&m.recover>0)continue
+    const value=utility(c,key,q)
+    if(!value)continue
+    const score=value+(strategy&&key===list[0]?2.5:0)-(key===m.last&&list.length>1?2:0)
+    if(score>top){top=score;choice=key}
+  }
+  if(!choice)return
+  f.warn=choice;f.cool=profile.warning
+  m.attempts++;c.signal('alert')
+}
+function cast(c,key,q,profile,boss){
+  const {f}=c,m=f.brain
+  f.warn='';f.cool=0
+  if(!q||!utility(c,key,q)||m.en<foesConfig.costs[key])return
+  m.en-=foesConfig.costs[key];m.last=key;m.recover=foesConfig.repeatLock
+  m.wait=profile.recovery*(boss?.rest??(f.strong?.87:1))*(1-.12*(f.phase-1))*Math.max(.8,1-.055*(c.r.sector-1))
+  f.cycle++
+  c.signal('attack',900,f.ey,moves[key][0])
+  if(shots.has(key)){
+    f.loaded=key;m.armed=q.eta+.4
+  }else if(key==='ward'){f.guard=1;m.guard=tuning.guardTime}
+  else if(key==='leech')c.gain(-22)
+  else if(key==='lock'){
+    // Prefer visible recent activity, never cancel an already launched effect.
+    f.muted=m.lastProc??c.ids[(f.cycle-1)%c.ids.length]
+    f.lock=foesConfig.durations.lock
+  }else f[key]=foesConfig.durations[key]
+}
+export function returned(c,b){
+  const m=c.f.brain
+  m.en=Math.min(100,m.en+foesConfig.return);m.volley++
+  // A single launch can overload the opponent only once, even with a cloud of clones.
+  if(b.od&&(b.shot??c.f.drives)>(m.lastDrive||0)){
+    m.lastDrive=b.shot??c.f.drives
+    m.odRally=(m.odRally||0)+1
+    if(m.odRally>=tuning.overloadAt){
+      c.hurt(tuning.overload)
+      c.signal('attack',830,c.f.ey,'SOBRECARGA −'+tuning.overload)
+    }
   }
 }
 export function cpu(c,dt){
-  const {r,f}=c, e=enemies[r.node.foe]
-  const phase=f.boss?(f.hp<=f.max*.33?3:f.hp<=f.max*.66?2:1):1
+  const {r,f}=c, e=enemies[r.node.foe],a=circuits[r.diff],m=f.brain,boss=bosses[e.id-15]
+  const phase=f.boss?(f.hp<=f.max*foesConfig.thresholds[1]?3:f.hp<=f.max*foesConfig.thresholds[0]?2:1):1
   if(phase!==f.phase){
-    f.phase=phase; f.cool=1.35; f.warn=''; f.cycle=phase===3?f.skills.length-1:2
+    f.phase=phase;f.warn='';f.loaded='';f.cool=0;m.wait=.52
     c.signal('phase',720,175,'FASE '+phase)
   }
-  f.cool-=dt
-  if(f.cool<=1.25&&!f.warn){
-    const available=f.boss&&phase<3?Math.min(f.skills.length,1+phase):f.skills.length
-    f.warn=f.skills[f.cycle%available]
-    c.signal('alert')
-  }
-  if(f.cool<=0){
-    cast(c,f.warn);f.cycle++;f.warn=''
-    f.cool=(f.strong?4.9:6.3)-.56*(phase-1)-.18*r.diff
-  }
+  m.en=Math.min(100,m.en+dt*foesConfig.regen)
+  m.wait=Math.max(0,m.wait-dt);m.recover=Math.max(0,m.recover-dt)
+  if(f.guard&&(m.guard-=dt)<=0)f.guard=0
+  if(f.loaded&&(m.armed-=dt)<=0)f.loaded=''
+  if(!f.balls.length){m.volley=0;m.odRally=0;f.warn='';f.loaded='';f.cool=0}
   f.eh=e.h+(f.wide?48:0)
   if(f.freeze)return
+  const stage=Math.min(6,r.sector-1)+Number(f.strong)*.72+(phase-1)*.38
+  // Sustained exchanges leave visible openings instead of endless perfect tracking.
+  const fatigue=clamp((m.volley-3-r.diff*.48)/9,0,.72)
+  const speed=e.speed*(a.pace+.052*stage)*(f.dash?2.5:1)*(1-fatigue)
   f.think-=dt
+  if(f.warn&&(f.cool-=dt)<=0)cast(c,f.warn,readCourt(c,a,stage,speed),a,boss)
   if(f.think<=0){
-    const skill=r.diff+Math.min(5,r.sector-1)*.42+Number(f.strong)*.9
-    f.think=Math.max(.078,.235-.022*skill)+.055*c.random()
-    let t=Infinity,target=null
-    for(const b of f.balls){
-      if(b.vx<=0)continue
-      const eta=(907-b.x)/b.vx
-      if(eta>=0&&eta<t){t=eta;target=b}
-    }
-    if(!target)f.aim=240
-    else{
-      const span=480-2*f.edge
-      const y=target.y+target.vy*Math.min(t,.1+.024*skill)-f.edge
-      const reflected=span-Math.abs((y+2*span)%(2*span)-span)
-      const uncertainty=Math.max(9,45-5*skill)+Math.max(0,Math.abs(target.vx)-640)*.056
-      f.aim=f.edge+reflected+(c.random()*2-1)*uncertainty
+    f.think=Math.max(.073,a.react-stage*.012)+.033*c.random()
+    const q=readCourt(c,a,stage,speed)
+    if(!f.warn)choose(c,q,a,orders[e.id-15]?.[phase-1])
+    if(!q){
+      f.aim=240+(r.diff>=2?clamp((f.y-240)*.19,-29,29):0)
+    }else{
+      const noise=Math.max(12,a.read-stage*3)+Math.max(0,q.b.vx-740)*.033+fatigue*58
+      const bias=clamp(a.attack+stage*.048+(boss?.offset??0),0,.87)
+      const projected=clamp(f.y+f.dy*(r.diff>=2?.08:0),0,480)
+      // Hit with the edge facing the open lane. A rushed block sacrifices angle.
+      const side=projected>254?-1:projected<226?1:q.y>240?-1:1
+      let offset=side*bias
+      if(r.diff>=2&&q.margin>0){
+        // Compare a small set of legal contact points, including bank shots.
+        let best=-Infinity
+        for(const candidate of [-.77,-.48,-.25,.04,.25,.48,.77]){
+          if(Math.abs(candidate)>bias+.06)continue
+          const bounce=reflectY(q.y+Math.tan(candidate)*850,f.edge+8)
+          const score=Math.abs(projected-bounce)-Math.abs(candidate)*18
+          if(score>best){best=score;offset=candidate}
+        }
+      }
+      const target=offset*f.eh*.5*clamp((q.margin+22)/54,.1,1)
+      f.aim=q.y-target+(c.random()*2-1)*noise
     }
   }
-  const speed=e.speed*(.81+.105*r.diff+.052*Math.min(8,r.sector-1)+.047*(phase-1))*(f.dash?2.5:1)
   f.ey=clamp(f.ey+clamp(f.aim-f.ey,-dt*speed,dt*speed),f.edge+f.eh/2,480-f.edge-f.eh/2)
 }

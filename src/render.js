@@ -1,3 +1,5 @@
+import {foesConfig,tuning} from './balance.js'
+import {cutExit} from './physics.js'
 import {chassis} from './foes.js'
 import {ambience,drawOpponent} from './scenery.js'
 import {trailColors,playerArt,fitCanvas,hitStyle} from './garage.js'
@@ -37,6 +39,7 @@ export class Render {
     const color=['damage','loss','attack','return'].includes(type)?pink:['crit','perfect','phase'].includes(type)?yellow:cyan
     if(label)this.texts.push({x:clamp(x,130,830),y:clamp(y,88,450),label,color,t:0})
     if(big)this.shake=type==='drive'?10:5
+    if(this.opts.strike===3&&['hit','crit','perfect'].includes(type))return
     if(type!=='bounce')this.ripples.push({x,y,t:0,color,big,hit:['hit','crit','perfect'].includes(type)})
     for(let i=0;i<(big?32:6)&&this.fx.length<230;i++){
       const a=Math.random()*6.283,s=60+Math.random()*(big?480:180)
@@ -96,7 +99,7 @@ export class Render {
 
     if(c.lv(11)){
       ctx.globalAlpha=.56
-      const h=f.ph*.3*c.lv(11)
+      const h=f.ph*c.power(11)/100
       playerArt(ctx,this.images.paddles,r.pad,this.opts,f.t,17,480-f.y-h/2,30,h);ctx.globalAlpha=1
     }
     if(f.shields||f.barrier){
@@ -106,14 +109,27 @@ export class Render {
     if(f.guard)rect(952,top,4,bottom-top,yellow)
     if(f.swing){
       ctx.strokeStyle=cyan;ctx.lineWidth=5;ctx.beginPath()
-      ctx.ellipse(48,f.y,72+19*c.lv(55),f.ph*.5+32,0,-1.45,1.45);ctx.stroke()
+      ctx.ellipse(48,f.y,tuning.reach+c.power(55),f.ph*.5+tuning.vertical,0,-1.45,1.45);ctx.stroke()
     }
     playerArt(ctx,this.images.paddles,r.pad,this.opts,f.t,15+(f.swing?8:0),f.y-f.ph/2,32,f.ph,f.armed)
-    if(f.cd)rect(22,f.y+f.ph/2+4,28*f.cd/.42,3,yellow)
+    if(f.cd)rect(22,f.y+f.ph/2+4,28*f.cd/tuning.cd,3,yellow)
     const rival=this.opponents[r.node.foe]
     if(rival?.naturalWidth)drawOpponent(ctx,rival,r.node.foe,f,this.impact)
     else rect(913,f.ey-f.eh/2,5,f.eh,pink)
     if(f.warn)text('!  '+moves[f.warn][0].toUpperCase()+'  '+f.cool.toFixed(1),750,top+33,yellow,17)
+    if(f.warn==='cut'||f.loaded==='cut'||f.balls.some(b=>b.cut)){
+      const x=foesConfig.cutX
+      for(let y=top;y<bottom-9;y+=15)rect(x,y,2,8,yellow)
+      for(const b of f.balls)if(b.cut){
+        const dt=(x-b.x)/b.vx
+        const span=464-2*top
+        const a=b.y+b.vy*dt-top-8
+        const exit=cutExit(f,top+8+span-Math.abs(((a%(2*span)+2*span)%(2*span))-span))
+        ring(x,exit,13,yellow,3);rect(x-39,exit-1,29,2,yellow)
+        rect(50,exit-1,18,2,yellow)
+      }
+    }
+    if(f.brain.volley>=6)text('FADIGA',834,bottom-18,ice,12)
     if(f.lock)text('BLOQUEIO  '+chips[f.muted].name,216,top+32,pink,16)
     if(!f.balls.length&&!f.end)text(f.serve>1?'PREPARE-SE':'SAQUE',480,232,ice,27)
     for(const b of f.balls){
@@ -122,10 +138,10 @@ export class Render {
       if(path.length&&Math.abs(path[path.length-1].y-b.y)>88)path.length=0
       path.push({x:b.x,y:b.y})
       if(path.length>(f.balls.length>10?6:b.od?23:13))path.shift()
-      const color=b.od?'#ffab33':b.crit?yellow:b.fire?'#ff8035':b.vx>0?trail:pink
+      const color=b.od?'#ffab33':b.crit?yellow:b.fire?'#ff8035':b.vx>0?(trail||cyan):pink
       if((has(6)||f.jam)&&Math.abs(b.x-480)<82)ctx.globalAlpha=.44
       ctx.lineCap='round';ctx.strokeStyle=color
-      for(let i=1;i<path.length;i++){
+      if(trail)for(let i=1;i<path.length;i++){
         const p=path[i-1],q=path[i]
         ctx.lineWidth=1+10*i/path.length;ctx.globalAlpha*=.82
         ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()

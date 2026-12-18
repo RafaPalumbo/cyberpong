@@ -32,17 +32,18 @@ export function ambience(ctx,index,f,animated){
   ctx.restore()
 }
 export function drawOpponent(ctx,tex,index,f,impact){
-  const h=f.eh,w=Math.min(45,h*144/448),x=913,y=f.ey-h/2
+  const h=f.eh,w=32,x=913,y=f.ey-h/2
   const tint=f.freeze?'#81ffff':chassis[index][1]
-  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
+  ctx.save();ctx.imageSmoothingEnabled=false
+  const frame=Math.floor(f.t*7)%4
   if(index===3||f.cloak){
     ctx.globalAlpha=.18
-    ctx.drawImage(tex,x+6*Math.sin(f.t*14),y,w,h)
+    ctx.drawImage(tex,frame*16,0,16,48,x+6*Math.sin(f.t*14),y,w,h)
   }
   ctx.globalAlpha=f.cloak?.26:1
   ctx.shadowColor=f.flash?'#fff':tint
   ctx.shadowBlur=f.warn||f.loaded?16:7
-  ctx.drawImage(tex,x,y,w,h);ctx.shadowBlur=0
+  ctx.drawImage(tex,frame*16,0,16,48,x,y,w,h);ctx.shadowBlur=0
   // No moving decorations may extend the collision edge.
   ctx.fillStyle=tint;ctx.fillRect(x,y,1.7,h)
   if(f.warn||f.loaded||impact>0||f.flash>0||f.freeze){

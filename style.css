@@ -152,7 +152,7 @@ body:has(#stage:not([hidden])) #sky{background:#06071b}
 .meter{background:#31294e;height:.58em;margin:.22em 0 0}
 .meter i{display:block;height:100%;background:var(--a);transition:width .14s}
 .rival i{background:var(--b)}
-.score{text-align:center;min-width:22%}
+.score{display:flex;align-items:center;justify-content:center;gap:.65em;text-align:center;min-width:22%;flex-wrap:wrap}
 .score b{font-size:1.58em;letter-spacing:.09em}
 .score small{color:#d9d4ff}
 #streak{color:#ffcf62}
@@ -253,7 +253,7 @@ p,button,label{font-kerning:normal}
 .btns button,.tabs button{font-size:.91em}
 .letters{shape-rendering:geometricPrecision}
 .home .letters{filter:drop-shadow(0 .1em .12em #070a2440)}
-.racket{width:auto;height:108px;object-fit:contain;display:block;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--beam) 60%,transparent));animation:float 3s ease-in-out infinite}
+.racket{width:auto;height:108px;aspect-ratio:1/3;object-fit:cover;object-position:left;image-rendering:pixelated;display:block;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--beam) 60%,transparent));animation:float 3s ease-in-out infinite}
 .splash .racket{height:clamp(98px,18dvh,199px)}
 @keyframes float{50%{transform:translateY(-3px)}}
 .scene::before{background:linear-gradient(90deg,#06081f48,#06062399,#06081f48)}

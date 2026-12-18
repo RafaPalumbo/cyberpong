@@ -66,16 +66,16 @@ test('Perfect, crítico, energia armada, recuperação e potência acumulada',()
   const b=ball(80,240,-500,0)
   c.f.balls.push(b);c.step(STEP)
   assert.equal(c.f.perfect,1);assert.ok(b.crit&&b.od&&b.damage>=88)
-  assert.equal(c.r.energy,30)
+  assert.equal(c.r.energy,24)
   c.point(b,true)
-  assert.equal(c.r.feedback,14);assert.equal(c.r.energy,80)
+  assert.equal(c.r.feedback,12);assert.equal(c.r.energy,67)
 })
 test('Dual Core, Singularity, Cluster e Quasar não recursam e respeitam teto de 36',()=>{
   const c=match({20:1,21:3,22:1,60:3,66:3,69:3,70:1,78:1,49:1,11:1})
   const b=ball(60,240,-500,0);c.f.balls=[b];c.gain(100);c.drive()
   c.hit(b,240,true,true)
-  assert.equal(c.f.pending.length,16)
-  assert.equal(c.r.energy,90);assert.equal(c.f.shields,2)
+  assert.equal(c.f.pending.length,14)
+  assert.equal(c.r.energy,72);assert.equal(c.f.shields,2)
   c.f.balls.push(...c.f.pending);c.f.pending=[]
   for(const b of c.f.balls)c.hit(b,240,true,true)
   assert.equal(c.f.pending.length+c.f.balls.length,MAX_BALLS)
@@ -86,7 +86,7 @@ test('dano, bloqueio, invulnerabilidade, cura e resgate de emergência',()=>{
   c.point(b,false);assert.equal(c.r.hp,90)
   c.point(b,false);assert.equal(c.r.hp,90)
   c.point(b,true);assert.equal(c.r.hp,94)
-  c.f.immune=0;c.r.hp=1;c.point(b,false);assert.equal(c.r.hp,12)
+  c.f.immune=0;c.r.hp=1;c.point(b,false);assert.equal(c.r.hp,19)
   c.f.immune=0;c.point(b,false);assert.equal(c.r.hp,0)
 })
 test('ordem estável e cálculos finitos nas 3.160 duplas de chips',()=>{
@@ -107,7 +107,7 @@ test('ordem estável e cálculos finitos nas 3.160 duplas de chips',()=>{
 test('compra, limite de slots, descontos, venda e eventos',()=>{
   const r=match({32:2}).r;r.phase='shop';r.cash=0;r.stock=[0,2,3,4]
   assert.ok(!buy(r,'buy',0));assert.equal(r.stock[0],0)
-  r.cash=150;assert.ok(buy(r,'buy',0));assert.equal(r.cash,131)
+  r.cash=150;assert.ok(buy(r,'buy',0));assert.equal(r.cash,123)
   assert.ok(!buy(r,'buy',0));assert.ok(buy(r,'up',0));assert.ok(buy(r,'up',0));assert.ok(!buy(r,'up',0))
   assert.ok(buy(r,'sell',0));assert.ok(!buy(r,'sell',0));assert.ok(buy(r,'roll'));assert.equal(r.reroll,1)
   r.slots=1;assert.ok(!install(r,12));assert.ok(buy(r,'slot'));assert.ok(install(r,12))
@@ -132,7 +132,11 @@ test('salvamento preserva o gerador, a bola e os relógios de efeitos',()=>{
 test('os seis chefes avisam antes de atacar e mudam de fase',()=>{
   for(const e of enemies.slice(15)){
     const c=match({},'CPU',e.id),f=c.f
-    f.cool=.8;cpu(c,STEP);assert.ok(f.warn);assert.equal(f.cycle,0)
+    for(let i=0;i<800;i++)cpu(c,STEP)
+    assert.equal(f.warn,'');assert.equal(f.cycle,0)
+    f.balls=[ball(400,137,610,0)]
+    f.y=360;f.think=0;f.ey=210
+    cpu(c,STEP);assert.ok(f.warn,e.name);assert.equal(f.cycle,0)
     for(let i=0;i<100;i++)cpu(c,STEP)
     assert.equal(f.cycle,1)
     f.hp=f.max*.5;cpu(c,STEP);assert.equal(f.phase,2)
@@ -187,7 +191,7 @@ test('código compartilhado fixa as regras mesmo após desbloquear conteúdo',()
 test('janela de Perfect cresce com cada nível, recarga impede spam',()=>{
   for(let i=0;i<=3;i++){
     const c=match({71:i,72:i})
-    c.f.balls=[ball(111+11*i,240,-500,0)];c.press();c.step(STEP)
+    c.f.balls=[ball(109+[0,10,19,25][i],240,-500,0)];c.press();c.step(STEP)
     assert.equal(c.f.perfect,1)
     const t=c.f.cd;c.press();assert.equal(c.f.cd,t)
   }

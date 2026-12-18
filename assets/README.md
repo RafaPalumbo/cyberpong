@@ -1,4 +1,4 @@
-# Produção audiovisual 1.2
+# Produção audiovisual 1.3
 
 ## Cenários e composição
 
@@ -23,7 +23,7 @@ A capa original foi gerada em 1672 × 941. A edição para download em 3840 × 2
 
 | Recurso | Conteúdo |
 | --- | --- |
-| frames/ | 21 raquetes vetoriais em SVG transparente, com vista de 144 × 448. A borda esquerda de contato é fixa |
+| frames/ | 21 folhas PNG transparentes de 64 × 48 com quatro quadros de 16 × 48. A grade, o chassi escuro e os contatos luminosos seguem o desenho do jogador. A borda esquerda de contato é fixa |
 | identity/ | Logo em camadas e ícone vetorial |
 | scenes/duel.webp | Duelo no terraço, arte original de 1672 × 941, em WebP com qualidade 97. Marca e textos independentes da ilustração |
 | sprites/chips.png | Folha de 10 × 8 células de 24 × 24. Linha por família |
@@ -32,7 +32,7 @@ A capa original foi gerada em 1672 × 941. A edição para download em 3840 × 2
 | fonts/ | Adwaita Sans variável e Adwaita Mono Bold em subconjuntos latinos incorporados, com [licença SIL OFL 1.1](fonts/OFL.txt) |
 | shaders/field.js | Pulso, distorção e luz ao redor da bola em WebGL |
 
-Para regenerar a arte vetorial e seu índice, use `python3 frames.py` na raiz. Para regenerar chips, raquetes do jogador e explosões, use `python3 sprites.py`. Em seguida, rode `python3 build.py`. A personalização da raquete do jogador é desenhada por garage.js tanto na oficina quanto na partida. Os arquivos de arte e a prévia não alteram as dimensões de colisão.
+Para regenerar as animações definidas pelo índice de src/foes.js, use `python3 frames.py` na raiz. Para regenerar chips, raquetes do jogador e explosões, use `python3 sprites.py`. Em seguida, rode `python3 build.py`. A personalização da raquete do jogador é desenhada por garage.js tanto na oficina quanto na partida. Os arquivos de arte e a prévia não alteram as dimensões de colisão.
 
 ## Trilha original
 

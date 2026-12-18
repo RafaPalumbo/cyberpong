@@ -60,18 +60,18 @@ test('HTML portátil sem recursos externos e navegação real do pacote',()=>{
   assert.ok(!html.includes('assets/'));assert.ok(!html.includes('src/main.js'))
   assert.ok(html.includes('data:image/webp;base64,'))
   const g=game()
-  for(const action of ['codex','filter:2','back','settings','option:crt','back','history','badges','back','back','help','back','new','pad:1','difficulty','diff:0'])g.click(action)
+  for(const action of ['codex','filter:2','back','settings','option:crt','back','history','badges','back','back','help','back','new','pad:0','difficulty','diff:2'])g.click(action)
   g.events.input({target:{id:'seed',value:'QA2026'}});g.click('begin')
   assert.equal(g.screen(),'map')
   g.click('node:0');g.click('fight');g.run(95)
-  assert.ok(g.draws.length&&g.draws.every(s=>s.startsWith('data:image/'))&&g.draws.some(s=>s.includes('svg')))
+  assert.ok(g.draws.length&&g.draws.every(s=>s.startsWith('data:image/'))&&g.draws.some(s=>s.includes('png')))
   g.events.courtpointermove({clientY:165})
   g.click('swing');g.run(8);g.click('pause');g.click('inventory');g.click('back')
   g.click('home')
   const restored=game(g.save())
   restored.click('continue');assert.equal(restored.screen(),'pause')
   restored.click('resume');restored.run(3);assert.equal(restored.screen(),'fight')
-  restored.events.courtpointermove({clientY:40})
+  restored.events.keydown({code:'KeyW',target:{tagName:'BODY'},preventDefault(){}})
   for(let i=0;i<1200&&restored.screen()==='fight';i++)restored.run(10)
   assert.equal(restored.screen(),'loss')
   restored.click('finish');restored.click('history');restored.click('repeat:0')
@@ -151,14 +151,14 @@ test('a oficina do pacote altera e salva a prévia sem consumir recursos',()=>{
   const p=defaults(),r=p.run=newRun('GARAGE')
   const g=game(JSON.stringify(p))
   g.click('garage')
-  for(const action of ['equip:0:1','equip:1:1','equip:2:1','equip:3:1','equip:5:1','equip:6:1']){
+  for(const action of ['equip:0:1','equip:1:4','equip:2:1']){
     g.click(action);g.run(5)
   }
   const after=JSON.parse(g.save())
-  assert.equal(after.settings.skin,1);assert.equal(after.settings.reactor,1)
+  assert.equal(after.settings.sparks,1);assert.equal(after.settings.trail,4);assert.equal(after.settings.strike,1)
   assert.deepEqual(after.run,r)
   const resume=game(g.save());resume.click('garage');resume.run(2);resume.click('resetStyle')
-  assert.equal(JSON.parse(resume.save()).settings.skin,0)
+  assert.equal(JSON.parse(resume.save()).settings.sparks,0)
 })
 
 
@@ -177,7 +177,7 @@ test('captura com apenas Pointer Events move e ativa Swing sem mousedown',()=>{
   g.run(6)
   g.events.courtpointerdown(mouseEvent())
   const f=snapshot(g)
-  assert.deepEqual([f.y,f.swing],[278,.172])
+  assert.deepEqual([f.y,f.swing],[278,.16])
 })
 test('eventos de compatibilidade não duplicam movimento e o caminho só de mouse funciona',()=>{
   const g=startMouse()
@@ -187,7 +187,7 @@ test('eventos de compatibilidade não duplicam movimento e o caminho só de mous
   g.run(6)
   g.events.mousedown(mouseEvent())
   const f=snapshot(g)
-  assert.deepEqual([f.y,f.swing],[212,.172])
+  assert.deepEqual([f.y,f.swing],[212,.16])
 })
 test('retomar com teclado mantém W, S, setas e F após movimento do mouse',()=>{
   for(const code of ['KeyW','ArrowUp','KeyS','ArrowDown']){
@@ -200,7 +200,7 @@ test('retomar com teclado mantém W, S, setas e F após movimento do mouse',()=>
     down('KeyF')
     const f=snapshot(g)
     assert.ok(['KeyS','ArrowDown'].includes(code)?f.y>210:f.y<210)
-    assert.equal(f.swing,.172)
+    assert.equal(f.swing,.16)
   }
 })
 
@@ -211,7 +211,7 @@ test('sob captura, eventos direcionados ao documento chegam à raquete',()=>{
   g.run(6)
   g.events.pointerdown(mouseEvent({target}))
   const f=snapshot(g)
-  assert.deepEqual([f.y,f.swing],[277,.172])
+  assert.deepEqual([f.y,f.swing],[277,.16])
 })
 test('com captura desligada o clique e o movimento absoluto continuam ativos',()=>{
   const p=defaults();p.settings.lock=false
@@ -221,7 +221,7 @@ test('com captura desligada o clique e o movimento absoluto continuam ativos',()
   g.events.courtpointermove(mouseEvent({clientY:160}));g.run(12)
   g.events.courtpointerdown(mouseEvent({clientY:160}))
   const f=snapshot(g)
-  assert.deepEqual([f.y,f.swing,g.lockStats.requests],[160,.172,0])
+  assert.deepEqual([f.y,f.swing,g.lockStats.requests],[160,.16,0])
 })
 test('toque movimenta sem ataque involuntário nem captura de mouse',()=>{
   const g=game()

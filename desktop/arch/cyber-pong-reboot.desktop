@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Cyber Pong Reboot
+Comment=Futuristic single-player Pong roguelike
+Comment[pt_BR]=Roguelike de Pong futurista para um jogador
+Exec=cyber-pong-reboot
+TryExec=cyber-pong-reboot
+Icon=cyber-pong-reboot
+Terminal=false
+Categories=Game;ArcadeGame;
+StartupWMClass=cyber-pong-reboot
+Actions=Software;Fullscreen;
+
+[Desktop Action Software]
+Name=Software rendering
+Name[pt_BR]=Iniciar sem aceleração gráfica
+Exec=cyber-pong-reboot --software
+
+[Desktop Action Fullscreen]
+Name=Fullscreen
+Name[pt_BR]=Iniciar em tela cheia
+Exec=cyber-pong-reboot --fullscreen

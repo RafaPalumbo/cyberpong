@@ -86,14 +86,16 @@ test('trilhas únicas com cauda limitada, corte de eco, troca rápida e volume s
     s.cue('home');assert.equal(s.song,0)
   }finally{delete global.window;delete global.document;global.setInterval=old}
 })
-test('migração do perfil e persistência dos sete grupos de visuais',()=>{
+test('migração do perfil e persistência dos três grupos de visuais',()=>{
   const p=defaults()
   p.run=newRun('KEEP')
-  p.settings={trail:2,music:33,shake:false}
+  p.settings={trail:2,skin:3,paint:3,reactor:3,finish:2,music:33,shake:false}
   const storage={v:JSON.stringify(p),getItem(){return this.v},setItem(_,v){this.v=v}}
   const restored=restore(storage)
   assert.deepEqual(restored.run,p.run);assert.equal(restored.settings.trail,2);assert.equal(restored.settings.lock,true)
-  assert.equal(equip(restored,0,3),false)
+  assert.deepEqual(wardrobe.map(x=>x[0]),['sparks','trail','strike'])
+  for(const prop of ['skin','paint','reactor','finish'])assert.ok(!(prop in restored.settings))
+  assert.equal(equip(restored,0,2),false)
   for(const [i,[key,,values,locks]] of wardrobe.entries()){
     for(const [j,item] of values.entries()){
       if(locks[j])restored[locks[j]]=true
@@ -118,7 +120,7 @@ function canvas(w,h){
 test('DPR, alta densidade, prévia e todos os adversários com face na posição 913',()=>{
   const dims=[[960,480,1],[1600,800,1],[1920,960,1],[2560,1280,1],[1280,640,2],[390,195,3],[1366,683,1.25]]
   const tex={naturalWidth:144}
-  assert.equal(new Set(chassis.map(([path])=>readFileSync(path,'utf8'))).size,enemies.length)
+  assert.equal(new Set(chassis.map(([path])=>readFileSync(path,'hex'))).size,enemies.length)
   for(const [w,h,dpr] of dims){
     const target=canvas(w,h)
     fitCanvas(target,960,480,dpr)
@@ -126,8 +128,8 @@ test('DPR, alta densidade, prévia e todos os adversários com face na posição
     for(const [i,enemy] of enemies.entries()){
       const f={t:5.17,ey:252,eh:enemy.h,phase:3,boss:i>=15,warn:'dash',cloak:i===3}
       drawOpponent(target.ctx,tex,i,f,.1)
-      const [,img,x,y,width,height]=target.operations.at(-1)
-      assert.equal(x,905+8);assert.equal(y,252-enemy.h/2)
+      const [,img,sx,sy,sw,sh,x,y,width,height]=target.operations.at(-1)
+      assert.deepEqual([sy,sw,sh,width],[0,16,48,32]);assert.ok([0,16,32,48].includes(sx));assert.equal(x,905+8);assert.equal(y,252-enemy.h/2)
       assert.equal(height,enemy.h);assert.ok(x+width<=960)
     }
     for(let i=0;i<4;i++)preview(target,tex,{skin:i,paint:i,finish:i%3,reactor:i,sparks:i%3,trail:i,strike:i%3},i,.16)

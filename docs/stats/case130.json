@@ -1,0 +1,346 @@
+{
+  "costRonin": 669,
+  "costFull": 815,
+  "Ronin_print": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 24,
+      "drives": 20,
+      "critical": 35,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 81,
+      "timeout": 0,
+      "seconds": 8046.400000000689,
+      "drives": 1444,
+      "damage": 4487,
+      "heals": 2499,
+      "uptime": 21.48
+    }
+  },
+  "Ronin_full": {
+    "exposure": {
+      "uptime": 42.68,
+      "healed": 24,
+      "drives": 20,
+      "critical": 35,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 80,
+      "timeout": 0,
+      "seconds": 8092.741666667373,
+      "drives": 1443,
+      "damage": 4388,
+      "heals": 2487,
+      "uptime": 32.37
+    }
+  },
+  "Ronin_noLoop": {
+    "exposure": {
+      "uptime": 20.07,
+      "healed": 24,
+      "drives": 10,
+      "critical": 35,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 48,
+      "timeout": 0,
+      "seconds": 10593.950000001263,
+      "drives": 1010,
+      "damage": 5649,
+      "heals": 2391,
+      "uptime": 19.52
+    }
+  },
+  "Ronin_noVamp": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 0,
+      "drives": 20,
+      "critical": 35,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 49,
+      "timeout": 0,
+      "seconds": 7024.8416666671255,
+      "drives": 1224,
+      "damage": 3773,
+      "heals": 0,
+      "uptime": 21.11
+    }
+  },
+  "Ronin_noCrit": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 24,
+      "drives": 20,
+      "critical": 17,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 74,
+      "timeout": 0,
+      "seconds": 9137.725000001135,
+      "drives": 1652,
+      "damage": 4835,
+      "heals": 2625,
+      "uptime": 21.48
+    }
+  },
+  "Ronin_noBarrier": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 24,
+      "drives": 20,
+      "critical": 35,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 63,
+      "timeout": 0,
+      "seconds": 7561.591666667244,
+      "drives": 1350,
+      "damage": 4954,
+      "heals": 2325,
+      "uptime": 0
+    }
+  },
+  "Ronin_capacitor": {
+    "exposure": {
+      "uptime": 42.68,
+      "healed": 0,
+      "drives": 40,
+      "critical": 17,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 120,
+      "timeout": 0,
+      "seconds": 6693.200000000232,
+      "drives": 3487,
+      "damage": 32,
+      "heals": 0,
+      "uptime": 41.68
+    }
+  },
+  "Ronin_swarm": {
+    "exposure": {
+      "uptime": 30.49,
+      "healed": 0,
+      "drives": 10,
+      "critical": 14,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 120,
+      "timeout": 0,
+      "seconds": 619.3916666666729,
+      "drives": 118,
+      "damage": 234,
+      "heals": 0,
+      "uptime": 8.97
+    }
+  },
+  "Ronin_highRisk": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 0,
+      "drives": 10,
+      "critical": 17,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 92,
+      "timeout": 0,
+      "seconds": 2927.224999999913,
+      "drives": 289,
+      "damage": 948,
+      "heals": 0,
+      "uptime": 0
+    }
+  },
+  "Volt_print": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 24,
+      "drives": 27,
+      "critical": 35,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 73,
+      "timeout": 0,
+      "seconds": 7896.016666667523,
+      "drives": 2192,
+      "damage": 5001,
+      "heals": 2523,
+      "uptime": 25.05
+    }
+  },
+  "Volt_full": {
+    "exposure": {
+      "uptime": 42.68,
+      "healed": 24,
+      "drives": 27,
+      "critical": 35,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 79,
+      "timeout": 0,
+      "seconds": 8122.400000000923,
+      "drives": 2264,
+      "damage": 4835,
+      "heals": 2553,
+      "uptime": 37.65
+    }
+  },
+  "Volt_noLoop": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 24,
+      "drives": 13,
+      "critical": 35,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 40,
+      "timeout": 0,
+      "seconds": 11150.000000001664,
+      "drives": 1482,
+      "damage": 6629,
+      "heals": 2475,
+      "uptime": 21.31
+    }
+  },
+  "Volt_noVamp": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 0,
+      "drives": 27,
+      "critical": 35,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 50,
+      "timeout": 0,
+      "seconds": 6982.275000000528,
+      "drives": 1922,
+      "damage": 4276,
+      "heals": 0,
+      "uptime": 25.07
+    }
+  },
+  "Volt_noCrit": {
+    "exposure": {
+      "uptime": 28.1,
+      "healed": 24,
+      "drives": 27,
+      "critical": 17,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 62,
+      "timeout": 0,
+      "seconds": 8207.050000000992,
+      "drives": 2290,
+      "damage": 5398,
+      "heals": 2532,
+      "uptime": 25.02
+    }
+  },
+  "Volt_noBarrier": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 24,
+      "drives": 27,
+      "critical": 35,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 50,
+      "timeout": 0,
+      "seconds": 7211.033333333874,
+      "drives": 1987,
+      "damage": 5880,
+      "heals": 2298,
+      "uptime": 0
+    }
+  },
+  "Volt_capacitor": {
+    "exposure": {
+      "uptime": 42.68,
+      "healed": 0,
+      "drives": 40,
+      "critical": 17,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 120,
+      "timeout": 0,
+      "seconds": 7507.008333333802,
+      "drives": 4030,
+      "damage": 52,
+      "heals": 0,
+      "uptime": 43.3
+    }
+  },
+  "Volt_swarm": {
+    "exposure": {
+      "uptime": 42.68,
+      "healed": 0,
+      "drives": 13,
+      "critical": 14,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 120,
+      "timeout": 0,
+      "seconds": 428.80000000000166,
+      "drives": 120,
+      "damage": 0,
+      "heals": 0,
+      "uptime": 16.59
+    }
+  },
+  "Volt_highRisk": {
+    "exposure": {
+      "uptime": 0,
+      "healed": 0,
+      "drives": 13,
+      "critical": 17,
+      "credits": 16
+    },
+    "combat": {
+      "trials": 120,
+      "wins": 75,
+      "timeout": 0,
+      "seconds": 2528.1999999999316,
+      "drives": 353,
+      "damage": 1888,
+      "heals": 0,
+      "uptime": 0
+    }
+  }
+}

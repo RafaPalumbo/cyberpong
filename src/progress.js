@@ -1,5 +1,6 @@
+import {economy} from './balance.js'
 import {offers,repair} from './economy.js'
-export const defaults=()=>({v:1,history:[],seen:[],badges:[],settings:{music:46,effects:65,muted:false,crt:true,shake:true,lock:true,trail:0,skin:0,finish:0,reactor:0,sparks:0,paint:0,strike:0},run:null})
+export const defaults=()=>({v:1,history:[],seen:[],badges:[],settings:{music:46,effects:65,muted:false,crt:true,shake:true,lock:true,trail:0,sparks:0,strike:0},run:null})
 export const badges=[
  ['Primeiro boot','Vença um duelo','Raquete Spectra','first'],
  ['Pulso limpo','Faça 3 Perfect Hits na run','Rastro solar','pulse'],
@@ -20,7 +21,13 @@ export const key='cyberpong.reboot.v1'
 export function restore(storage){
   try{
     const p=JSON.parse(storage.getItem(key))
-    if(p?.v===1&&p.settings&&Array.isArray(p.history)&&Array.isArray(p.badges)){p.settings={...defaults().settings,...p.settings};return p}
+    if(p?.v===1&&p.settings&&Array.isArray(p.history)&&Array.isArray(p.badges)){p.settings={...defaults().settings,...p.settings}
+      for(const k of ['skin','finish','reactor','paint'])delete p.settings[k]
+      for(const [k,max] of [['trail',4],['sparks',2],['strike',3]]){
+        const v=p.settings[k]
+        if(!Number.isInteger(v)||v<0||v>max)p.settings[k]=0
+      }
+      return p}
   }catch{}
   return defaults()
 }
@@ -38,7 +45,7 @@ export function advance(r){
   if(++r.step===5){
     r.step=0
     if(r.sector===3)r.phase='victory'
-    else {r.sector++;repair(r,25)}
+    else {r.sector++;repair(r,economy.sectorHeal)}
   }
 }
 export function trialWon(r){
@@ -64,7 +71,7 @@ export function settle(p,battle){
   }
   f.objective=r.node.kind==='trial'&&trialWon(r)
   if(f.objective)s.objectives++
-  battle.pay((f.boss?58:f.strong?42:r.node.kind==='arena'?32:23)+(f.objective?52:0))
+  battle.pay(economy.purse[r.node.kind]+(f.objective?economy.objective:0))
   battle.emit('win')
   r.loot=offers(r);r.phase='loot'
 }
