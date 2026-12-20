@@ -18,7 +18,7 @@ export class Battle {
       const hp=Math.round((e.hp+(strong&&!boss?foesConfig.elite:0))*(foesConfig.life[r.diff]+foesConfig.sector*(r.sector-1)))
       r.fight={...Object.fromEntries(timers.map(k=>[k,0])),rng:hash(node.id+'combat'),hp,max:hp,boss,strong,skills:pattern(r),rules:node.rules,
         y:240,dy:0,ey:240,aim:240,ph:this.pad[3],eh:e.h,edge:0,diamond:240,guard:0,shields:0,t:0,stop:0,cool:0,
-        phase:1,cycle:0,warn:'',loaded:'',think:0,balls:[],pending:[],serve:1.35,armed:false,
+        phase:1,cycle:0,warn:'',loaded:'',think:0,balls:[],pending:[],serve:1.35,armed:false,spectraUsed:false,
         combo:0,best:0,hits:0,goals:0,misses:0,perfect:0,earned:0,drives:0,keep:0,muted:-1}
       this.f=r.fight
       this.emit('start')
@@ -28,9 +28,11 @@ export class Battle {
     this.f=r.fight
     const f=this.f
     f.wave??=newVolley()
-    // The old profile already stored the number of primary Perfect Hits.
-    f.spectraUsed??=f.perfect>0
     f.copyCounts??={}
+    // Fight lifetime, never volley lifetime. Recover missing or stale flags
+    // from the primary Perfect count or Spectra's own copies, not other chips.
+    if(r.pad===3)f.spectraUsed=!!(f.spectraUsed||f.perfect>0||f.copyCounts.Spectra)
+    else f.spectraUsed??=false
     for(const b of [...f.balls,...f.pending])if(b.clone){
       b.expiry??=f.t+echoes.lifespan
       b.contacts??=0
@@ -187,7 +189,7 @@ export class Battle {
     if(perfect){
       if(!b.clone){
         f.perfect++;this.pay(economy.perfectPay)
-        if(r.pad===3&&!f.spectraUsed){
+        if(r.pad===3&&f.perfect===1&&!f.spectraUsed){
           f.spectraUsed=true
           this.queueCopies(b,1,'Spectra')
         }

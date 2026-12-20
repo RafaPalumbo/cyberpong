@@ -53,6 +53,7 @@ const glyphs={
  arena:'M12 3l8 9-8 9-8-9zM2 17l20-10',
  chip:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
  credit:'M8 3h8l5 5v8l-5 5H8l-5-5V8zM15 9H9v6h6',
+ court:'M2.5 4.5h3v13h-3zM18.5 6.5h3v13h-3zM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0z',
  bolt:'M14 2L4 14h7l-1 8 10-12h-7z',
  heart:'M12 21L3 12V7l3-3h4l2 3 2-3h4l3 3v5z',
  lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 4v3',

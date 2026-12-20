@@ -6,6 +6,12 @@ Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas e
 
 ![Duelo no terraço](assets/scenes/duel.webp)
 
+## Atualização 1.5.2
+
+O primeiro Perfect Hit de cada combate duplica a bola. Ativação única por combate. Nas novas runs, a Spectra começa com Reação em Cadeia I, que fortalece a réplica. Dual Core continua gerando cópias independentes quando equipado, inclusive nas runs salvas da versão anterior.
+
+O menu principal retoma o estilo da 1.5.0. Os botões mantêm o espaço ao receber foco, e um raio identifica a barra de Overdrive. A carga completa continua dourada e o ataque armado fica rosa. Confira a [validação da 1.5.2](docs/ATUALIZACAO-1.5.2.md) e as [instruções para desktop](desktop/README.md).
+
 ## Atualização 1.5.1
 
 A capa recuperou a tipografia e os ícones em pixel art do menu clássico. No canto inferior esquerdo da arena, a nova barra muda de ciano para violeta e fica dourada quando o Overdrive está pronto. O rosa indica que o disparo está armado para a próxima rebatida da bola principal. Use o botão direito ou Espaço para disparar, armar ou cancelar. Para Swing, use o botão esquerdo ou F.
@@ -18,7 +24,7 @@ O mapa mostra o circuito do setor inteiro, com uma prévia para cada nó. A loja
 
 No modo relativo, Entrar na arena e Retomar pedem a captura durante a interação. Se o navegador recusar, o aviso na quadra indica como tentar de novo. O clique de captura não gasta o Swing. O jogo mantém o ganho escolhido no perfil.
 
-A Spectra garante uma cópia apenas no primeiro Perfect da bola principal por duelo. O chip inicial Dual Core faz uma tentativa independente em cada Perfect dessa bola. A origem das réplicas aparece sob os chips. O [relatório de validação](docs/ATUALIZACAO-1.5.0.md) detalha os efeitos, os testes e a comparação da IA com a 1.4.0.
+A Spectra garante uma cópia apenas no primeiro Perfect da bola principal por duelo. Na 1.5.0, o chip inicial Dual Core fazia uma tentativa independente em cada Perfect dessa bola. A origem das réplicas aparece sob os chips. O [relatório de validação](docs/ATUALIZACAO-1.5.0.md) detalha os efeitos, os testes e a comparação da IA com a 1.4.0.
 
 ## Atualização 1.4.0
 

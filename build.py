@@ -7,7 +7,7 @@ import re,sys,json
 root=Path(__file__).resolve().parent
 target=Path(sys.argv[1]) if len(sys.argv)>1 else root/'dist'/'CyberPong-Reboot.html'
 target.parent.mkdir(parents=True,exist_ok=True)
-scripts=['src/balance','src/world','src/dimensions','src/volley','src/chips','src/economy','src/progress','src/physics','src/rival','src/ai','src/combat','assets/shaders/field','assets/audio/score','src/audio','src/garage','src/foes','src/scenery','src/pointer','src/render','src/type','src/arcade','src/charge','src/integrity','src/ui','src/main']
+scripts=['src/balance','src/world','src/dimensions','src/volley','src/chips','src/economy','src/progress','src/physics','src/rival','src/ai','src/combat','assets/shaders/field','assets/audio/score','src/audio','src/garage','src/foes','src/scenery','src/pointer','src/render','src/type','src/charge','src/integrity','src/ui','src/main']
 scripts=[s+'.js' for s in scripts]
 mime={'ttf':'font/ttf','svg':'image/svg+xml','png':'image/png','webp':'image/webp'}
 def read(s):return (root/s).read_text(encoding='utf-8')

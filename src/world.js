@@ -3,7 +3,7 @@ export const pads=[
   ['Vector','Equilibrada',110,102,650,0,'Defesas aceleram a bola.'],
   ['Bastião','Defesa',140,125,535,12,'Um escudo extra por duelo.'],
   ['Volt','Energia',92,90,730,22,'Overdrive com 80 de energia.'],
-  ['Spectra','Multiball',96,96,685,60,'Só o primeiro Perfect da bola principal em cada duelo gera uma cópia extra.'],
+  ['Spectra','Multiball',96,96,685,67,'O primeiro Perfect Hit de cada combate duplica a bola. Ativação única por combate.'],
   ['Ronin','Precisão',80,84,795,48,'Perfect soma 18 de dano.']
 ]
 export const arenas=['Neon District','Data Center','Void Network','Corrupted Mainframe','Quantum Reactor','Firewall Core']

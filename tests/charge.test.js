@@ -29,7 +29,7 @@ test('A carga do HUD acompanha o custo real de cada modelo sem alterar a partida
       assert.equal(JSON.stringify(c.r),before)
       assert.equal(hud.energy.style.transform,'scaleX('+Math.min(1,i/c.cost)+')')
       assert.equal(hud.reactor.dataset.mode,i>=c.cost?'ready':i>=c.cost*.65?'high':'charging')
-      assert.equal(hud.trigger.textContent,i>=c.cost?'Overdrive pronto':'Overdrive')
+      assert.equal(hud.trigger.textContent,'Overdrive')
       assert.equal(hud.events.length,Number(i>=c.cost))
     }
   }
@@ -43,7 +43,7 @@ test('Armar, cancelar e retomar não repetem o aviso. A nova carga toca uma vez'
   assert.equal(c.r.energy,100)
   assert.deepEqual(mount(c).events,[])
   c.drive();hud.sync()
-  assert.equal(hud.trigger.textContent,'Overdrive pronto')
+  assert.equal(hud.trigger.textContent,'Overdrive')
   assert.deepEqual(mount(c).events,[])
   c.drive();hud.sync()
   c.hit(c.f.balls[0],240,true,true);hud.sync()

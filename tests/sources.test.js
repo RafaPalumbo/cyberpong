@@ -38,8 +38,8 @@ test('Spectra sem chip, uma vez no duelo mesmo após ponto, nova bola e restaura
   perfect(c)
   assert.deepEqual(count(c),['Spectra'])
 })
-test('Spectra equipada de fábrica soma Dual Core sem renovar a passiva',()=>{
-  const c=arena()
+test('Spectra com Dual Core adquirido ou salvo mantém as fontes independentes',()=>{
+  const c=resume(arena(3,{60:1}))
   assert.equal(c.r.chips[60],1)
   c.random=()=>.54999
   perfect(c);perfect(c)

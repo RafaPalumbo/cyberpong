@@ -2,9 +2,7 @@
 export const chargeFace=()=>`<span id="reactor">
   <svg viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="currentColor">
     <circle id="surge" cx="22" cy="22" r="20" opacity="0" stroke-width="1.5"/>
-    <path stroke-width="2" d="M15 2h14l13 13v14L29 42H15L2 29V15Z"/>
-    <circle class="rotor" cx="22" cy="22" r="15.6" stroke-width="2.8" stroke-dasharray="18 6.5"/>
-    <path fill="currentColor" stroke="none" d="M23 9L12 25h8l-2 10 14-17h-9l4-9Z"/>
+    <path fill="currentColor" stroke="none" d="M22 3h14L24 17h14L10 42l8-18H6zM12 6h4L6 19H2z"/>
   </svg>
   <span class="drive-info"><span><b id="trigger"></b><small id="reserves"></small></span>
     <span class="conduit" aria-hidden="true"><i id="energy"></i><i class="ribs"></i>
@@ -35,7 +33,7 @@ export class DriveGauge {
     const gained=prev&&full&&(!prev.full||fired)&&!c.f.end
     reactor.dataset.mode=mode
     reactor.style.setProperty?.('--flux',String(fraction))
-    trigger.textContent=mode==='armed'?'Overdrive armado':full?'Overdrive pronto':'Overdrive'
+    trigger.textContent=mode==='armed'?'Overdrive armado':'Overdrive'
     reserves.textContent=full?(en>cost?'+'+(en-cost)+' EN':''):en+' de '+cost
     const ratio=v=>'scaleX('+v+')'
     const width=fraction*100+'%'

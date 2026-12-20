@@ -11,6 +11,59 @@ const button=action=>{
 }
 const visibleStage=()=>getComputedStyle(stage).display!=='none'
 const failScreen=e=>{document.body.style.background='#e000cf';document.body.innerHTML='<pre style="font:20px monospace">'+e+'</pre>'}
+// Exercise the shipped CSS transitions at specific instants. In headless
+// Firefox a mouse cannot hover a real window. Mirror the two pseudo-classes
+// in the temporary page; keep every property and selector specificity intact.
+function inspectEntry(scene){
+  const btn=document.querySelector('.encounter:not([hidden]) .primary')
+  for(const sheet of document.styleSheets){
+    function inject(rules){
+      for(const rule of rules){
+        if(rule.selectorText?.includes(':hover')||rule.selectorText?.includes(':active'))
+          rule.selectorText=rule.selectorText.replaceAll(':hover',':is(:hover,.qaHover)').replaceAll(':active',':is(:active,.qaPress)')
+        if(rule.cssRules)inject(rule.cssRules)
+      }
+    }
+    inject(sheet.cssRules)
+  }
+  const layout=()=>[...btn.parentElement.children].map(x=>[x.offsetLeft,x.offsetTop,x.offsetWidth,x.offsetHeight]).join('|')
+  const settled=layout()
+  const color=()=>getComputedStyle(btn).backgroundColor
+  const base=color(),noMotion=scene==='entry-still'
+  if(noMotion)document.body.classList.add('still')
+  function change(cls,on,prop){
+    btn.classList.toggle(cls,on)
+    if(layout()!==settled)throw Error('Layout shifted '+cls+' '+settled+' vs '+layout())
+    const animations=btn.getAnimations({subtree:true}).filter(a=>a.transitionProperty)
+    if(noMotion){
+      if(animations.length)throw Error('Reduced motion ignored')
+      return
+    }
+    const transition=animations.find(a=>a.transitionProperty===prop)
+    if(!transition)throw Error('No transition '+prop+' '+animations.map(a=>a.transitionProperty))
+    const value=()=>getComputedStyle(btn).getPropertyValue(prop)
+    const initial=value()
+    for(const a of animations){a.pause();a.currentTime=a.effect.getTiming().duration*.46}
+    const halfway=value()
+    for(const a of animations)a.finish()
+    if([initial,value()].includes(halfway))throw Error('No intermediate state '+prop+' '+initial+' '+halfway+' '+value())
+    if(layout()!==settled)throw Error('Changed layout after transition')
+  }
+  change('qaHover',true,'background-color')
+  if(color()===base)throw Error('Hover missing')
+  if(scene==='entry-hover')return
+  change('qaPress',true,'scale')
+  if(scene==='entry-down')return
+  change('qaPress',false,'scale')
+  change('qaHover',false,'background-color')
+  if(color()!==base)throw Error('Hover did not reset')
+  const target=btn.dataset.action
+  if(scene==='entry-go'){
+    btn.click()
+    if(ui.screen==='map'||!p.run.node)throw Error('Failed to enter '+target)
+  }
+}
+
 const gameSample=new Render($('game'),$('glow'),opts)
 painter=gameSample
 window.addEventListener('load',()=>{
@@ -30,13 +83,42 @@ window.addEventListener('load',()=>{
       if(scene==='diff')return
       button('begin')
       const r=p.run
+      if(scene==='spectra'){
+        r.chips={}
+        button('node:0');button('fight')
+        const f=battle.f
+        const perfect=(count,balls)=>{
+          f.balls=[ball(LEFT+1,f.y,-580,0)]
+          f.cd=f.stop=f.swing=0
+          button('swing')
+          battle.step(STEP)
+          if(f.perfect!==count||f.balls.length!==balls||f.copyCounts.Spectra!==1)
+            throw Error('Spectra '+count+' '+f.perfect+' '+f.balls.length)
+          updateHud(battle);gauge.sync(battle);painter.draw(battle,0)
+        }
+        perfect(1,2)
+        if(testMode==='spectra-first'){
+          for(let i=0;i<49;i++)battle.step(STEP)
+          painter.draw(battle,0)
+          return
+        }
+        perfect(2,1)
+        button('pause')
+        if(ui.screen!=='pause'||visibleStage())throw Error('Pause')
+        button('resume')
+        if(battle.f!==f||!f.spectraUsed)throw Error('Resume')
+        perfect(3,1)
+        for(let i=0;i<49;i++)battle.step(STEP)
+        painter.draw(battle,0)
+        return
+      }
       r.cash=143;r.energy=48;r.hp-=16;r.med=1;r.cell=2
       r.chips={10:2,17:1,20:3,48:1,60:2}
       r.step=1;r.path=[route(r)[0][0].id]
-      if(scene==='map'||scene==='branch'||scene==='sector'){
+      if(scene==='map'||scene==='entry'||scene==='branch'||scene==='sector'){
         if(scene==='sector'){r.sector=3;route(r);r.path=[route(r)[0][0].id]}
         if(scene==='branch'){r.step++;r.path.push(route(r)[1][1].id)}
-        show('map');return
+        show('map');if(scene==='entry')inspectEntry(testMode);return
       }
       if(scene==='saved'){show('home');return}
       const pausedPage={bag:'inventory',prefs:'settings',manual:'help',wardrobe:'garage'}
@@ -57,7 +139,7 @@ window.addEventListener('load',()=>{
         const f=battle.f
         f.shields=2;f.hp=Math.round(f.max*(scene==='health'?.18:.63));f.combo=4;r.points=12800
         if(scene==='multi'){
-          f.balls=[ball(LEFT+1,f.y,-580,0)];f.pending.length=0;f.spectraUsed=false
+          f.balls=[ball(LEFT+1,f.y,-580,0)];f.pending.length=0
           battle.hit(f.balls[0],f.y,true,true)
           f.balls.push(...f.pending.splice(0))
           for(let j=0;j<52;j++)battle.step(STEP,{y:240})
@@ -135,7 +217,7 @@ window.addEventListener('load',()=>{
         if(b&&b.x<102&&!f.cd){send('mousedown',0);shots++}
         if(r.energy>=battle.cost&&!f.armed&&(testMode!=='run-armed'||b)){
           if(testMode==='run-ready'){
-            if($('trigger').textContent!=='Overdrive pronto')throw Error('Ready state missing')
+            if($('reactor').dataset.mode!=='ready'||$('trigger').textContent!=='Overdrive')throw Error('Ready state missing')
             return
           }
           send('mousedown',2)
@@ -160,7 +242,13 @@ window.addEventListener('load',()=>{
     }
     if(active()){
       const hud=$('bottomHud')
-      if(!visibleStage()||!$('trigger').textContent||hud.scrollWidth>hud.clientWidth+2||
+      // The slanted end of the meter extends beyond its grid track on portrait phones.
+      // Count that painted edge only if it still fits inside the viewport.
+      const bounds=hud.getBoundingClientRect()
+      const tip=document.querySelector('.conduit').getBoundingClientRect().right
+      const allowance=Math.max(2,Math.ceil(tip-bounds.right)+1)
+      if(!visibleStage()||!$('trigger').textContent||hud.scrollWidth>hud.clientWidth+allowance||
+        bounds.left+hud.scrollWidth>innerWidth||tip>innerWidth||
         $('reserves').getBoundingClientRect().right>$('reactor').getBoundingClientRect().right+2||
         $('court').getBoundingClientRect().bottom>hud.getBoundingClientRect().top)
         failScreen('HUD layout '+testMode)

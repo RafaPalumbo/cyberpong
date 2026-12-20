@@ -9,7 +9,8 @@ import {spawnSync} from 'node:child_process'
 import vm from 'node:vm'
 import {newRun,route} from '../src/world.js'
 import {defaults,enterNode} from '../src/progress.js'
-import {Battle} from '../src/combat.js'
+import {Battle,ball} from '../src/combat.js'
+import {LEFT,STEP} from '../src/physics.js'
 import {page} from '../src/ui.js'
 import {Sound} from '../src/audio.js'
 const tmp=mkdtempSync(join(tmpdir(),'cp-test-')),file=join(tmp,'reboot.html')
@@ -394,6 +395,7 @@ test('preferência manual e ganho de um perfil relativo 1.4 são preservados',()
 
 test('a loja mantém saldo e estoque ao alternar entre comprar, melhorar e vender',()=>{
   const p=defaults(),r=p.run=newRun('VITRINE',3)
+  r.chips={60:1} // Existing 1.5.1 run with Dual Core.
   r.step=2;r.path=route(r).slice(0,2).map(row=>row[0].id)
   enterNode(r,route(r)[2][0]);r.stock=[60,2,3,19];r.cash=500
   const g=game(JSON.stringify(p))
@@ -460,7 +462,7 @@ test('HUD sem atalhos de Swing ou Overdrive mantém F e Espaço ativos e documen
   const hud=g.get('bottomHud').innerHTML
   assert.doesNotMatch(hud,/Espaço|>F<|[←→▶]/i)
   assert.match(hud,/data-action="swing".*data-action="drive"/s)
-  assert.equal(g.get('trigger').textContent,'Overdrive pronto')
+  assert.equal(g.get('trigger').textContent,'Overdrive')
   for(const code of ['Space','KeyF'])g.events.keydown({code,target:{tagName:'BODY'},preventDefault(){}})
   assert.equal(g.get('trigger').textContent,'Overdrive armado')
   g.click('pause')
@@ -470,5 +472,30 @@ test('HUD sem atalhos de Swing ou Overdrive mantém F e Espaço ativos e documen
   g.click('back');g.click('resume')
   assert.equal(g.get('trigger').textContent,'Overdrive armado')
   g.click('drive')
-  assert.equal(g.get('trigger').textContent,'Overdrive pronto')
+  assert.equal(g.get('trigger').textContent,'Overdrive')
+})
+
+test('Spectra sem chips 6 • pausa, retomada e nova rebatida no HTML distribuído',()=>{
+  const p=defaults(),r=p.run=newRun('PAUSA',3)
+  r.chips={}
+  enterNode(r,route(r)[0][0])
+  r.phase='fight'
+  const c=new Battle(r),f=c.f
+  f.balls=[ball(LEFT+1,f.y,-580,0)]
+  c.press();c.step(STEP)
+  assert.equal(f.balls.length,2)
+  f.balls=[ball(LEFT+1,f.y,-580,0)]
+  f.cd=f.stop=f.swing=0
+  const g=game(JSON.stringify(p))
+  g.click('continue');g.click('resume');g.click('pause')
+  assert.equal(g.screen(),'pause')
+  g.run(60)
+  const paused=JSON.parse(g.save()).run.fight
+  assert.equal(paused.spectraUsed,true)
+  assert.deepEqual(paused.copyCounts,{Spectra:1})
+  g.click('resume');g.click('swing');g.run(4);g.click('pause')
+  const after=JSON.parse(g.save()).run.fight
+  assert.equal(after.perfect,2)
+  assert.equal(after.balls.length,1)
+  assert.deepEqual(after.copyCounts,{Spectra:1})
 })
