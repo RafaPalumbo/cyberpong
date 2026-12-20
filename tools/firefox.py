@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (Path(tmp)/'user.js').write_text('user_pref("datareporting.healthreport.uploadEnabled", false);\nuser_pref("toolkit.telemetry.enabled", false);')
     page=Path(tmp)/'test.html'
     page.write_text(html)
-    for mode in sys.argv[2:] or 'home saved setup diff map branch sector brief boss fight health multi refused inventory pause shop trade bought loot vault replace event repair settings codex garage history badges help victory loss run'.split():
+    for mode in sys.argv[2:] or 'home saved setup diff map branch sector brief boss fight health empty high ready armed discharge multi maxchips volt still refused inventory pause bag prefs manual wardrobe returned shop trade bought loot vault replace event repair settings codex garage history badges help victory loss run'.split():
         size=os.getenv('CP_VIEWPORT','800,540' if mode=='run' else '1920,1080')
         print(mode,flush=True)
         subprocess.run(['firefox','--headless','--no-remote','--profile',tmp,'--window-size='+size,

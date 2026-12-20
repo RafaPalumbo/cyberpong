@@ -9,6 +9,7 @@ const button=action=>{
   if(!node||node.disabled)throw Error('Missing '+action+' on '+ui.screen)
   node.click()
 }
+const visibleStage=()=>getComputedStyle(stage).display!=='none'
 const failScreen=e=>{document.body.style.background='#e000cf';document.body.innerHTML='<pre style="font:20px monospace">'+e+'</pre>'}
 const gameSample=new Render($('game'),$('glow'),opts)
 painter=gameSample
@@ -38,7 +39,14 @@ window.addEventListener('load',()=>{
         show('map');return
       }
       if(scene==='saved'){show('home');return}
-      r.step=['brief','boss','fight','pause','health','multi','refused'].includes(scene)?4:2
+      const pausedPage={bag:'inventory',prefs:'settings',manual:'help',wardrobe:'garage'}
+      const hudScenes=['ready','armed','discharge','empty','maxchips','returned','still','high','volt',...Object.keys(pausedPage)]
+      if(scene==='maxchips'){
+        r.slots=10
+        Object.assign(r.chips,{0:1,1:1,2:1,3:1,4:1})
+      }
+      if(scene==='volt')r.pad=2
+      r.step=[...hudScenes,'brief','boss','fight','pause','health','multi','refused'].includes(scene)?4:2
       r.path=route(r).slice(0,r.step).map(row=>row[0].id)
       if(r.step===4){
         button('node:0')
@@ -54,13 +62,45 @@ window.addEventListener('load',()=>{
           f.balls.push(...f.pending.splice(0))
           for(let j=0;j<52;j++)battle.step(STEP,{y:240})
         }
-        makeHud(battle);painter.draw(battle,0)
+        if(scene==='empty')r.energy=0
+        if(scene==='high')r.energy=78
+        if(['ready','armed','discharge','still','maxchips','volt'].includes(scene)){
+          if(scene==='still'){opts.still=true;document.body.classList.add('still')}
+          battle.gain(100);gauge.sync(battle)
+          if(scene==='armed'){
+            f.balls=[ball(420,223,-450,100)];button('drive')
+            if(!f.armed)throw Error('Overdrive not armed')
+          }
+          if(scene==='discharge'){
+            f.balls=[ball(320,241,555,-52)];button('drive')
+            if(!f.drives)throw Error('Overdrive failed')
+          }
+        }
+        updateHud(battle);gauge.sync(battle);painter.draw(battle,0)
         if(scene==='refused'){
           opts.absolute=false;opts.lock=true
           capture.request()
           document.dispatchEvent(new Event('pointerlockerror'))
         }
-        if(scene==='pause')button('pause')
+        if(scene==='pause'||pausedPage[scene]||scene==='returned'){
+          const before=JSON.stringify(f)
+          button('pause')
+          if(visibleStage())throw Error('Visible stage on pause')
+          if(scene==='returned'){
+            for(const sub of ['settings','inventory','help']){
+              button(sub)
+              for(let i=0;i<18;i++)tickFrame(16*i)
+              if(visibleStage()||before!==JSON.stringify(f))throw Error('Pause leak '+sub)
+              button('back')
+            }
+            button('resume')
+            if(!visibleStage()||before!==JSON.stringify(f))throw Error('Resume changed combat')
+          }else if(pausedPage[scene]){
+            if(scene==='wardrobe')button('settings')
+            button(pausedPage[scene]);tickFrame(1920)
+            if(visibleStage()||before!==JSON.stringify(f))throw Error('Pause leak '+scene)
+          }
+        }
         return
       }
       button('node:0')
@@ -93,13 +133,22 @@ window.addEventListener('load',()=>{
         const send=(type,button)=>court.dispatchEvent(new MouseEvent(type,{button,clientY:d.top+d.height*aim/480,bubbles:true}))
         send('mousemove',0)
         if(b&&b.x<102&&!f.cd){send('mousedown',0);shots++}
-        if(r.energy>=100&&!f.armed)send('mousedown',2)
+        if(r.energy>=battle.cost&&!f.armed&&(testMode!=='run-armed'||b)){
+          if(testMode==='run-ready'){
+            if($('trigger').textContent!=='Overdrive pronto')throw Error('Ready state missing')
+            return
+          }
+          send('mousedown',2)
+          if(testMode==='run-armed'&&f.armed)return
+          if(testMode==='run-drive'&&f.odFlash>0){tickFrame(t+=32);return}
+        }
         tickFrame(t+=50)
       }
       if(ui.screen!=='loot')throw Error('Stopped '+ui.screen+' '+r.seed+' '+i)
       button('loot:'+r.loot[0])
       if(ui.screen==='replace'){button('back');button('skip')}
     }
+    if(testMode!=='run')throw Error('Missed '+testMode)
     if(ui.screen!=='victory'||!shots||!r.stats.perfect)throw Error('Missing victory or Perfect')
   }catch(err){failScreen(err+' '+err.stack)}
   finally{
@@ -108,6 +157,13 @@ window.addEventListener('load',()=>{
     for(const a of animations){
       if(clock){a.pause();a.currentTime=Number(clock)}
       else a.cancel()
+    }
+    if(active()){
+      const hud=$('bottomHud')
+      if(!visibleStage()||!$('trigger').textContent||hud.scrollWidth>hud.clientWidth+2||
+        $('reserves').getBoundingClientRect().right>$('reactor').getBoundingClientRect().right+2||
+        $('court').getBoundingClientRect().bottom>hud.getBoundingClientRect().top)
+        failScreen('HUD layout '+testMode)
     }
     if(view.scrollWidth>view.clientWidth+2||active()&&stage.getBoundingClientRect().height>innerHeight+2)
       failScreen('Overflow '+testMode+' '+view.scrollWidth+' / '+view.clientWidth)

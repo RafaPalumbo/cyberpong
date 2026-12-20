@@ -6,6 +6,12 @@ Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas e
 
 ![Duelo no terraço](assets/scenes/duel.webp)
 
+## Atualização 1.5.1
+
+A capa recuperou a tipografia e os ícones em pixel art do menu clássico. No canto inferior esquerdo da arena, a nova barra muda de ciano para violeta e fica dourada quando o Overdrive está pronto. O rosa indica que o disparo está armado para a próxima rebatida da bola principal. Use o botão direito ou Espaço para disparar, armar ou cancelar. Para Swing, use o botão esquerdo ou F.
+
+O inventário, as configurações, a oficina e o manual ocultam a arena durante a pausa. A retomada pede novamente a captura quando habilitada. A opção de reduzir animações mantém os estados da barra legíveis. Consulte a [validação da 1.5.1](docs/ATUALIZACAO-1.5.1.md) e as [instruções para desktop](desktop/README.md).
+
 ## Atualização 1.5.0
 
 O mapa mostra o circuito do setor inteiro, com uma prévia para cada nó. A loja tem áreas separadas para comprar e para melhorar ou vender. A coleção mostra os três níveis de cada Cyberchip, com atalhos para combinações. Em Configurações, use Contraste alto e Reduzir animações conforme preferir.
@@ -126,6 +132,7 @@ node tests/engine.test.js
 node tests/evolution.test.js
 node tests/balance.test.js
 node tests/release.test.js
+node tests/charge.test.js
 node tests/polish.test.js
 node tests/desktop.test.js
 node tests/offline.test.js

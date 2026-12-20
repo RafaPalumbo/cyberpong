@@ -95,6 +95,14 @@ export class Sound {
     const t=this.ctx.currentTime
     if(t<(this.cool[key]||0))return
     this.cool[key]=t+.05
+    // A glass chime in three notes. The drive impact keeps its own voice.
+    if(key==='charged'){
+      for(const [offset,hz,duration,level] of [[0,554.37,.125,.115],[.065,830.61,.16,.105],[.142,1318.51,.34,.13]]){
+        this.note(this.sfx,'sine',hz*.98,hz,duration,level,t+offset,4200)
+        this.note(this.sfx,'triangle',hz*2,hz*2,duration*.6,level*.22,t+offset,3900)
+      }
+      return
+    }
     const v=fx[key]
     if(v){
       const [type,a,b,d]=v, k=key==='hit'?2**(Math.min(combo,15)/15):1

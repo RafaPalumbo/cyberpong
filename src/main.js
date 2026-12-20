@@ -1,3 +1,4 @@
+import {DriveGauge} from './charge.js'
 import {chips,colors,rarity} from './chips.js'
 import {Capture,CourtInput,mouseGain,gainLabel} from './pointer.js'
 import {economy} from './balance.js'
@@ -31,7 +32,7 @@ function fullscreen(){
   mode?.catch(()=>say('Tela cheia indisponível'))
 }
 const ui={p,screen:'home',draft:{},filter:-1},sound=new Sound(opts)
-let painter,battle,noticeId,exitClock=0,frames=0,sinceSave=0,lag=0,prior=0
+let gauge,painter,battle,noticeId,exitClock=0,frames=0,sinceSave=0,lag=0,prior=0
 const keys=new Set(),input={y:null,axis:0},stack=[]
 const randomSeed=()=>Math.random().toString(36).slice(2,10).toUpperCase()
 const clean=s=>s.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24)
@@ -66,7 +67,7 @@ function acquired(id){
   const note=$('notice')
   note.classList.add('award')
   note.style.color=colors[tier]
-  note.animate?.([{transform:'translate(-50%,12px) scale(.92)',opacity:0},{opacity:1,offset:.45},{transform:'translate(-50%,0)'}],opts.still?0:260)
+  note.animate?.([{transform:'translate(-50%,12px) scale(.92)',opacity:0},{opacity:1,offset:.45},{transform:'translate(-50%,0)'}],lowMotion()?0:260)
 }
 function persist(){
   if(p.run)for(const id of Object.keys(p.run.chips).map(Number))if(!p.seen.includes(id))p.seen.push(id)
@@ -76,7 +77,23 @@ function persist(){
   }
   if(!ok)say('Armazenamento indisponível. Progresso apenas nesta sessão.')
 }
-function show(screen,keep=false){
+const lowMotion=()=>!!opts.still||!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+function acknowledge(raw){
+  if(!view.querySelector||lowMotion()||!/^[a-z0-9:.]+$/i.test(raw))return
+  const el=view.querySelector('[data-action="'+raw+'"]')
+  if(!el)return
+  const timing={duration:175,easing:'cubic-bezier(.17,.78,.25,1)'}
+  if(el.getAttribute?.('role')==='switch'){
+    const on=el.getAttribute('aria-checked')==='true'
+    el.firstElementChild?.animate?.([{transform:on?'translateX(0)':'translateX(1.35em)'},{}],timing)
+  }else if(el.matches?.('.selected,.service,.sell,.btns button,.tool')){
+    el.animate?.([{scale:'.973',filter:'brightness(1.18)'},{scale:'1',filter:'brightness(1)'}],timing)
+  }
+}
+function show(screen,keep=false,returning=false){
+  const previous=ui.screen
+  document.body.classList.toggle('returning',returning)
+  document.body.classList.toggle('resuming',previous==='pause'&&screen==='fight')
   ui.screen=screen
   ui.touchNode=null
   document.body.classList.toggle('still',!!opts.still)
@@ -87,22 +104,25 @@ function show(screen,keep=false){
   document.body.classList.toggle('ingame',playing)
   if(screen==='map')document.body.dataset.band=String((p.run.sector-1)%3)
   if(!playing)capture.release()
-  else {
-    // Still in the same user activation. Request before audio, layout or canvas work.
-    stage.hidden=false
+  document.body.dataset.screen=screen;document.body.classList.toggle('no-fx',!opts.crt)
+  const paused=screen==='pause'||stack.includes('pause')
+  // Clear both hiding mechanisms before requesting lock during the resume click.
+  document.body.classList.toggle('suspended',paused)
+  stage.hidden=!playing
+  if(paused)$('notice').classList.remove('show')
+  if(playing){
     if(!keep){controls.reset();input.y=null}
     grab()
   }
   sound.cue(stack.includes('shop')?'shop':screen,playing?battle:null)
-  document.body.dataset.screen=screen;document.body.classList.toggle('no-fx',!opts.crt)
-  const paused=screen==='pause'||stack.includes('pause')
-  stage.hidden=!(playing||paused)
   const scroll=keep?view.scrollTop:0
   view.innerHTML=page(ui)
   view.scrollTop=scroll
   if(!keep){controls.reset();input.y=null;keys.clear();lag=0}
   if(playing){
-    makeHud(battle);$('captureHint').hidden=!capture.failed;painter.resize();painter.draw(battle,0)
+    makeHud(battle)
+    gauge=new DriveGauge(battle,document,key=>sound.play(key),lowMotion)
+    $('captureHint').hidden=!capture.failed;painter.resize();painter.draw(battle,0)
   }else if(screen==='garage')resizeSurface()
 }
 function go(screen){
@@ -113,7 +133,7 @@ function openPage(screen){stack.push(ui.screen);show(screen)}
 function back(){
   if(active()){pause();return}
   if(ui.screen==='pause'){if(performance.now()-lockLost>280)go('fight');return}
-  if(stack.length)show(stack.pop())
+  if(stack.length)show(stack.pop(),false,true)
   else if(['brief','map','shop','vault','loot','event','repair'].includes(ui.screen)){persist();go('home')}
   else if(['victory','loss'].includes(ui.screen))act('finish')
 }
@@ -156,6 +176,7 @@ function act(raw){
     if(cmd==='swing')battle.press()
     if(cmd==='drive')battle.drive()
     if(['cell','med'].includes(cmd))battle.consume(cmd)
+    if(active())gauge.sync(battle)
     return
   }
   sound.play('select')
@@ -229,7 +250,7 @@ function act(raw){
     case 'finish':record(p,r.phase==='loss'?'Derrota':'Vitória');persist();go('home');return
   }
   const refocus=document.activeElement?.dataset?.action
-  persist();show(ui.screen,true)
+  persist();show(ui.screen,true);acknowledge(raw)
   if(typeof view.querySelector==='function'&&refocus&&/^[a-z0-9:.]+$/i.test(refocus))view.querySelector('[data-action="'+refocus+'"]')?.focus({preventScroll:true})
 }
 
@@ -380,6 +401,7 @@ function tickFrame(now){
     if(f.end&&capture.locked)capture.release()
     $('captureHint').hidden=!capture.failed||capture.locked||opts.absolute||f.end
     painter.draw(battle,dt)
+    gauge.sync(battle)
     if(++frames%3===0)updateHud(battle)
     if((sinceSave+=dt)>1.5){persist();sinceSave=0}
     if(f.end&&(exitClock+=dt)>.68){

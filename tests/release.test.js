@@ -38,8 +38,14 @@ function game(payload=null,native=false){
   const window={addEventListener:(k,fn)=>events[k]=fn,localStorage:{getItem:()=>payload,setItem:(_,s)=>payload=s}}
   if(native)window.webkit={messageHandlers:{cyberPong:{postMessage:value=>{payload=value}}}}
   const lockStats={requests:0,releases:0}
+  const classes=new Set()
+  document.body.classList.toggle=(key,on)=>on?classes.add(key):classes.delete(key)
   get('court').requestPointerLock=()=>{
-    lockStats.requests++;document.pointerLockElement=get('court')
+    lockStats.requests++
+    if(get('stage').hidden||classes.has('suspended')){
+      events.pointerlockerror();return
+    }
+    document.pointerLockElement=get('court')
     events.pointerlockchange()
   }
   document.exitPointerLock=()=>{
@@ -54,7 +60,7 @@ function game(payload=null,native=false){
     events.click({target:{closest:()=>({dataset:{action}})},detail:0})
   }
   const run=n=>{for(let i=0;i<n;i++)frame(now+=1000/60)}
-  return {click,run,events,draws,lockStats,unlock:document.exitPointerLock,save:()=>payload,screen:()=>document.body.dataset.screen,view:()=>get('view').innerHTML}
+  return {click,run,events,draws,lockStats,get,unlock:document.exitPointerLock,save:()=>payload,screen:()=>document.body.dataset.screen,view:()=>get('view').innerHTML}
 }
 test('HTML portátil sem recursos externos e navegação real do pacote',()=>{
   assert.ok(!html.includes('assets/'));assert.ok(!html.includes('src/main.js'))
@@ -117,7 +123,7 @@ test('Web Audio gera notas, ruído e automação de parâmetros finitos',()=>{
   globalThis.document={hidden:false};globalThis.window={AudioContext:AC}
   try{
     const s=new Sound(defaults().settings);s.init()
-    for(const k of ['goal','damage','crit','drive','win','loss','multi','perfect','install','select','buy','synergy'])s.play(k)
+    for(const k of ['goal','damage','crit','drive','charged','win','loss','multi','perfect','install','select','buy','synergy'])s.play(k)
     const r=newRun('A');r.node=route(r)[0][0]
     for(let i=0;i<100;i++){
       if(i===30)s.battle=new Battle(r)
@@ -417,3 +423,52 @@ test('as 80 fichas da coleção exibem níveis, ícones e recomendações válid
   }
 })
 
+
+test('Menus de pausa ocultam a arena, congelam o duelo e retomam a captura uma única vez',()=>{
+  const g=startMouse()
+  g.run(125)
+  assert.equal(g.get('stage').hidden,false)
+  g.click('pause')
+  const frozen=JSON.parse(g.save()).run.fight
+  assert.ok(frozen.t>0)
+  for(const path of [['inventory'],['settings'],['help'],['settings','garage']]){
+    for(const next of path){
+      g.click(next)
+      assert.equal(g.get('stage').hidden,true)
+      assert.equal(g.screen(),next)
+      g.run(120)
+      assert.equal(g.lockStats.requests,1)
+    }
+    for(const _ of path)g.click('back')
+    assert.equal(g.screen(),'pause')
+    assert.equal(g.get('stage').hidden,true)
+  }
+  assert.equal(g.lockStats.releases,1)
+  g.click('resume')
+  assert.equal(g.get('stage').hidden,false)
+  assert.equal(g.lockStats.requests,2)
+  assert.equal(g.get('captureHint').hidden,true)
+  assert.deepEqual(snapshot(g),frozen)
+  assert.equal(g.lockStats.releases,2)
+})
+test('HUD sem atalhos de Swing ou Overdrive mantém F e Espaço ativos e documentados',()=>{
+  const p=defaults(),r=p.run=newRun('PULSE')
+  r.energy=100
+  const g=game(JSON.stringify(p))
+  assert.doesNotMatch(g.view(),/Vector|Setor 01|saved-line|[←→▶]/)
+  g.click('continue');g.click('node:0');g.click('fight')
+  const hud=g.get('bottomHud').innerHTML
+  assert.doesNotMatch(hud,/Espaço|>F<|[←→▶]/i)
+  assert.match(hud,/data-action="swing".*data-action="drive"/s)
+  assert.equal(g.get('trigger').textContent,'Overdrive pronto')
+  for(const code of ['Space','KeyF'])g.events.keydown({code,target:{tagName:'BODY'},preventDefault(){}})
+  assert.equal(g.get('trigger').textContent,'Overdrive armado')
+  g.click('pause')
+  const f=JSON.parse(g.save()).run.fight
+  assert.ok(f.armed&&f.swing>0)
+  g.click('help');assert.match(g.view(),/Pressione F/);assert.match(g.view(),/pressione Espaço/)
+  g.click('back');g.click('resume')
+  assert.equal(g.get('trigger').textContent,'Overdrive armado')
+  g.click('drive')
+  assert.equal(g.get('trigger').textContent,'Overdrive pronto')
+})

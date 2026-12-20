@@ -1,4 +1,4 @@
-# Cyber Pong Reboot 1.5.0 para desktop
+# Cyber Pong Reboot 1.5.1 para desktop
 
 ## Arch Linux x86-64
 
@@ -7,7 +7,7 @@ O pacote local inclui o executável, o ícone, o atalho do sistema e a licença 
 Em um terminal aberto na pasta do download, instale o pacote local e inicie o jogo pelo menu ou com o segundo comando.
 
 ```sh
-sudo pacman -U ./cyber-pong-reboot-1.5.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./cyber-pong-reboot-1.5.1-1-x86_64.pkg.tar.zst
 cyber-pong-reboot
 ```
 
@@ -18,8 +18,8 @@ Se o compositor apresentar problemas, execute `cyber-pong-reboot --software`. Pa
 No Fedora KDE, baixe o AppImage. Nas propriedades do arquivo, habilite a execução e abra-o. Pelo terminal, na pasta onde salvou o arquivo, use os comandos abaixo.
 
 ```sh
-chmod +x CyberPong-1.5.0-x86_64.AppImage
-./CyberPong-1.5.0-x86_64.AppImage
+chmod +x CyberPong-1.5.1-x86_64.AppImage
+./CyberPong-1.5.1-x86_64.AppImage
 ```
 
 O ZIP Linux inclui o executável avulso `CyberPong`, com os mesmos recursos incorporados. Extraia-o, dê permissão com `chmod +x CyberPong` se necessário e abra `./CyberPong`.
@@ -27,17 +27,19 @@ O ZIP Linux inclui o executável avulso `CyberPong`, com os mesmos recursos inco
 As duas edições usam GTK 3, WebKitGTK 4.1, JavaScriptCore e JSON-GLib do sistema. O jogo funciona offline com essas bibliotecas instaladas. O aplicativo não inicia um servidor nem abre o navegador padrão. No Fedora, os pacotes principais são `gtk3`, `webkit2gtk4.1` e `json-glib`. A verificação abaixo informa se o carregador encontra as bibliotecas, o ícone e a página.
 
 ```sh
-./CyberPong-1.5.0-x86_64.AppImage --check
-./CyberPong-1.5.0-x86_64.AppImage --self-test
+./CyberPong-1.5.1-x86_64.AppImage --check
+./CyberPong-1.5.1-x86_64.AppImage --self-test
 ```
 
 O segundo comando roda a lógica do HTML distribuído em JavaScriptCore, com tela e mouse simulados. Ele joga três setores, grava um checkpoint em um diretório temporário privado e o restaura em outro contexto. O teste não acessa seu perfil. Uma linha PASS indica que o teste terminou. O diagnóstico não abre uma janela nem mede a GPU.
 
-## Controles da versão 1.5.0
+## Controles da versão 1.5.1
+
+Use F ou clique esquerdo para Swing. Espaço ou clique direito dispara o Overdrive quando a barra fica dourada. O rosa indica que o disparo está armado para a próxima rebatida da bola principal.
 
 A captura automática começa ativada no modo relativo. Entrar na arena e Retomar pedem a captura imediatamente. Se o sistema bloquear o pedido, o aviso na quadra explica como capturar. Esse clique não dispara Swing. Quem já desativou a captura pode reativá-la em Configurações, na seção Controles. O jogo pede movimento bruto e tenta captura convencional se o sistema recusar a opção de movimento bruto. Os deltas deslocam a raquete diretamente, sem passar pela velocidade do teclado. A altura útil da arena limita o alcance. Gelo ainda reduz a mobilidade e a velocidade transferida à bola continua limitada.
 
-Abra **Esc → Configurações**. Os valores salvos de 0,5× a 50× continuam válidos. O padrão inicial é 2,5× no Linux e 1× na web. Experimente 1× se o ganho alto da versão anterior agora parecer excessivo. No modo relativo, desligar a captura automática permite capturar clicando na quadra. O modo absoluto deixa o cursor livre e ignora o ganho. A suavização é opcional e começa desligada.
+Abra **Esc e depois Configurações**. Os valores salvos de 0,5× a 50× continuam válidos. O padrão inicial é 2,5× no Linux e 1× na web. Experimente 1× se o ganho alto da versão anterior agora parecer excessivo. No modo relativo, desligar a captura automática permite capturar clicando na quadra. O modo absoluto deixa o cursor livre e ignora o ganho. A suavização é opcional e começa desligada.
 
 Quando o jogo passa mais de 850 ms sem receber quadros durante um duelo, a partida é pausada assim que a imagem volta. O cursor é liberado para retomar em segurança. O jogo não consegue intervir enquanto o sistema operacional estiver travado.
 

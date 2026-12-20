@@ -140,7 +140,7 @@ int main(int argc,char **argv){
     Handle icon=app_icon();
     if(!icon){fputs("Erro ao ler o ícone.\n",stderr);return 1;}
     if(!strcmp(option,"--check")||!strcmp(option,"--self-test")){
-        printf("Cyber Pong 1.5.0 / WebKitGTK %u.%u / %zu bytes / icon %d px\n",
+        printf("Cyber Pong 1.5.1 / WebKitGTK %u.%u / %zu bytes / icon %d px\n",
             webkit_get_major_version(),webkit_get_minor_version(),strlen(page),gdk_pixbuf_get_width(icon));
         g_object_unref(icon);
         return !strcmp(option,"--self-test")?diagnostic():0;
