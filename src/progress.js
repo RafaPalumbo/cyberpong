@@ -24,6 +24,7 @@ export function restore(storage){
     const p=JSON.parse(storage.getItem(key))
     if(p?.v===1&&p.settings&&Array.isArray(p.history)&&Array.isArray(p.badges)){p.settings={...defaults().settings,...p.settings}
       p.settings.absolute??=!p.settings.lock
+      p.settings.manual??=p.settings.lock===false&&!p.settings.absolute
       for(const k of ['skin','finish','reactor','paint'])delete p.settings[k]
       for(const [k,max] of [['trail',4],['sparks',2],['strike',3]]){
         const v=p.settings[k]

@@ -8,4 +8,4 @@ Icon=cyber-pong-reboot
 Terminal=false
 Categories=Game;ArcadeGame;
 StartupWMClass=cyber-pong-reboot
-X-AppImage-Version=1.4.0
+X-AppImage-Version=1.5.0

@@ -1,4 +1,10 @@
-# Produção audiovisual 1.3
+# Produção audiovisual 1.5
+
+## Interface
+
+A ilustração de porto digital em `scenes/harbor.webp` (1672 × 941) fica sob a rede. A luz muda com o setor. As linhas SVG, os símbolos de encontros, a posição atual e as informações de combate são compostos ao vivo. A arte vertical `scenes/market.webp` (1024 × 1536) mostra Bit na banca. Em telas estreitas, a cena recebe um recorte horizontal. Ambas as ilustrações foram geradas para o projeto e exportadas em WebP.
+
+O alfabeto vetorial de `src/type.js` forma títulos curtos e mantém o rótulo acessível. Os ícones de ação e de rota são traços vetoriais no mesmo módulo. As fontes locais Interface e Console cuidam de textos e indicadores. O jogo usa os mesmos sprites de equipamentos no catálogo, nas recompensas, no inventário e na arena. As notas de aquisição rara, lendária e venda ficam em `audio/score.js`.
 
 ## Cenários e composição
 

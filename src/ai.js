@@ -1,4 +1,4 @@
-import {intercept,steer,pilots,rivalSwing} from './rival.js'
+import {intercept,posture,footwork,pilots,rivalSwing} from './rival.js'
 import {clamp,enemies,moves} from './world.js'
 import {circuits,foesConfig,bosses,tuning} from './balance.js'
 import {RIGHT} from './physics.js'
@@ -132,12 +132,7 @@ export function cpu(c,dt){
     const q=readCourt(c,a,stage,speed)
     if(!f.warn)choose(c,q,a,orders[e.id-15]?.[phase-1])
     if(!q){
-      const recent=f.t-(m.returnTime??-2)<.36
-      const cover=recent?((m.returnY??240)-240)*.3:0
-      const tendency=r.diff>=2?(m.habit||0)*.32+clamp((f.y-240)*.13,-23,23):0
-      f.aim=240+clamp(cover+tendency+style.lane*.7,-95,95)
-      m.intent=recent?'recover':'ready'
-      delete m.error
+      posture(c,style,null)
     }else{
       const noise=(Math.max(12,a.read-stage*3)+Math.max(0,q.b.vx-740)*.037)*style.error+fatigue*63
       const sample=(c.random()*2-1)*noise
@@ -167,8 +162,8 @@ export function cpu(c,dt){
         }
       }
       const target=offset*f.eh*.5*clamp((q.margin+22)/54,.1,1)
-      f.aim=q.y+(q.pull||0)-target*(m.intent==='defend'?.18:1)+m.error
+      posture(c,style,q,q.y+(q.pull||0)-target*(m.intent==='defend'?.18:1)+m.error)
     }
   }
-  steer(f,dt,speed,style)
+  footwork(f,dt,speed,style)
 }

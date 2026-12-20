@@ -82,19 +82,19 @@ chip('Fantasma',2,59,[0.12,0.21,0.28],'Swing atrasa a leitura rival em # s uma v
 chip('Instabilidade',5,44,[310,560,740],'Ângulo imprevisível e velocidade extra de #.',{hit:(c,v,b)=>{b.aim=c.random()*2-1;b.speed+=v}})
 
 // 60–69
-chip('Dual Core',2,62,[55,101,139],'Perfect gera #% de uma cópia. Cada 100% garante uma.',{perfect:(c,v,b)=>c.duplicate(b,v)})
-chip('Fork',1,44,[1,2,3],'A cada 4 defesas, crie # cópias.',{hit:(c,v,b)=>c.f.hits%4===0&&(b.copies+=v)})
+chip('Dual Core',2,62,[55,101,139],'Cada Perfect da bola principal tem #% de chance de criar uma cópia.',{perfect:(c,v,b)=>c.duplicate(b,v)})
+chip('Fork',1,44,[1,2,3],'A cada 4 defesas da bola principal no duelo, gere # cópias.',{hit:(c,v,b)=>c.f.hits%4===0&&c.queueCopies(b,v,'Fork')})
 chip('Corrente',0,29,[3,5,6],'Cada elo soma # de dano até o elo 16.',{hit:(c,v,b)=>b.damage+=Math.min(16,c.f.combo)*v})
 chip('Cache',1,30,[4,7,9],'Retenha até # elos ao sofrer um gol.',{damage:(c,v)=>c.f.keep=Math.min(c.f.combo,v)})
 chip('Ping',0,27,[6,10,13],'A cada 3 elos ganhe # CR.',{hit:(c,v)=>c.f.combo%3===0&&c.pay(v,true)})
 chip('Echo Shield',2,57,[1,2,3],'A cada 6 elos, ganhe # de escudo.',{hit:(c,v)=>c.f.combo%6===0&&c.shield(v)})
-chip('Cluster',4,113,[3,5,7],'Overdrive cria # cópias da bola principal.',{launch:(c,v,b)=>b.copies+=v})
-chip('Reação em Cadeia',3,69,[21,39,53],'Réplicas perdem menos dano. Teto +# pontos percentuais, ampliado por até 3 chips de duplicação.')
+chip('Cluster',4,113,[3,5,7],'Cada Overdrive na bola principal cria # cópias.',{launch:(c,v,b)=>c.queueCopies(b,v,'Cluster')})
+chip('Reação em Cadeia',3,69,[21,39,53],'Por troca, réplicas perdem menos dano. Teto +# pontos percentuais, ampliado por até 3 chips de duplicação.')
 chip('Triângulo',2,60,[9,16,22],'A cada 3 defesas, crítico garantido e +# de dano.',{hit:(c,v,b)=>{if(c.f.hits%3)return false;b.crit=true;b.damage+=v}})
-chip('Tempestade',5,64,[1,2,3],'Swing cria # cópias. Devoluções inimigas ficam 95 px/s mais rápidas.',{swing:(c,v,b)=>b.copies+=v})
+chip('Tempestade',5,64,[1,2,3],'Cada Swing que acerta a bola principal cria # cópias. Rivais devolvem 95 px/s mais rápido.',{swing:(c,v,b)=>c.queueCopies(b,v,'Tempestade')})
 
 // 70–79
-chip('Singularity',4,120,[2,4,7],'Com 4 famílias, Perfect cria # bolas e 1 escudo. Intervalo de 1,5 s.',{perfect:(c,v,b)=>c.groups()>=4&&c.once('singular',1.5)&&c.singularity(b,v)})
+chip('Singularity',4,120,[2,4,7],'Com 4 famílias, Perfect na principal cria # cópias e 1 escudo. Recarga de 1,5 s.',{perfect:(c,v,b)=>c.groups()>=4&&c.once('singular',1.5)&&c.singularity(b,v)})
 chip('Janela',0,28,[21,38,51],'Perfect aceita mais # ms de antecipação.')
 chip('Turbo',0,27,[60,111,153],'Recarga de Swing −# ms.')
 chip('Backup',1,42,[7,13,17],'Ao entrar em duelo, cure # HP.',{start:(c,v)=>c.heal(v)})
@@ -107,7 +107,9 @@ chip('Desvio Fatal',5,66,[13,24,32],'Por 2 HP ao iniciar Swing, garanta crítico
 
 export const power=(id,n)=>chips[id].values[n-1]??0
 export function describe(id,n=1){
-  return chips[id].description.replace('#',String(power(id,n)).replace('.',','))
+  const v=power(id,n)
+  if(id===60&&v>=100)return 'Cada Perfect da bola principal cria uma cópia e tem '+(v%100)+'% de chance de criar outra.'
+  return chips[id].description.replace('#',String(v).replace('.',',')).replace('1 cópias','1 cópia')
 }
 export function dispatch(c,event,b){
   for(const id of c.ids){

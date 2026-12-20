@@ -9,7 +9,7 @@ import sys, json
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT/'dist'
-APP = OUT/'CyberPong-1.4.0-x86_64.AppImage'
+APP = OUT/'CyberPong-1.5.0-x86_64.AppImage'
 NAME = 'cyber-pong-reboot'
 DESKTOP = ROOT/'desktop'
 LIBS = ('webkit2gtk-4.1.so.0 gtk-3.so.0 glib-2.0.so.0 gobject-2.0.so.0 '

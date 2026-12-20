@@ -57,6 +57,7 @@ function platform(hz,height,mode){
     }
     check(p.settings.sensitivity===2.5,'default desktop gain')
     click('full');click('full');check(full===2,'fullscreen bridge')
+    if(mode==='absolute'){click('settings');click('mouseMode:absolute');click('back')}
     click('new');click('difficulty');click('diff:0')
     handlers.input({target:{id:'seed',value:'WIN'}});click('begin')
     const r=p.run

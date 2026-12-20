@@ -1,0 +1,190 @@
+{
+  "n": 320,
+  "ticks": 7120893,
+  "table": {
+    "Aprendiz": {
+      "shots": 6720,
+      "returns": 4725,
+      "travel": 190.34,
+      "defensiveTravel": 72.31,
+      "rate": 70.313
+    },
+    "Normal": {
+      "shots": 6720,
+      "returns": 6095,
+      "travel": 205.02,
+      "defensiveTravel": 78.05,
+      "rate": 90.699
+    },
+    "Veterano": {
+      "shots": 6720,
+      "returns": 6463,
+      "travel": 193.09,
+      "defensiveTravel": 80.58,
+      "rate": 96.176
+    },
+    "Insano": {
+      "shots": 6720,
+      "returns": 6640,
+      "travel": 183.8,
+      "defensiveTravel": 81.42,
+      "rate": 98.81
+    },
+    "Ruptura": {
+      "shots": 6720,
+      "returns": 6665,
+      "travel": 175.22,
+      "defensiveTravel": 82.85,
+      "rate": 99.182
+    }
+  },
+  "byFoe": {
+    "O Porteiro": {
+      "shots": 1600,
+      "returns": 1397,
+      "travel": 189.51,
+      "defensiveTravel": 78.3,
+      "rate": 87.313
+    },
+    "A Víbora": {
+      "shots": 1600,
+      "returns": 1483,
+      "travel": 206.31,
+      "defensiveTravel": 81.59,
+      "rate": 92.688
+    },
+    "Tank MK-V": {
+      "shots": 1600,
+      "returns": 1395,
+      "travel": 154.82,
+      "defensiveTravel": 65.95,
+      "rate": 87.188
+    },
+    "Phantom": {
+      "shots": 1600,
+      "returns": 1427,
+      "travel": 210.21,
+      "defensiveTravel": 81.98,
+      "rate": 89.188
+    },
+    "Sentinela": {
+      "shots": 1600,
+      "returns": 1433,
+      "travel": 175.36,
+      "defensiveTravel": 77.36,
+      "rate": 89.563
+    },
+    "Órbita": {
+      "shots": 1600,
+      "returns": 1431,
+      "travel": 196.21,
+      "defensiveTravel": 77.39,
+      "rate": 89.438
+    },
+    "Mute": {
+      "shots": 1600,
+      "returns": 1449,
+      "travel": 191.03,
+      "defensiveTravel": 80.15,
+      "rate": 90.563
+    },
+    "Cronos": {
+      "shots": 1600,
+      "returns": 1508,
+      "travel": 199.78,
+      "defensiveTravel": 81.82,
+      "rate": 94.25
+    },
+    "Morsa": {
+      "shots": 1600,
+      "returns": 1380,
+      "travel": 178.07,
+      "defensiveTravel": 74.71,
+      "rate": 86.25
+    },
+    "Hélice": {
+      "shots": 1600,
+      "returns": 1429,
+      "travel": 200.07,
+      "defensiveTravel": 81.56,
+      "rate": 89.313
+    },
+    "Parasita": {
+      "shots": 1600,
+      "returns": 1434,
+      "travel": 200.49,
+      "defensiveTravel": 78.27,
+      "rate": 89.625
+    },
+    "Atlas": {
+      "shots": 1600,
+      "returns": 1433,
+      "travel": 171.41,
+      "defensiveTravel": 78.39,
+      "rate": 89.563
+    },
+    "Proxy": {
+      "shots": 1600,
+      "returns": 1449,
+      "travel": 194.42,
+      "defensiveTravel": 77.52,
+      "rate": 90.563
+    },
+    "Hydra": {
+      "shots": 1600,
+      "returns": 1416,
+      "travel": 202.71,
+      "defensiveTravel": 80.49,
+      "rate": 88.5
+    },
+    "Geada": {
+      "shots": 1600,
+      "returns": 1441,
+      "travel": 183.3,
+      "defensiveTravel": 80.39,
+      "rate": 90.063
+    },
+    "Overlord Zero": {
+      "shots": 1600,
+      "returns": 1515,
+      "travel": 184.74,
+      "defensiveTravel": 85.02,
+      "rate": 94.688
+    },
+    "Cérbero": {
+      "shots": 1600,
+      "returns": 1532,
+      "travel": 203.62,
+      "defensiveTravel": 79.09,
+      "rate": 95.75
+    },
+    "Oráculo": {
+      "shots": 1600,
+      "returns": 1531,
+      "travel": 188.83,
+      "defensiveTravel": 79.41,
+      "rate": 95.688
+    },
+    "Colosso": {
+      "shots": 1600,
+      "returns": 1489,
+      "travel": 153.51,
+      "defensiveTravel": 72.64,
+      "rate": 93.063
+    },
+    "Matriarca": {
+      "shots": 1600,
+      "returns": 1500,
+      "travel": 192.5,
+      "defensiveTravel": 84.72,
+      "rate": 93.75
+    },
+    "Arconte": {
+      "shots": 1600,
+      "returns": 1516,
+      "travel": 202.44,
+      "defensiveTravel": 83.13,
+      "rate": 94.75
+    }
+  }
+}

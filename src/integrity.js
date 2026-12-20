@@ -24,6 +24,7 @@ export function updateRail(id,hp,max,guards,barrier=false,critical=false){
   root.classList.toggle('low',hp<=max/4)
   root.classList.toggle('impact',critical&&last>hp)
   const before=segments(last,max)
+  const still=document.body?.classList?.contains?.("still")
   segments(hp,max).forEach((v,i)=>{
     if(v===before[i])return
     const cell=document.getElementById(id+'-'+i)
@@ -31,6 +32,7 @@ export function updateRail(id,hp,max,guards,barrier=false,critical=false){
     const [trail,fill]=cell.children
     fill.style.width=trail.style.width=v*100+'%'
     cell.classList.toggle('broken',!v&&before[i]>0)
+    if(still)return
     if(last<hp)fill.animate?.([{background:'#fff'},{background:'#88ff75',offset:.3},{}],530)
     if(last>hp){
       trail.animate?.([{width:before[i]*100+'%',opacity:1},{opacity:1,offset:.3},{width:v*100+'%',opacity:0}],critical?580:390)

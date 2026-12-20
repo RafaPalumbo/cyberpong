@@ -1,3 +1,4 @@
+import {chips,colors,rarity} from './chips.js'
 import {Capture,CourtInput,mouseGain,gainLabel} from './pointer.js'
 import {economy} from './balance.js'
 import {preview,fitCanvas,wardrobe,equip} from './garage.js'
@@ -40,7 +41,7 @@ let lastPointer='',lockLost=-Infinity
 const capture=new Capture(document,court,()=>active()&&!battle?.f.end,()=>{
   lockLost=performance.now()
   pause()
-},say)
+},()=>{$('captureHint').hidden=false})
 const controls=new CourtInput(capture,input,()=>battle.f.y,act,()=>!opts.absolute,
   ()=>opts.sensitivity,()=>battle.f.ph/2+battle.f.edge)
 function resizeSurface(){
@@ -50,13 +51,22 @@ function resizeSurface(){
 }
 window.addEventListener('resize',resizeSurface)
 function grab(){
-  if(opts.lock&&!opts.absolute&&lastPointer!=='touch'&&lastPointer!=='pen'&&lastPointer!=='pad'
-      &&(lastPointer==='mouse'||window.matchMedia?.('(any-pointer:fine)').matches))capture.request()
+  if(opts.lock&&!opts.absolute&&!['touch','pen','pad'].includes(lastPointer))capture.request()
 }
 const active=()=>ui.screen==='fight'
-function say(message){
+function say(message,duration=2800){
+  $('notice').classList.remove('award');$('notice').style.color=''
   $('notice').textContent=message;$('notice').classList.add('show')
-  clearTimeout(noticeId);noticeId=setTimeout(()=>$('notice').classList.remove('show'),2800)
+  clearTimeout(noticeId);noticeId=setTimeout(()=>$('notice').classList.remove('show'),duration)
+}
+function acquired(id){
+  const tier=chips[id].tier
+  say(chips[id].name+' · '+rarity[tier],1650)
+  sound.play(tier>=4?'legend':tier>=2?'rare':'install')
+  const note=$('notice')
+  note.classList.add('award')
+  note.style.color=colors[tier]
+  note.animate?.([{transform:'translate(-50%,12px) scale(.92)',opacity:0},{opacity:1,offset:.45},{transform:'translate(-50%,0)'}],opts.still?0:260)
 }
 function persist(){
   if(p.run)for(const id of Object.keys(p.run.chips).map(Number))if(!p.seen.includes(id))p.seen.push(id)
@@ -68,11 +78,23 @@ function persist(){
 }
 function show(screen,keep=false){
   ui.screen=screen
+  ui.touchNode=null
+  document.body.classList.toggle('still',!!opts.still)
+  document.body.classList.toggle('contrast',!!opts.contrast)
+  document.body.classList.toggle('refresh',!!keep)
+  document.body.classList.toggle('chief',screen==='brief'&&p.run?.node?.kind==='boss')
   const playing=active()
+  document.body.classList.toggle('ingame',playing)
+  if(screen==='map')document.body.dataset.band=String((p.run.sector-1)%3)
   if(!playing)capture.release()
+  else {
+    // Still in the same user activation. Request before audio, layout or canvas work.
+    stage.hidden=false
+    if(!keep){controls.reset();input.y=null}
+    grab()
+  }
   sound.cue(stack.includes('shop')?'shop':screen,playing?battle:null)
   document.body.dataset.screen=screen;document.body.classList.toggle('no-fx',!opts.crt)
-  document.body.classList.toggle('ingame',playing)
   const paused=screen==='pause'||stack.includes('pause')
   stage.hidden=!(playing||paused)
   const scroll=keep?view.scrollTop:0
@@ -80,8 +102,7 @@ function show(screen,keep=false){
   view.scrollTop=scroll
   if(!keep){controls.reset();input.y=null;keys.clear();lag=0}
   if(playing){
-    makeHud(battle);painter.resize();painter.draw(battle,0)
-    grab()
+    makeHud(battle);$('captureHint').hidden=!capture.failed;painter.resize();painter.draw(battle,0)
   }else if(screen==='garage')resizeSurface()
 }
 function go(screen){
@@ -108,6 +129,7 @@ function loadBattle(){
   exitClock=0;sinceSave=0
 }
 function enter(saved=false){
+  ui.trading=false
   const r=p.run
   if(r.phase==='fight')loadBattle()
   persist();go(saved&&r.phase==='fight'?'pause':r.phase)
@@ -151,9 +173,9 @@ function act(raw){
       opts.sensitivity=id;break
     case 'option':
       opts[arg]=!opts[arg]
-      if(arg==='lock'&&opts.lock)opts.absolute=false
+      if(arg==='lock'){opts.manual=!opts.lock;if(opts.lock)opts.absolute=false}
       sound.sync();break
-    case 'mouseMode':opts.absolute=arg==='absolute';if(opts.absolute)opts.lock=false;break
+    case 'mouseMode':opts.absolute=arg==='absolute';opts.lock=!opts.absolute&&!opts.manual;break
     case 'garage':openPage('garage');return
     case 'equip':{
       const value=Number(raw.split(':')[2])
@@ -164,7 +186,10 @@ function act(raw){
       sound.play('install');break
     }
     case 'resetStyle':for(const [key] of wardrobe)opts[key]=0;break
-    case 'filter':ui.filter=id;break
+    case 'filter':ui.filter=id;ui.inspect=null;break
+    case 'inspect':ui.inspect=id;break
+    case 'related':ui.filter=-1;ui.inspect=id;break
+    case 'challenge':d.challenge=id;break
     case 'inventory':case 'badges':case 'settings':case 'history':case 'help':case 'codex':openPage(cmd);return
     case 'pad':d.pad=id;break
     case 'difficulty':openPage('diff');return
@@ -176,19 +201,28 @@ function act(raw){
       else say('Seed '+shareCode(r))
       return
     }
+    case 'shelf':ui.trading=arg==='trade';view.scrollTop=0;break
     case 'node':if(ui.screen==='map'&&enterNode(r,route(r)[r.step][id]))enter();return
     case 'fight':r.phase='fight';enter();return
-    case 'trade':if(trade(r,events[r.node.event][id+2])){sound.play('install');nextRoom()}return
+    case 'trade':{
+      const pick=events[r.node.event][id+2]
+      if(trade(r,pick)){
+        if(pick.chip!=null)acquired(pick.chip)
+        else sound.play('install')
+        nextRoom()
+      }
+      return
+    }
     case 'fix':repair(r,economy.station);nextRoom();return
     case 'guard':r.bonus=2;nextRoom();return
     case 'next':nextRoom();return
     case 'loot':
       if(!canInstall(r,id)){ui.pending=id;openPage('replace');return}
-      install(r,id);sound.play('install');nextRoom();return
-    case 'swap':delete r.chips[id];install(r,ui.pending);sound.play('install');nextRoom();return
+      install(r,id);acquired(id);nextRoom();return
+    case 'swap':delete r.chips[id];install(r,ui.pending);acquired(ui.pending);nextRoom();return
     case 'skip':r.cash+=economy.skip;nextRoom();return
     case 'sell':case 'buy':case 'up':case 'slot':case 'heal':case 'med':case 'cell':case 'roll':
-      if(buy(r,cmd,id)){sound.play('buy');say(cmd==='roll'?'Ofertas renovadas':cmd==='sell'?'Chip vendido':cmd==='up'?'Nível aumentado':'Compra concluída')}
+      if(buy(r,cmd,id)){if(cmd==='up'||cmd==='buy')acquired(id);else{sound.play(cmd==='sell'?'sell':'buy');say(cmd==='roll'?'Ofertas renovadas':cmd==='sell'?'Chip vendido':'Compra concluída')}}
       break
     case 'infinite':r.sector++;route(r);r.phase='map';repair(r,economy.sectorHeal);enter();return
     case 'retry':begin(r);return
@@ -196,7 +230,7 @@ function act(raw){
   }
   const refocus=document.activeElement?.dataset?.action
   persist();show(ui.screen,true)
-  if(refocus&&/^[a-z0-9:.]+$/i.test(refocus))view.querySelector('[data-action="'+refocus+'"]')?.focus({preventScroll:true})
+  if(typeof view.querySelector==='function'&&refocus&&/^[a-z0-9:.]+$/i.test(refocus))view.querySelector('[data-action="'+refocus+'"]')?.focus({preventScroll:true})
 }
 
 const moveKeys=['ArrowUp','ArrowDown','KeyW','KeyS']
@@ -210,6 +244,7 @@ function navigate(delta){
 }
 document.addEventListener('keydown',e=>{
   sound.init()
+  if(!active()&&(e.code==='Enter'||e.code==='Space'))lastPointer='keyboard'
   if(e.code==='Escape'&&!e.repeat){back();return}
   if(e.altKey&&e.code==='Enter'&&!e.repeat){
     e.preventDefault();fullscreen();return
@@ -238,6 +273,8 @@ document.addEventListener('input',e=>{
     }
   }
   if(el.id==='challenge')ui.draft.challenge=+el.value
+  if(el.type==='range')el.style.setProperty('--pct',100*(+el.value-Number(el.min||0))/(Number(el.max)-Number(el.min||0))+'%')
+  if(el.id==='music'||el.id==='effects')$(el.id+'Value').textContent=el.value+'%'
   if(el.id==='sensitivity'){
     opts.sensitivity=clamp(Number(el.value)||1,mouseGain.min,mouseGain.max)
     $('sensitivityValue').textContent=gainLabel(opts.sensitivity)
@@ -248,7 +285,17 @@ document.addEventListener('input',e=>{
   if(['music','effects'].includes(el.id)){opts[el.id]=+el.value;sound.sync();persist()}
 })
 document.addEventListener('change',e=>{if(e.target.id==='sensitivity')persist()})
+function revealPoint(e){
+  if(ui.screen!=='map')return
+  const tile=e.target.closest?.('[data-point]')
+  if(!tile?.dataset?.point)return
+  const key=tile.dataset.point
+  document.querySelectorAll('[data-detail]').forEach(info=>info.hidden=info.dataset.detail!==key)
+  document.querySelectorAll('[data-point]').forEach(el=>el.classList.toggle('lit-up',el===tile))
+}
+document.addEventListener('focusin',revealPoint)
 document.addEventListener('pointerover',e=>{
+  revealPoint(e)
   if(!active()&&e.target.closest('button')&&!e.target.closest('button').contains(e.relatedTarget))sound.play('nav')
 })
 const liveKeys=['swing','drive','med','cell']
@@ -262,8 +309,12 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('click',e=>{
   const btn=e.target.closest?.('button')
   if(!btn||btn.disabled)return
+  if(e.pointerType)lastPointer=e.pointerType
   const id=btn.dataset.action
   if(active()&&liveKeys.includes(id)&&e.detail!==0)return
+  if(ui.screen==='map'&&lastPointer==='touch'&&btn.dataset.point&&ui.touchNode!==id){
+    ui.touchNode=id;revealPoint(e);return
+  }
   act(id)
 })
 court.addEventListener('pointermove',e=>controls.move(e,true))
@@ -327,6 +378,7 @@ function tickFrame(now){
     // pointer position this frame. Collision detection stays at 120 Hz.
     if(input.pointer&&!input.smooth&&!f.end&&!f.frost)battle.followPointer(input,0)
     if(f.end&&capture.locked)capture.release()
+    $('captureHint').hidden=!capture.failed||capture.locked||opts.absolute||f.end
     painter.draw(battle,dt)
     if(++frames%3===0)updateHud(battle)
     if((sinceSave+=dt)>1.5){persist();sinceSave=0}

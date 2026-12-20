@@ -27,5 +27,5 @@ export const fx={
  alert:['triangle',260,520,.16],attack:['square',210,81,.16],serve:['sine',590,392,.13],
  phase:['sawtooth',64,196,.5],shield:['triangle',440,660,.28]
 }
-export const chords={win:[0,4,7,12,16,19],loss:[0,-2,-5,-9,-12],buy:[7,12,19],synergy:[0,7,12,15,19],install:[0,3,12],perfect:[12,19],crit:[7,14,19],drive:[-12,-5,0,7,12],clear:[0,7,12,16,19,24,28]}
+export const chords={rare:[0,7,14,19],legend:[0,4,7,12,16,23,26],sell:[14,9,2],win:[0,4,7,12,16,19],loss:[0,-2,-5,-9,-12],buy:[7,12,19],synergy:[0,7,12,15,19],install:[0,3,12],perfect:[12,19],crit:[7,14,19],drive:[-12,-5,0,7,12],clear:[0,7,12,16,19,24,28]}
 

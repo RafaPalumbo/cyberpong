@@ -6,6 +6,14 @@ Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas e
 
 ![Duelo no terraço](assets/scenes/duel.webp)
 
+## Atualização 1.5.0
+
+O mapa mostra o circuito do setor inteiro, com uma prévia para cada nó. A loja tem áreas separadas para comprar e para melhorar ou vender. A coleção mostra os três níveis de cada Cyberchip, com atalhos para combinações. Em Configurações, use Contraste alto e Reduzir animações conforme preferir.
+
+No modo relativo, Entrar na arena e Retomar pedem a captura durante a interação. Se o navegador recusar, o aviso na quadra indica como tentar de novo. O clique de captura não gasta o Swing. O jogo mantém o ganho escolhido no perfil.
+
+A Spectra garante uma cópia apenas no primeiro Perfect da bola principal por duelo. O chip inicial Dual Core faz uma tentativa independente em cada Perfect dessa bola. A origem das réplicas aparece sob os chips. O [relatório de validação](docs/ATUALIZACAO-1.5.0.md) detalha os efeitos, os testes e a comparação da IA com a 1.4.0.
+
 ## Atualização 1.4.0
 
 Cada setor agora mostra uma rede completa. Siga as conexões acesas até o chefe. Passe o mouse ou use o foco do teclado para destacar os caminhos que cada escolha preserva. Os adversários freiam, disputam ângulos e usam Swing e Overdrive. Os dez blocos de integridade permitem ler danos parciais. As bolas com centro vazado dividem o dano da salva.
@@ -113,6 +121,7 @@ O barramento ordena cada evento pelo ID persistente do chip. A sequência da reb
 Use Node.js 22+ e Python 3.10+. Rode os comandos a partir da raiz.
 
 ```sh
+node tests/sources.test.js
 node tests/engine.test.js
 node tests/evolution.test.js
 node tests/balance.test.js
@@ -126,6 +135,6 @@ Os testes verificam geração de 1.000 seeds, colisões de alta velocidade, comb
 
 A atualização também testa 7 combinações de tamanho e densidade, as 21 geometrias de contato, 40 trocas de faixa, recusa e perda de captura, perfis antigos e 3 runs completas com e sem personalização.
 
-O teste de desktop joga pelo pacote distribuído, usando entradas de mouse simuladas em quatro cadências, com eventos de ponteiro, mouse, ambos e permissão de captura negada. Cada caso entra na loja, conclui três setores e recupera um checkpoint. O teste offline instala o cache do service worker em memória, remove a versão anterior e solicita os recursos da publicação sem rede.
+O teste de desktop joga pelo pacote distribuído, usando entradas de mouse simuladas em quatro cadências, com eventos de ponteiro, mouse, ambos e modo absoluto. Cada caso entra na loja, conclui três setores e recupera um checkpoint. O teste offline instala o cache do service worker em memória, remove a versão anterior e solicita os recursos da publicação sem rede.
 
 Esses testes não medem a taxa de quadros do navegador, latência real, mixagem em alto-falantes ou compatibilidade física de telas e controles. Antes de uma publicação comercial, valide esses pontos em desktop e celular, incluindo modo paisagem, pausa ao sair da aba, suporte a WebGL, persistência offline e balanceamento com pessoas jogando.

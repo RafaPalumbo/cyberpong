@@ -3,7 +3,7 @@ export const pads=[
   ['Vector','Equilibrada',110,102,650,0,'Defesas aceleram a bola.'],
   ['Bastião','Defesa',140,125,535,12,'Um escudo extra por duelo.'],
   ['Volt','Energia',92,90,730,22,'Overdrive com 80 de energia.'],
-  ['Spectra','Multiball',96,96,685,60,'Primeiro Perfect sempre duplica.'],
+  ['Spectra','Multiball',96,96,685,60,'Só o primeiro Perfect da bola principal em cada duelo gera uma cópia extra.'],
   ['Ronin','Precisão',80,84,795,48,'Perfect soma 18 de dano.']
 ]
 export const arenas=['Neon District','Data Center','Void Network','Corrupted Mainframe','Quantum Reactor','Firewall Core']
@@ -16,16 +16,16 @@ export const mods=[
  ['Via rápida','O corredor central acelera a passagem.'],
  ['Defletor','O losango móvel na rede desvia a trajetória.'],
  ['Interferência','A rede oculta parte do brilho da bola.'],
- ['Indução','Cruzar o campo central com sua bola gera 12 de energia.']
+ ['Indução','Cruzar a rede com a bola principal em ataque gera 12 de energia.']
 ]
 export const moves={
  surge:['Overdrive','Com 78 EN e uma abertura, dispara uma devolução carregada.'],
  cut:['Corte','A bola cruza a faixa amarela e espelha a altura. Antecipe a saída marcada e guarde o Swing.'],
- split:['Fragmentar','Duplica a devolução.'],dash:['Arrancada','Dispara até a bola.'],smash:['Martelo','Golpe veloz com dano extra.'],
+ split:['Fragmentar','A próxima devolução da principal gera uma cópia.'],dash:['Arrancada','Dispara até a bola.'],smash:['Martelo','Golpe veloz com dano extra.'],
  cloak:['Camuflagem','A raquete fica translúcida.'],ward:['Blindar','Bloqueia um gol por 3,2 s.'],gravity:['Polaridade','Inverte a gravidade.'],
  lock:['Silêncio','Bloqueia um chip por 2,4 s.'],time:['Distorção','Alterna câmera lenta e aceleração.'],wall:['Prensa','Fecha as bordas.'],
  curve:['Saca-rolha','Imprime curva lateral.'],leech:['Dreno','Rouba 22 de energia.'],wide:['Expansão','A raquete cresce.'],
- warp:['Teleporte','Inverte a altura da bola na rede.'],burst:['Salva','Lança três bolas em leque.'],frost:['Gelo','Reduz sua velocidade por 1,7 s.'],
+ warp:['Teleporte','Inverte a altura da bola na rede.'],burst:['Salva','A próxima devolução da principal gera duas cópias em leque.'],frost:['Gelo','Reduz sua velocidade por 1,7 s.'],
  jam:['Ruído','Ativa a névoa na rede.'],pierce:['Perfuração','Ignora o escudo e causa dano extra.'],shift:['Desvio','Move um defletor no centro.']
 }
 // name, height, speed, integrity, attack pattern

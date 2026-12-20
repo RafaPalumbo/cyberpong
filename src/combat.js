@@ -28,6 +28,9 @@ export class Battle {
     this.f=r.fight
     const f=this.f
     f.wave??=newVolley()
+    // The old profile already stored the number of primary Perfect Hits.
+    f.spectraUsed??=f.perfect>0
+    f.copyCounts??={}
     for(const b of [...f.balls,...f.pending])if(b.clone){
       b.expiry??=f.t+echoes.lifespan
       b.contacts??=0
@@ -69,11 +72,18 @@ export class Battle {
     this.f.regen=(this.f.regen||0)+n;this.heal(n)
   }
   sacrifice(cost){if(this.r.hp<=cost)return false;this.r.hp-=cost;return true}
+  queueCopies(b,n,source){
+    if(b.clone||!n)return false
+    b.copies+=n
+    const origins=b.origins??=[]
+    for(let i=0;i<n;i++)origins.push(source)
+    return true
+  }
   duplicate(b,v){
     const copies=Math.floor(v/100)+Number(this.roll(v%100/100))
-    b.copies+=copies;return copies>0
+    return this.queueCopies(b,copies,'Dual Core')
   }
-  singularity(b,v){b.copies+=v;this.shield(1);this.signal('synergy')}
+  singularity(b,v){this.queueCopies(b,v,'Singularity');this.shield(1);this.signal('synergy')}
   quasar(v){if(this.once('quasar',tuning.quasarCD))this.shield(1);this.gain(v);this.signal('synergy')}
   oncePerShot(b,key){
     if(!b.shot)b.shot=this.f.drives||1
@@ -143,16 +153,26 @@ export class Battle {
     this.signal('drive',LEFT,f.y);f.stop=.066
   }
   split(b){
-    if(b.clone){b.copies=0;return}
+    if(b.clone){b.copies=0;delete b.origins;return}
     const f=this.f, n=Math.min(b.copies,MAX_BALLS-f.balls.length-f.pending.length)
-    b.copies=0
+    const sources=(b.origins||[]).slice(0,n)
+    b.copies=0;delete b.origins
+    if(n>0){
+      f.volleyLabel=[...new Set(sources)].join(' + ')
+      f.labelUntil=f.t+1.55
+    }
     if(n>0)this.signal('multi',b.x,b.y,'×'+(n+1))
     for(let i=0;i<n;i++){
       const delta=(i%2?-1:1)*(150+Math.floor(i/2)*112)
-      f.pending.push({...b,clone:true,contacts:0,expiry:f.t+echoes.lifespan,vy:clamp(-b.vy*.68+delta,-900,900)})
+      const source=sources[i]||'Multiball'
+      f.copyCounts[source]=(f.copyCounts[source]||0)+1
+      f.pending.push({...b,source,clone:true,contacts:0,expiry:f.t+echoes.lifespan,vy:clamp(-b.vy*.68+delta,-900,900)})
     }
   }
   hit(b,y,swing,perfect){
+    // A collision consumes the inbound leg. Only the opposite face reopens it.
+    if(b.lastFace==='player')return
+    b.lastFace='player'
     const {f,r}=this
     if(b.clone){relay(this,true);b.contacts++}
     else{
@@ -167,7 +187,10 @@ export class Battle {
     if(perfect){
       if(!b.clone){
         f.perfect++;this.pay(economy.perfectPay)
-        if(r.pad===3&&f.perfect===1)b.copies++
+        if(r.pad===3&&!f.spectraUsed){
+          f.spectraUsed=true
+          this.queueCopies(b,1,'Spectra')
+        }
       }
       b.damage+=tuning.perfect
       if(r.pad===4)b.damage+=tuning.ronin
@@ -185,6 +208,8 @@ export class Battle {
     else this.split(b)
   }
   returnBall(b,swing=false){
+    if(b.lastFace==='rival')return
+    b.lastFace='rival'
     const {f,r}=this, mode=b.clone?'':f.loaded
     const dir=clamp((b.y-f.ey)/(f.eh/2)+(this.random()-.5)*.22,-1,1)
     if(b.clone){b.contacts++;relay(this,false)}
@@ -202,7 +227,7 @@ export class Battle {
     if(mode==='pierce')b.pierce=true
     if(mode==='cut'){b.cut=true;b.vy*=.48}
     if(mode==='warp')b.warp=true
-    if(mode==='split'||mode==='burst'){b.copies=mode==='split'?1:2;this.split(b)}
+    if(mode==='split'||mode==='burst'){this.queueCopies(b,mode==='split'?1:2,mode==='split'?'Fragmentar':'Salva');this.split(b)}
     if(!b.clone){f.loaded='';this.signal('return',b.x,b.y)}
   }
   point(b,ours){

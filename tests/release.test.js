@@ -350,3 +350,70 @@ test('captura automática e modo relativo independentes, clique para capturar, s
   assert.equal(g.lockStats.requests,1)
 })
 
+
+test('trocar de absoluto para relativo restaura a captura ao iniciar e retomar sem clique extra',()=>{
+  const g=game()
+  for(const a of ['settings','mouseMode:absolute','mouseMode:relative','back','new','difficulty','begin','node:0','fight'])g.click(a)
+  assert.deepEqual(g.lockStats,{requests:1,releases:0})
+  g.events.keydown({code:'Escape'})
+  assert.equal(g.screen(),'pause')
+  g.click('resume')
+  assert.deepEqual(g.lockStats,{requests:2,releases:1})
+  assert.equal(snapshot(g).swing,0)
+})
+test('clique de captura e seu mousedown emparelhado não podem disparar Swing',()=>{
+  const g=game()
+  for(const a of ['settings','option:lock','mouseMode:absolute','mouseMode:relative','back','new','difficulty','begin','node:0','fight'])g.click(a)
+  assert.equal(g.lockStats.requests,0)
+  g.events.courtpointerdown(mouseEvent())
+  g.events.mousedown(mouseEvent())
+  assert.equal(g.lockStats.requests,1)
+  assert.equal(snapshot(g).swing,0)
+  const r=game(g.save())
+  r.click('continue');r.click('resume')
+  assert.equal(r.lockStats.requests,0)
+  r.events.courtpointerdown(mouseEvent())
+  r.events.courtpointerdown(mouseEvent({timeStamp:125}))
+  assert.ok(snapshot(r).swing>0)
+})
+test('preferência manual e ganho de um perfil relativo 1.4 são preservados',()=>{
+  const p=defaults()
+  Object.assign(p.settings,{absolute:false,lock:false,sensitivity:13.5})
+  const g=game(JSON.stringify(p))
+  for(const a of ['new','difficulty','begin','node:0','fight'])g.click(a)
+  assert.equal(g.lockStats.requests,0)
+  assert.equal(JSON.parse(g.save()).settings.sensitivity,13.5)
+})
+
+
+test('a loja mantém saldo e estoque ao alternar entre comprar, melhorar e vender',()=>{
+  const p=defaults(),r=p.run=newRun('VITRINE',3)
+  r.step=2;r.path=route(r).slice(0,2).map(row=>row[0].id)
+  enterNode(r,route(r)[2][0]);r.stock=[60,2,3,19];r.cash=500
+  const g=game(JSON.stringify(p))
+  g.click('continue')
+  g.click('shelf:trade');g.click('up:60')
+  const updated=JSON.parse(g.save()).run
+  assert.equal(updated.chips[60],2)
+  assert.ok(updated.cash<500)
+  g.click('shelf:buy');g.click('buy:60')
+  assert.equal(JSON.parse(g.save()).run.chips[60],3)
+  g.click('shelf:trade');g.click('sell:60')
+  g.click('shelf:buy')
+  const sold=JSON.parse(g.save()).run
+  assert.equal(sold.chips[60],undefined)
+  assert.deepEqual(sold.stock,[-1,2,3,19])
+  assert.ok(sold.cash<500)
+  assert.equal(g.lockStats.requests,0)
+})
+test('as 80 fichas da coleção exibem níveis, ícones e recomendações válidas',()=>{
+  const p=defaults()
+  for(let inspect=0;inspect<80;inspect++){
+    const markup=page({screen:'codex',filter:-1,inspect,p})
+    assert.doesNotMatch(markup,/undefined|NaN/)
+    assert.match(markup,/Combina com/)
+    assert.match(markup,/data-action="related:/)
+    assert.match(markup,/<b>III<\/b>/)
+  }
+})
+

@@ -108,3 +108,51 @@ export function steer(f,dt,speed,style){
   f.ey=clamp(nextY,limit,480-limit)
   if(nextY!==f.ey)m.velocity=0
 }
+// Movement plans are sampled at the pilot's own reaction rate. They contain
+// only observations from that read. Changing the stance never draws game RNG.
+export function posture(c,style,q,contact){
+  const {f,r}=c,m=f.brain
+  const tempo=1.6+style.lead*.65+style.attack,pace=f.t*tempo+style.lane*.11
+  const leadFoot=Math.sin(pace)*(.65+.35*Math.cos(pace*.62))
+  if(!q){
+    const since=f.t-(m.returnTime??-4)
+    const recent=since<.36
+    m.intent=recent?'recover':'ready'
+    delete m.error
+    const outgoing=f.balls.filter(b=>b.vx<0).find(b=>!b.clone)
+    const lane=outgoing?clamp((outgoing.y-240)*.125+outgoing.vy*.028,-27,27):0
+    const habit=r.diff>=2?(m.habit||0)*.32+clamp((f.y-240)*.13,-23,23):0
+    const drift=leadFoot*(11+style.error*6)
+    const guard=240+clamp(habit+style.lane*.7+drift+lane,-86,86)
+    const recover=clamp(1-since/.58,0,1)
+    const cover=((m.returnY??240)-240)*.48
+    m.stance=recent?'recover':outgoing?'cover':'observe'
+    f.aim=guard+cover*recover
+    m.plan=null
+    return
+  }
+  const urgency=q.margin<24||q.count>1||q.b.od||q.eta<.26
+  const tracking=m.plan&&m.plan.clone===q.b.clone&&Math.abs(m.plan.due-f.t-q.eta)<.24
+  const look=tracking?m.plan.reads+1:1
+  // In a safe rally, first take the lane, then settle a hitting angle.
+  // A wide shot forces commitment immediately instead of waiting for a timer.
+  const room=clamp((q.margin-16)/68,0,1)*clamp((q.eta-.23)/.45,0,1)
+  const mid=240+Math.round((q.y-240)/74)*74
+  const approach=look===1?.63:look===2?.36:.14
+  const cover=clamp((mid-contact)*.62+(f.ey-contact)*.31,-55,55)
+  const read=clamp(q.b.vy*.04,-18,18)
+  const feint=leadFoot*(10+style.swing*8)-read*(1-style.attack)
+  const bend=room*(cover*approach+feint*(look===1?1:.63))
+  m.stance=q.eta<.19?'strike':urgency?'intercept':look===1?'observe':look===2?'position':'intercept'
+  m.plan={due:f.t+q.eta,reads:look,clone:q.b.clone,from:f.t,contact,bend,window:Math.max(.05,Math.min(.35,q.eta-.16))}
+  f.aim=contact+bend
+}
+export function footwork(f,dt,speed,style){
+  const m=f.brain,plan=m.plan
+  if(plan){
+    const u=clamp((f.t-plan.from)/plan.window,0,1)
+    f.aim=plan.contact+plan.bend*(1-u*u*(3-2*u))
+    if(plan.due-f.t<.16)m.stance='strike'
+  }
+  steer(f,dt,speed,style)
+}

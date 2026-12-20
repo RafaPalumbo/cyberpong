@@ -12,7 +12,7 @@ export class Capture {
       this.owned=this.locked
       if(this.owned){
         if(!had)this.onAcquire?.()
-        this.pending=false
+        this.pending=false;this.failed=false
         if(!this.live()||!this.wanted)this.release()
       }else if(had&&this.wanted&&this.live()){
         this.wanted=false
@@ -27,7 +27,7 @@ export class Capture {
   get locked(){return (this.doc.pointerLockElement??this.doc.webkitPointerLockElement)===this.field}
   request(){
     if(!this.live()||this.pending||this.locked)return
-    this.wanted=true;this.pending=true
+    this.wanted=true;this.pending=true;this.failed=false
     const id=++this.epoch
     const request=this.field.requestPointerLock??this.field.webkitRequestPointerLock
     if(!request){this.denied(id);return}
@@ -47,14 +47,15 @@ export class Capture {
       }catch(err){fail(err)}
     }
     attempt(true)
+    if(this.pending&&typeof setTimeout==='function')setTimeout(()=>this.denied(id),1300)
   }
   denied(id){
     if(id!==this.epoch||!this.pending||this.locked)return
-    this.pending=false
-    if(this.live())this.notice('Mouse livre. Mova na arena ou clique para tentar capturar de novo.')
+    this.pending=false;this.failed=true
+    if(this.live())this.notice('Clique na arena para capturar o mouse.')
   }
   release(){
-    this.wanted=false;this.pending=false;this.epoch++
+    this.wanted=false;this.pending=false;this.failed=false;this.epoch++
     if(this.locked)(this.doc.exitPointerLock??this.doc.webkitExitPointerLock)?.call(this.doc)
     this.owned=false
   }
@@ -70,7 +71,12 @@ export class Capture {
 export class CourtInput {
   constructor(capture,input,position,act,lockEnabled,gain=()=>1,limit=()=>0){
     Object.assign(this,{capture,input,position,act,lockEnabled,gain,limit})
-    this.capture.onAcquire=()=>{this.reset();this.input.y=null}
+    this.capture.onAcquire=()=>{
+      // A synchronous grant can land between pointerdown and its legacy
+      // mousedown. Discard motion history but keep this click's identity.
+      const down=this.downPair
+      this.reset();this.downPair=down;this.input.y=null
+    }
     this.reset()
   }
   reset(){this.capture.height=0;this.movePair=null;this.downPair=null;this.lastY=null;this.input.pointer=false}
@@ -122,8 +128,13 @@ export class CourtInput {
     if(![0,2].includes(e.button)||e.sourceCapabilities?.firesTouchEvents)return
     if(this.duplicate('downPair',pointer,e,e.button))return
     if(!c.locked){
+      if(this.lockEnabled()&&e.button===0&&(c.field.requestPointerLock||c.field.webkitRequestPointerLock)){
+        // A click used solely to capture must never double as a Swing.
+        if(!c.pending)c.request()
+        e.preventDefault()
+        return
+      }
       this.absolute(e)
-      if(this.lockEnabled())c.request()
     }
     this.act(e.button===2?'drive':'swing')
     e.preventDefault()
