@@ -40,7 +40,7 @@ static int load_image(const char *option){
     int image=!memcmp(hdr.e_ident+8,"AI\002",3);
     if(image){
         if(!strcmp(option,"--appimage-offset")){printf("%zu\n",offset);fclose(f);return 0;}
-        if(!strcmp(option,"--appimage-version")){puts("Cyber Pong 1.6.0 • Type 2 • direct");fclose(f);return 0;}
+        if(!strcmp(option,"--appimage-version")){puts("Cyber Pong 1.6.1 • Type 2 • direct");fclose(f);return 0;}
         if(!strcmp(option,"--appimage-help")){puts("--appimage-offset --appimage-extract --appimage-extract-and-run --appimage-version");fclose(f);return 0;}
         char magic[4];
         if(fseek(f,offset,SEEK_SET)||fread(magic,1,4,f)!=4||memcmp(magic,"hsqs",4)

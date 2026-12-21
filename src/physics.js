@@ -1,3 +1,4 @@
+import {finishFlight} from './rally.js'
 import {tally} from './ledger.js'
 import {tuning,foesConfig} from './balance.js'
 import {rivalSwing} from './rival.js'
@@ -11,7 +12,9 @@ export function boundaries(f){
   f.diamond=240+Math.sin(f.t*2)*145
 }
 export const cutExit=(f,y)=>240-clamp(y-240,-foesConfig.cutSpan,foesConfig.cutSpan)
-export function integrate(c,b,dt){
+export function integrate(c,b,dt,goals){
+  if(b.resolved)return false
+  const frame=dt
   const {f}=c, inbound=b.vx<0
   const has=id=>f.rules.includes(id)
   const oldX=b.x,oldY=b.y
@@ -39,7 +42,15 @@ export function integrate(c,b,dt){
       b.vy=(b.y<f.diamond?-1:1)*Math.max(290,Math.abs(b.vy))
       c.signal('bounce',480,b.y)
     }
+    if(!inbound&&b.fork){
+      b.vy=clamp(b.vy+b.fork,-920,920);b.fork=0;c.signal('warp',480,b.y)
+    }
     if(has(7)&&!inbound&&!b.clone){c.gain(tuning.induction);c.signal('power',480,b.y)}
+  }
+  if(!inbound&&b.refraction&&oldX<574&&b.x>=574){
+    c.signal('warp',574,b.y)
+    b.y=clamp(b.y+b.refraction,edge,480-edge);b.refraction=0
+    c.signal('refract',574,b.y,'Refração')
   }
   if(inbound&&b.cut&&oldX>foesConfig.cutX&&b.x<=foesConfig.cutX){
     b.cut=false;b.y=cutExit(f,b.y);b.vy*=.35
@@ -51,20 +62,23 @@ export function integrate(c,b,dt){
     const early=c.power(71)/1000
     const reach=early*Math.abs(b.vx)
     if(f.swing>0&&oldX>=LEFT-8&&b.x<=LEFT+tuning.reach+c.power(55)+reach&&Math.abs(f.y-b.y)<=f.ph/2+tuning.vertical){
+      if(finishFlight(c,b))return false
       const accurate=f.t-f.pressed<=tuning.window+early&&b.x<=LEFT+tuning.perfectReach+.5*c.power(55)+reach
       if(c.lv(55)&&b.x>LEFT+(accurate?tuning.perfectReach:tuning.reach)+reach)tally(c.r,55)
       if(early&&(accurate&&f.t-f.pressed>tuning.window||b.x>LEFT+(accurate?tuning.perfectReach+.5*c.power(55):tuning.reach+c.power(55))))tally(c.r,71)
       c.hit(b,f.y,true,accurate)
     }else if(oldX>=LEFT&&b.x<=LEFT){
       const y=crossing(LEFT)
-      if(Math.abs(f.y-y)<=f.ph/2+8)c.hit(b,f.y,false,false)
-      else if(c.lv(11)&&Math.abs(480-f.y-y)<=f.ph*c.power(11)/200+8){tally(c.r,11);c.hit(b,480-f.y,false,false)}
+      if(Math.abs(f.y-y)<=f.ph/2+8){if(finishFlight(c,b))return false;c.hit(b,f.y,false,false)}
+      else if(c.lv(11)&&Math.abs(480-f.y-y)<=f.ph*c.power(11)/200+8){if(finishFlight(c,b))return false;tally(c.r,11);c.hit(b,480-f.y,false,false)}
     }
   }else if(f.brain.swing&&oldX<=RIGHT&&b.x>=RIGHT-rivalSwing.reach&&
-    Math.abs(f.ey-crossing(RIGHT-rivalSwing.reach))<=f.eh/2+rivalSwing.height)c.returnBall(b,true)
-  else if(oldX<=RIGHT&&b.x>=RIGHT&&Math.abs(f.ey-crossing(RIGHT))<=f.eh/2+8)c.returnBall(b)
+    Math.abs(f.ey-crossing(RIGHT-rivalSwing.reach))<=f.eh/2+rivalSwing.height){if(finishFlight(c,b))return false;c.returnBall(b,true)}
+  else if(oldX<=RIGHT&&b.x>=RIGHT&&Math.abs(f.ey-crossing(RIGHT))<=f.eh/2+8){if(finishFlight(c,b))return false;c.returnBall(b)}
   if(b.x< -8||b.x>968){
-    c.point(b,b.x>968)
+    const ours=b.x>968
+    if(goals)goals.push({b,ours,at:frame*clamp(((ours?968:-8)-oldX)/(b.x-oldX),0,1)})
+    else c.point(b,ours)
     return false
   }
   return true

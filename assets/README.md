@@ -42,17 +42,22 @@ Para regenerar as animações definidas pelo índice de src/foes.js, use `python
 
 ## Trilha original
 
-Os padrões de notas e percussão residem em audio/score.js. O sintetizador de src/audio.js usa um único agendador e controla o ganho de música e o de efeitos separadamente. Cada faixa possui linha de atraso própria. A transição dura 360 ms. Uma terceira solicitação de música desconecta imediatamente a faixa mais antiga.
+As partituras em `audio/score.js` usam 32 compassos com exposição, variação, intervalo e reprise. `src/music.js` sintetiza e reutiliza os instrumentos em estéreo. `src/audio.js` desliga as vozes e a linha de atraso da música anterior antes de conectar a próxima. A entrada leva 55 ms. Os efeitos possuem volume próprio. Não há downloads de áudio.
 
-| Faixa | Uso | BPM base |
+| Composição | Uso | BPM |
 | --- | --- | ---: |
-| Sinal da meia-noite | Menu | 94 |
-| Circuito 734 | Synthwave | 121 |
-| Fundição | Techno industrial | 133 |
-| Salto de bit | Chiptune | 147 |
-| Desvio orbital | Eletrônica experimental | 110 |
-| Limiar vermelho | Dark synth | 106 |
-| Zero absoluto | Chefes | 139 |
-| Bazar de néon | Loja | 89 |
-
-A arena e o progresso da run influenciam a seleção. O jogador ouve a mesma faixa quando retoma o mesmo combate na sessão. Não há downloads de samples ou de fontes em serviços externos.
+| Satélite de vidro | Menu | 106 |
+| Sol de fliperama | Duelo | 148 |
+| Coroa de aço | Overlord Zero e Colosso | 151 |
+| Vetor solar | Duelo | 136 |
+| Pista de íons | Duelo | 162 |
+| Sinal verde | Duelo | 142 |
+| Perseguição orbital | Duelo | 156 |
+| Feira da madrugada | Loja | 98 |
+| Manobra de escape | Duelo | 144 |
+| Horizonte magnético | Mapa e briefing | 114 |
+| Mil dentes | Cérbero e Arconte | 168 |
+| Eclipse binário | Oráculo e Matriarca | 139 |
+| Órbita completa | Vitória | 128 |
+| Voltagem residual | Derrota | 78 |
+| Entrepostos | Eventos, oficinas e recompensas | 118 |

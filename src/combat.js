@@ -1,16 +1,16 @@
+import {recoverRally,enemySalvo,accelerate,resolveGoals} from './rally.js'
 import {tally,logbook,payImpact,impactBand,cashFlow} from './ledger.js'
-import {equipment,hasPart,rivalContact,rivalFan,rigPulse} from './rig.js'
-import {echoes,newVolley,relay,echoHit} from './volley.js'
+import {equipment,hasPart,rivalContact,rigPulse,rigMonitor} from './rig.js'
+import {newVolley,relay,echoHit,echoSide} from './volley.js'
 import {tuning,foesConfig,economy} from './balance.js'
 import {enemies,hash,next,clamp,pads} from './world.js'
 import {dispatch,chips,power} from './chips.js'
 import {pattern,cpu,returned} from './ai.js'
-import {integrate,boundaries,MAX_BALLS,LEFT,RIGHT} from './physics.js'
+import {integrate,boundaries,LEFT,RIGHT} from './physics.js'
 import {repair} from './economy.js'
-const copySource=Object.fromEntries([60,61,66,69,70].map(id=>[chips[id].name,id]))
 const timers=['swing','cd','dash','cloak','frost','freeze','wall','gravity','slow','time','well','wide','jam','shift','barrier','lock','immune','flash','red','odFlash']
 export function ball(x,y,vx,vy){
-  return {x,y,vx,vy,spin:0,damage:tuning.power,bounces:0,charges:0,loss:12,copies:0,crit:false,od:false,fire:false,cut:false,warp:false,clone:false,pierce:false}
+  return {x,y,vx,vy,spin:0,damage:tuning.power,bounces:0,charges:0,loss:12,crit:false,od:false,fire:false,cut:false,warp:false,clone:false,pierce:false}
 }
 export class Battle {
   constructor(r,signal=()=>{}){
@@ -21,7 +21,7 @@ export class Battle {
       const hp=Math.round((e.hp+(strong&&!boss?foesConfig.elite:0))*(foesConfig.life[r.diff]+foesConfig.sector*(r.sector-1)))
       r.fight={...Object.fromEntries(timers.map(k=>[k,0])),rng:hash(node.id+'combat'),hp,max:hp,boss,strong,rig:equipment(r),skills:pattern(r),rules:node.rules,
         y:240,dy:0,ey:240,aim:240,ph:this.pad[3],eh:e.h,edge:0,diamond:240,guard:0,shields:0,t:0,stop:0,cool:0,
-        phase:1,cycle:0,warn:'',loaded:'',think:0,balls:[],pending:[],serve:1.35,armed:false,spectraUsed:false,
+        phase:1,cycle:0,warn:'',loaded:'',think:0,balls:[],pending:[],serve:1.35,armed:false,
         combo:0,best:0,hits:0,goals:0,misses:0,perfect:0,earned:0,drives:0,keep:0,muted:-1}
       this.f=r.fight
       this.emit('start')
@@ -36,14 +36,9 @@ export class Battle {
     f.rig??=[]
     f.wave??=newVolley()
     f.copyCounts??={}
-    // Fight lifetime, never volley lifetime. Recover missing or stale flags
-    // from the primary Perfect count or Spectra's own copies, not other chips.
-    if(r.pad===3)f.spectraUsed=!!(f.spectraUsed||f.perfect>0||f.copyCounts.Spectra)
-    else f.spectraUsed??=false
-    for(const b of [...f.balls,...f.pending])if(b.clone){
-      b.expiry??=f.t+echoes.lifespan
-      b.contacts??=0
-    }
+    this.crossings=[]
+    recoverRally(this)
+    rigMonitor(this)
     if(!f.brain){
       // A pending pre-1.3 timer has no target or warning context.
       f.warn='';f.cool=0
@@ -81,18 +76,7 @@ export class Battle {
     this.f.regen=(this.f.regen||0)+n;this.heal(n)
   }
   sacrifice(cost){if(this.r.hp<=cost)return false;this.r.hp-=cost;return true}
-  queueCopies(b,n,source){
-    if(b.clone||!n)return false
-    b.copies+=n
-    const origins=b.origins??=[]
-    for(let i=0;i<n;i++)origins.push(source)
-    return true
-  }
-  duplicate(b,v){
-    const copies=Math.floor(v/100)+Number(this.roll(v%100/100))
-    return this.queueCopies(b,copies,'Dual Core')
-  }
-  singularity(b,v){this.queueCopies(b,v,'Singularity');this.shield(1);this.signal('synergy')}
+  singularity(b,v){b.damage*=v;this.shield(1);this.signal('synergy')}
   quasar(v){if(this.once('quasar',tuning.quasarCD))this.shield(1);this.gain(v);this.signal('synergy')}
   oncePerShot(b,key){
     if(!b.shot)b.shot=this.f.drives||1
@@ -167,56 +151,35 @@ export class Battle {
         const old=b.damage;b.damage+=this.r.feedback;impactBand(b,40,old)
       }
       b.od=true
-      this.emit('launch',b);this.split(b)
+      this.emit('launch',b)
     }
-    this.signal('drive',LEFT,f.y);f.stop=.066
-  }
-  split(b){
-    if(b.clone){b.copies=0;delete b.origins;return}
-    const f=this.f, n=Math.min(b.copies,MAX_BALLS-f.balls.length-f.pending.length)
-    const fan=b.vx<0?rivalFan(f,n):1
-    const sources=(b.origins||[]).slice(0,n)
-    b.copies=0;delete b.origins
-    if(n>0){
-      f.volleyLabel=[...new Set(sources)].join(' + ')
-      f.labelUntil=f.t+1.55
-    }
-    if(n>0)this.signal('multi',b.x,b.y,'×'+(n+1))
-    for(let i=0;i<n;i++){
-      const delta=fan*(i%2?-1:1)*(150+Math.floor(i/2)*112)
-      const source=sources[i]||'Multiball'
-      f.copyCounts[source]=(f.copyCounts[source]||0)+1
-      if(b.vx>0){
-        this.book.copies++
-        const id=copySource[source]
-        if(id!=null)tally(this.r,id,'copies')
-      }
-      f.pending.push({...b,bands:null,source,clone:true,contacts:0,expiry:f.t+echoes.lifespan,vy:clamp(-b.vy*.68+delta,-900,900)})
-    }
+    this.signal('drive',LEFT,f.y,'Overdrive');f.stop=.066
   }
   hit(b,y,swing,perfect){
     // A collision consumes the inbound leg. Only the opposite face reopens it.
-    if(b.lastFace==='player')return
+    if(b.resolved||b.lastFace==='player')return
     b.lastFace='player'
     const {f,r}=this
-    if(b.clone){relay(this,true);b.contacts++}
+    if(b.clone){
+      relay(this,true);b.contacts++
+      this.book.returnedEchoes=(this.book.returnedEchoes||0)+1
+    }
     else{
       f.hits++;f.combo++;f.best=Math.max(f.combo,f.best)
       if(f.combo%3===0)this.pay(economy.comboPay)
       this.gain(tuning.energy[perfect?2:swing?1:0])
     }
-    const speed=Math.min(tuning.baseCap,Math.hypot(b.vx,b.vy)+36+(r.pad===0?27:0)+(swing?90:0)+(perfect?140:0))
-    Object.assign(b,{x:Math.max(LEFT+1,b.x),aim:clamp((b.y-y)/(f.ph*.5),-1,1),speed,od:false,shot:0,straight:false,damage:tuning.power,bounces:0,charges:0,crit:false,spin:0,pierce:false,warp:false})
+    const speed=accelerate(this,b,perfect)+(r.pad===0?27:0)+(swing?72:0)+(perfect?95:0)
+    const offset=clamp((b.y-y)/(f.ph*.5),-1,1)
+    if(!b.clone&&(!perfect||!this.lv(67)))f.chain=0
+    Object.assign(b,{x:Math.max(LEFT+1,b.x),aim:offset,offset,refraction:0,fork:0,cluster:0,speed,od:false,shot:0,straight:false,damage:tuning.power,bounces:0,charges:0,crit:false,spin:0,pierce:false,warp:false})
     b.bands=null
     this.emit('hit',b)
     if(swing)this.emit('swing',b)
     if(perfect){
       if(!b.clone){
         f.perfect++;this.pay(economy.perfectPay)
-        if(r.pad===3&&f.perfect===1&&!f.spectraUsed){
-          f.spectraUsed=true
-          this.queueCopies(b,1,'Spectra')
-        }
+        if(r.pad===3&&Math.abs(offset)>.1)b.refraction=96*Math.sign(offset)
       }
       b.damage+=tuning.perfect
       if(r.pad===4)b.damage+=tuning.ronin
@@ -247,13 +210,12 @@ export class Battle {
     }
     const angle=b.straight?0:clamp(.86*b.aim+f.dy*.00025,-1.08,1.08)
     b.vx=Math.max(365,Math.cos(angle)*Math.min(tuning.maxSpeed,b.speed));b.vy=Math.sin(angle)*Math.min(tuning.maxSpeed,b.speed)
-    if(!b.clone)this.signal(b.crit?'crit':perfect?'perfect':'hit',b.x,b.y,perfect?(b.crit?'PERFECT CRIT!':'PERFECT!'):b.crit?'CRÍTICO!':'')
+    if(!b.clone)this.signal(b.crit?'crit':perfect?'perfect':'hit',b.x,b.y,perfect?(b.crit?'Perfect crítico':'Perfect'):b.crit?'Crítico':'')
     if(!b.clone)f.stop=Math.max(f.stop,perfect||b.crit?.044:.012)
     if(!b.clone&&f.armed&&r.energy>=this.cost)this.fire([b])
-    else this.split(b)
   }
   returnBall(b,swing=false){
-    if(b.lastFace==='rival')return
+    if(b.resolved||b.lastFace==='rival')return
     b.lastFace='rival'
     b.bands=null
     const {f,r}=this, mode=b.clone?'':f.loaded
@@ -263,13 +225,19 @@ export class Battle {
     const dir=clamp((b.y-f.ey)/(f.eh/2)+(this.random()-.5)*spread,-1,1)
     if(b.clone){b.contacts++;relay(this,false)}
     else returned(this,b)
-    const speed=clamp(tuning.returnSpeed[r.diff]+Math.min(f.hits,17)*19+Math.min(200,22*(r.sector-1))+(mode==='smash'?198:0)+95*!!this.lv(69),400,930)
+    if(!b.clone&&b.cluster&&b.od){
+      const damage=this.hurt(b.cluster)
+      tally(r,66,'damage',damage)
+      this.signal('pulse',RIGHT,b.y,'Cluster −'+damage)
+    }
+    const speed=clamp(accelerate(this,b)+(mode==='smash'?198:0)+95*!!this.lv(69),400,985)
+    b.cluster=b.fork=b.refraction=0
     Object.assign(b,ball(swing?Math.min(RIGHT-1,b.x-1):RIGHT-1,b.y,-Math.max(335,speed*Math.cos(dir)),speed*Math.sin(dir)),{clone:b.clone})
     b.loss=tuning.foeLoss[r.diff]+Math.min(12,(r.sector-1)*2)+Number(f.strong)*2+(r.challenge===2?5:0)
     if(swing){b.vx=Math.max(-985,b.vx*1.08);f.brain.swing=0}
     if(mode==='surge'){
       b.od=true;b.vx=-Math.max(840,Math.min(1040,speed+160));b.vy*=.64;b.loss+=4
-      this.signal('drive',RIGHT,b.y,'OVERDRIVE')
+      this.signal('drive',RIGHT,b.y,'Overdrive rival')
     }
     if(mode==='curve')b.spin=b.y<240?550:-550
     if(mode==='smash'||mode==='pierce')b.loss+=6
@@ -277,23 +245,23 @@ export class Battle {
     if(mode==='cut'){b.cut=true;b.vy*=.48}
     if(mode==='warp')b.warp=true
     if(!b.clone)rivalContact(this,b,swing,mode)
-    if(mode==='split'||mode==='burst'){this.queueCopies(b,mode==='split'?1:2,mode==='split'?'Fragmentar':'Salva');this.split(b)}
+    if(mode==='split'||mode==='burst')enemySalvo(this,b,mode)
     if(!b.clone){f.loaded='';this.signal('return',b.x,b.y)}
   }
   point(b,ours){
+    if(b.resolved||this.f.end)return
+    b.resolved=true
     const {f,r}=this
     if(ours){
       if(b.clone){
         b.damage=echoHit(this,b,true)
         if(!b.damage)return
       }
-      if(f.guard){if(b.clone)f.wave.player.blocked=true;f.guard=0;this.signal('block',895,b.y);return}
-      if(b.clone){
-        if(this.lv(67)){this.activations[67]=f.t+.28;tally(r,67)}
-      }else this.emit('score',b)
+      if(f.guard){if(b.clone)echoSide(f,b,true).blocked=true;f.guard=0;this.signal('block',895,b.y);return}
+      if(!b.clone)this.emit('score',b)
       b.damage=clamp(b.damage,1,tuning.damageMax)
       if(hasPart(f,'plate')&&b.damage>=12&&this.once('plate',7)){
-        b.damage-=4;rigPulse(f,'plate')
+        b.damage-=4;rigPulse(this,'plate',4)
       }
       payImpact(r,b,this.hurt(b.damage))
       if(b.crit)f.criticalAt=f.t
@@ -309,7 +277,7 @@ export class Battle {
       }
       if(f.immune||f.barrier||f.shields&&!b.pierce){
         if(!f.immune&&f.barrier)tally(r,17,'blocks')
-        if(!f.immune&&!f.barrier){f.shields--;if(b.clone)f.wave.rival.blocked=true}
+        if(!f.immune&&!f.barrier){f.shields--;if(b.clone)echoSide(f,b,false).blocked=true}
         this.signal('block',60,b.y);return
       }
       if(!b.clone)this.emit('miss',b)
@@ -356,17 +324,20 @@ export class Battle {
     }
     cpu(this,dt)
     if(!f.balls.length&&(f.serve-=dt)<=0){
-      f.wave=newVolley()
+      f.wave=newVolley();f.rally++;f.chain=0
       const b=ball(505,240,-375-r.diff*20,(this.random()-.5)*322)
       b.loss=tuning.foeLoss[r.diff]+Math.min(10,2*(r.sector-1))+(r.challenge===2?5:0)
-      f.balls.push(b);f.serve=.77;this.signal('serve',505,240)
+      b.id=++f.serial;f.balls.push(b);f.serve=.77;this.signal('serve',505,240)
     }
     for(let i=f.balls.length-1;i>=0&&f.hp>0&&r.hp>0;i--){
       const b=f.balls[i]
-      if((b.clone&&(b.expiry<=f.t||b.contacts>=echoes.bounces))||!integrate(this,b,dt))f.balls.splice(i,1)
+      b.id??=++f.serial
+      if(b.resolved||!integrate(this,b,dt,this.crossings))f.balls.splice(i,1)
     }
+    if(this.crossings.length)resolveGoals(this,this.crossings)
     if(f.pending.length){f.balls.push(...f.pending);f.pending.length=0}
     if(f.hp<=0||r.hp<=0){
+      f.balls.length=0;f.pending.length=0
       f.end=f.hp<=0?'win':'loss'
       this.signal(f.end, f.hp<=0?895:60,f.hp<=0?f.ey:f.y)
     }

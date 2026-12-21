@@ -61,7 +61,7 @@ test('trilhas únicas com cauda limitada, corte de eco, troca rápida e volume s
     assert.equal(intervals,1);assert.ok(s.current.voices.size>0)
     const menu=s.current
     s.cue('shop');assert.equal(s.song,7)
-    assert.equal(menu.mix.gain.value,0);assert.ok([...menu.voices].every(v=>Math.abs(v.until-1.36)<1e-8))
+    assert.ok(menu.nodes.every(n=>n.off));assert.equal(menu.voices.size,0)
     const r=newRun('A');r.node=route(r)[0][0]
     let last=-1
     const seen=new Set()
@@ -75,10 +75,10 @@ test('trilhas únicas com cauda limitada, corte de eco, troca rápida e volume s
       assert.equal(s.current,channel)
       assert.ok(menu.nodes.every(n=>n.off))
       s.ctx.currentTime+=.41;s.tick()
-      assert.equal(s.outgoing,null)
+      assert.equal(s.outgoing,undefined)
       assert.equal(s.current.mix.gain.value,1)
     }
-    assert.equal(seen.size,5)
+    assert.equal(seen.size,6)
     for(const v of seen)assert.equal(score[v].kick.length,16)
     s.cue('fight',{f:{boss:true},r});assert.equal(s.song,2)
     opt.music=0;opt.effects=81;s.sync()
@@ -95,7 +95,7 @@ test('migração do perfil e persistência dos três grupos de visuais',()=>{
   assert.deepEqual(restored.run,p.run);assert.equal(restored.settings.trail,2);assert.equal(restored.settings.lock,true)
   assert.deepEqual(wardrobe.map(x=>x[0]),['sparks','trail','strike'])
   for(const prop of ['skin','paint','reactor','finish'])assert.ok(!(prop in restored.settings))
-  assert.equal(equip(restored,0,2),false)
+  assert.equal(equip(restored,0,2),true);assert.equal(restored.chain,undefined)
   for(const [i,[key,,values,locks]] of wardrobe.entries()){
     for(const [j,item] of values.entries()){
       if(locks[j])restored[locks[j]]=true

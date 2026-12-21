@@ -26,8 +26,8 @@ export const circuits=[
 ]
 export const foesConfig={
   life:[.85,.98,1.11,1.24,1.37],elite:36,sector:.18,thresholds:[.66,.33],
-  cutX:267,cutSpan:145,charge:54,regen:5,return:13,repeatLock:2.35,
-  costs:{surge:78,dash:22,wide:28,ward:48,gravity:30,cloak:22,jam:23,wall:30,shift:32,time:32,cut:37,
+  cutX:267,cutSpan:145,charge:54,regen:5,return:13,repeatLock:2.35,veilCD:6.6,
+  costs:{surge:78,dash:22,wide:28,ward:48,gravity:30,cloak:15,jam:23,wall:30,shift:32,time:32,cut:37,
     lock:42,leech:31,frost:36,split:36,burst:49,warp:30,smash:29,pierce:38,curve:21},
   durations:{gravity:3.6,dash:.39,wide:2.5,jam:2.8,wall:3.8,shift:3.9,time:2.8,frost:1.7,lock:2.4},
   // Additional skills complement the first move, keyed to the opponent.
@@ -42,7 +42,7 @@ export const bosses=[
   {phases:['time warp','gravity time warp','jam warp gravity'],offset:-.08,rest:1,
    tip:'Oráculo muda o ritmo, depois a gravidade. Siga o arco após a rede e ataque os cantos.'},
   {phases:['wide smash','wall smash wide','ward smash wall'],offset:-.16,rest:1.18,
-   tip:'Colosso expande e comprime o campo. Na fase 3, quebre a guarda com uma cópia ou espere expirar.'},
+   tip:'Colosso expande e comprime o campo. Na fase 3, force um bloqueio ou espere a guarda expirar.'},
   {phases:['split frost','frost burst split','gravity burst frost'],offset:.03,rest:.98,
    tip:'Matriarca combina leques e gelo. Receba no centro e guarde o Swing para as bolas próximas.'},
   {phases:['shift cloak','cloak lock shift','pierce lock shift'],offset:.14,rest:.9,

@@ -1,9 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Battle,ball} from '../src/combat.js'
-import {newRun,route,pads,enemies,mods} from '../src/world.js'
-import {chips,describe,power} from '../src/chips.js'
-import {LEFT,RIGHT,STEP,MAX_BALLS,integrate} from '../src/physics.js'
+import {newRun,route,enemies,shareCode,parseCode} from '../src/world.js'
+import {LEFT,RIGHT,STEP,integrate} from '../src/physics.js'
 import {pilots,posture,footwork} from '../src/rival.js'
 
 function arena(pad=3,installed,foe=0){
@@ -14,153 +13,122 @@ function arena(pad=3,installed,foe=0){
 }
 const serve=()=>ball(LEFT+1,240,-580,0)
 const perfect=(c,b=serve())=>{c.hit(b,240,true,true);return b}
-const count=c=>c.f.pending.map(b=>b.source)
 const resume=c=>new Battle(JSON.parse(JSON.stringify(c.r)))
-test('Spectra sem chip, uma vez no duelo mesmo após ponto, nova bola e restauração antiga',()=>{
-  let c=arena(3,{})
-  c.hit(serve(),240,true,false)
-  assert.equal(c.f.spectraUsed,false)
-  const b=perfect(c)
-  assert.deepEqual(count(c),['Spectra'])
-  c.point(b,true)
-  c.f.pending.length=0;c.f.balls=[];c.f.stop=0;c.f.serve=0;c.step(STEP)
-  assert.equal(c.f.balls.length,1)
-  c=resume(c)
-  perfect(c,c.f.balls[0])
-  delete c.f.spectraUsed
-  c=resume(c)
-  perfect(c)
-  assert.equal(c.f.perfect,3)
-  assert.deepEqual(count(c),[])
-  assert.deepEqual(c.f.copyCounts,{Spectra:1})
-  delete c.r.fight
-  c=new Battle(c.r)
-  perfect(c)
-  assert.deepEqual(count(c),['Spectra'])
-})
-test('Spectra com Dual Core adquirido ou salvo mantém as fontes independentes',()=>{
-  const c=resume(arena(3,{60:1}))
-  assert.equal(c.r.chips[60],1)
-  c.random=()=>.54999
-  perfect(c);perfect(c)
-  assert.deepEqual(count(c),['Spectra','Dual Core','Dual Core'])
-  assert.equal(c.f.volleyLabel,'Dual Core')
-  c.random=()=>.55;perfect(c)
-  assert.equal(c.f.pending.length,3)
-  c.f.lock=2;c.f.muted=60;c.random=()=>0
-  perfect(c)
-  assert.equal(c.f.pending.length,3)
-  assert.equal(c.f.perfect,4)
-})
-test('Dual Core em 100 amostras estratificadas por nível respeita a parte inteira e a fração',()=>{
-  for(let n=1;n<=3;n++){
-    const c=arena(0,{60:n})
-    for(let i=0;i<100;i++){
-      c.random=()=>(i+.5)/100
-      c.hit(serve(),240,true,false)
-      assert.equal(c.f.pending.length,0)
-      perfect(c);c.f.pending.length=0
+import {releasePolicy,ready,padLocks,levelLocks,awardClear} from '../src/access.js'
+import {defaults} from '../src/progress.js'
+function fight(foe=13,pad=3){
+  const r=newRun('TEST',pad,2)
+  r.node={...route(r)[0][0],foe,kind:foe>=15?'boss':'fight'}
+  r.phase='fight'
+  return new Battle(r)
+}
+function fan(c){
+  const f=c.f,b=ball(RIGHT,240,570,0)
+  f.serve=.77;f.loaded='burst';c.returnBall(b)
+  const [a,z]=f.pending.splice(0);f.balls=[b,a,z]
+  return f.balls.slice()
+}
+test('21 adversários • apenas um retorno principal com habilidade compatível e carregada gera uma salva',()=>{
+  for(const e of enemies)for(const mode of ['burst','split','smash','surge','']){
+    const c=fight(e.id),f=c.f,b=ball(RIGHT,240,610,0)
+    f.loaded=mode
+    c.returnBall(b);c.returnBall(b)
+    const n=f.skills.includes(mode)?({burst:2,split:1}[mode]||0):0
+    assert.equal(f.pending.length,n,e.name+' '+mode)
+    for(const a of f.pending){
+      assert.deepEqual(a.origin,{foe:e.id,skill:mode,rally:0,parent:b.id})
+      assert.ok(a.clone);assert.notEqual(b.id,a.id)
+      c.hit(a,240,true,true);c.hit(a,240,true,true)
+      f.loaded=mode;c.returnBall(a)
+      assert.equal(f.loaded,mode);assert.equal(f.pending.length,n)
+      assert.equal(a.contacts,2);assert.equal(a.origin.parent,b.id)
     }
-    assert.equal(c.f.copyCounts['Dual Core'],power(60,n))
-    assert.match(describe(60,n),new RegExp((power(60,n)%100)+'%'))
+    assert.equal(f.perfect,0)
   }
 })
-test('colisão real repetida no mesmo lado não renova Perfect, Swing nem ataque rival',()=>{
-  const c=arena(3,{69:1}),b=serve()
-  c.press();integrate(c,b,STEP)
-  assert.deepEqual(count(c),['Tempestade','Spectra'])
-  perfect(c,b);assert.equal(c.f.perfect,1)
-  c.f.loaded='burst';b.x=RIGHT-1;integrate(c,b,STEP)
-  c.f.loaded='split';c.returnBall(b)
-  assert.equal(c.f.loaded,'split')
-  assert.deepEqual(count(c),['Tempestade','Spectra','Salva','Salva'])
-  perfect(c,b)
-  assert.equal(c.f.perfect,2)
-  assert.equal(c.f.copyCounts.Spectra,1)
+test('principal pontua • mantém as duas trajetórias, restaura, contabiliza os dois lados e saca uma vez',()=>{
+  const c=fight(),[b,a,z]=fan(c)
+  Object.assign(b,{x:967,vx:600,damage:12});Object.assign(z,{x:444,vx:500,vy:0})
+  c.step(STEP);assert.equal(c.f.goals,1);assert.deepEqual(c.f.balls,[a,z])
+  const d=resume(c),{f,r}=d;const loss=r.hp,hp=f.hp
+  for(let i=0;i<40;i++)d.step(STEP)
+  assert.equal(f.rally,0);assert.equal(f.balls.length,2)
+  Object.assign(f.balls[0],{x:-7,vx:-600,loss:20,expiry:0})
+  Object.assign(f.balls[1],{x:967,vx:600,damage:30,contacts:3})
+  d.step(STEP)
+  assert.equal(f.balls.length,0);assert.equal(loss-r.hp,6);assert.equal(hp-f.hp,10)
+  assert.equal(d.book.dealt,22);assert.equal(d.book.taken,6)
+  for(let i=0;i<88;i++)d.step(STEP)
+  assert.equal(f.balls.length,0)
+  for(let i=0;i<9;i++)d.step(STEP)
+  assert.equal(f.balls.length,1);assert.equal(f.rally,1)
+  assert.equal(f.balls[0].pace,undefined)
 })
-test('Fork conta defesas da principal no duelo. Tempestade exige contato com Swing',()=>{
-  const c=arena(1,{61:2,69:1})
-  c.press()
-  for(let i=0;i<3;i++)c.hit(serve(),240,false,false)
-  assert.deepEqual(count(c),[])
-  c.hit(serve(),240,true,false)
-  const replica=c.f.pending[0]
-  c.returnBall(replica);perfect(c,replica)
-  assert.equal(c.f.hits,4)
-  assert.deepEqual(count(c),['Fork','Fork','Tempestade'])
-  for(let i=0;i<4;i++)c.hit(serve(),240,false,false)
-  assert.equal(c.f.copyCounts.Fork,4)
-})
-test('Cluster dispara no lançamento da principal, armado ou imediato, nunca nas réplicas',()=>{
-  for(const armed of [true,false]){
-    const c=arena(3,{66:1})
-    c.r.energy=100
-    const b=serve();c.f.balls=[b]
-    if(armed)c.drive()
-    perfect(c,b)
-    if(!armed)c.drive()
-    assert.deepEqual(count(c),['Spectra','Cluster','Cluster','Cluster'])
-    c.f.balls.push(...c.f.pending.splice(0))
-    c.r.energy=100;c.drive()
-    assert.equal(c.f.pending.length,0)
-    assert.equal(c.f.copyCounts.Cluster,3)
+test('gol fatal por tempo de cruzamento, empate exato prioriza a principal, sem depender do array',()=>{
+  for(const reverse of [true,false])for(const earlier of [true,false]){
+    const c=fight(),{r,f}=c,[b,a]=fan(c)
+    f.hp=1;r.hp=1
+    Object.assign(b,{x:967,vx:460})
+    Object.assign(a,{x:earlier?-7.5:-7,vx:-460})
+    if(reverse)f.balls.reverse()
+    c.step(STEP);assert.equal(f.end,earlier?'loss':'win')
+    assert.equal(f.balls.length,0);assert.equal(f.pending.length,0)
+    assert.equal(c.book.dealt+c.book.taken,1)
   }
 })
-test('Singularity exige quatro famílias ativas e não reinicia a recarga ao salvar',()=>{
-  let c=arena(3,{0:1,10:1,20:1,70:1})
-  c.f.muted=10;c.f.lock=1;perfect(c)
-  assert.deepEqual(count(c),['Spectra'])
-  c.f.lock=0;perfect(c)
-  c=resume(c);c.f.t=1.499;perfect(c)
-  assert.equal(c.f.copyCounts.Singularity,2)
-  c.f.t=1.5;perfect(c)
-  assert.deepEqual(c.f.copyCounts,{Spectra:1,Singularity:4})
+test('duplo contato e reprocessamento do gol não repetem o efeito',()=>{
+  const c=fight(),b=serve()
+  perfect(c,b);perfect(c,b);assert.equal(c.f.perfect,1)
+  c.point(b,true);const before=c.book.dealt
+  c.point(b,true);c.point(b,false)
+  assert.equal(c.f.goals,1);assert.equal(c.f.misses,0)
+  assert.equal(c.book.dealt,before)
 })
-test('todas as raquetes, chips nos três níveis e regras de arena têm fontes explícitas',()=>{
-  for(const [id] of pads.entries()){
-    const c=arena(id,{})
-    perfect(c)
-    assert.deepEqual(count(c),id===3?['Spectra']:[])
-  }
-  for(const {id,name} of chips)for(let level=1;level<=3;level++){
-    const c=arena(0,{[id]:level}),b=serve()
-    c.random=()=>0;c.f.hits=3;c.f.balls=[b];c.r.energy=100
-    c.press();perfect(c,b);c.drive()
-    const total=id===60?Math.ceil(power(id,level)/100):[61,66,69].includes(id)?power(id,level):0
-    assert.deepEqual(count(c),Array(total).fill(name),name)
-  }
-  for(const [id] of mods.entries()){
-    const c=arena(0,{}),b=ball(479,128,600,0)
-    c.f.rules=[id];integrate(c,b,STEP);perfect(c)
-    assert.deepEqual(count(c),[])
-  }
+test('migração do perfil 1.6.0 • preserva inimigas, chips, estatísticas e pontos',()=>{
+  const c=fight(),f=c.f
+  c.r.chips={60:3,61:1,66:3,67:1,69:2,70:2}
+  c.book.copies=9;f.spectraUsed=true
+  f.balls=[serve(),...['Salva','Fragmentar','Dual Core','Fork','Tempestade','Spectra','Singularity','Cluster'].map(source=>({...serve(),source,clone:true}))]
+  const d=resume(c)
+  assert.deepEqual(d.f.balls.map(b=>b.origin?.skill),[undefined,'burst','split'])
+  assert.deepEqual(d.r.chips,c.r.chips);assert.equal(d.book.copies,9)
+  assert.equal(d.f.spectraUsed,undefined);assert.equal(d.book.dealt,0)
+  assert.equal(d.f.goals,0);assert.equal(d.r.points,0)
 })
-test('os 21 rivais só multiplicam na devolução principal preparada para Fragmentar ou Salva',()=>{
-  for(const {id,pattern} of enemies)for(const key of new Set([...pattern,'split','burst','surge'])){
-    const c=arena(0,{},id)
-    c.f.loaded=key
-    const copy=Object.assign(serve(),{clone:true,contacts:0})
-    c.returnBall(copy)
-    assert.equal(c.f.loaded,key)
-    assert.deepEqual(count(c),[])
-    c.returnBall(serve());c.returnBall(serve())
-    assert.deepEqual(count(c),key==='split'?['Fragmentar']:key==='burst'?['Salva','Salva']:[])
+test('aceleração da troca de ambos os lados, limite, Perfect e Overdrive em colisões rápidas',()=>{
+  const c=arena(3,{},4),b=serve();c.random=()=>.5
+  let prior=0
+  for(let i=0;i<100;i++){
+    for(const x of [LEFT+1,RIGHT-1]){
+      b.x=x;b.y=240;b.vy=0
+      assert.ok(integrate(c,b,STEP))
+      assert.equal(b.vx>0,x===LEFT+1);assert.ok(b.pace>prior&&b.pace<=880)
+      prior=b.pace
+    }
   }
+  const a=serve(),q=serve();c.hit(a,240,true,false);c.hit(q,240,true,true)
+  assert.ok(q.pace>a.pace);assert.equal(q.damage-a.damage,7)
+  c.r.energy=100;c.f.balls=[q];c.drive();assert.equal(q.vx,1460)
+  q.x=RIGHT-9;assert.ok(integrate(c,q,STEP));assert.ok(q.vx<0)
+  assert.equal(q.rallyHits,2)
 })
-test('sinergia completa, origem por cópia, saturação e barreira contra recursão',()=>{
-  const c=arena(3,{0:1,10:1,20:1,60:3,61:3,66:3,69:3,70:3})
-  c.random=()=>0;c.r.energy=100;c.f.hits=3;c.f.balls=[serve()]
-  c.drive();perfect(c,c.f.balls[0])
-  assert.deepEqual(c.f.copyCounts,{Fork:3,Tempestade:3,Spectra:1,'Dual Core':2,Singularity:7,Cluster:7})
-  for(const b of c.f.pending){
-    assert.ok(b.source&&b.clone&&!b.copies&&!b.origins)
-    c.returnBall(b);perfect(c,b)
-  }
-  assert.equal(c.f.hits,4)
-  assert.equal(c.f.pending.length,23)
-  c.r.energy=100;c.f.hits=7;c.f.t=2;c.f.armed=true;perfect(c)
-  assert.equal(c.f.pending.length+1,MAX_BALLS)
-  assert.equal(Object.values(c.f.copyCounts).reduce((s,n)=>s+n,0),MAX_BALLS-1)
+test('desenvolvimento desbloqueia modos sem medalhas e lançamento exige vitórias em sequência',()=>{
+  const p=defaults(),r=newRun('ABERTO',3,4,{endlessMode:true},2)
+  assert.ok(releasePolicy.development)
+  assert.ok(padLocks.every(lock=>ready(p,lock)));assert.ok(r.rare&&r.expanded)
+  assert.equal(parseCode(shareCode(r)).endlessMode,true)
+  assert.deepEqual(p,defaults())
+  releasePolicy.development=false
+  try{
+    assert.ok(levelLocks.every(lock=>ready(p,lock)))
+    assert.equal(padLocks.filter(lock=>ready(p,lock)).length,1)
+    for(let pad=0;pad<4;pad++){
+      const run={pad,sector:3,node:{kind:'boss'},fight:{end:'loss'}}
+      awardClear(p,run);assert.equal(ready(p,padLocks[pad+1]),false)
+      run.fight.end='win';awardClear(p,run)
+      assert.equal(ready(p,padLocks[pad+1]),true)
+    }
+  }finally{releasePolicy.development=true}
 })
 test('cada rival observa, se posiciona, corrige e se recupera sem consumir sorteios extras',()=>{
   const plans=new Set()

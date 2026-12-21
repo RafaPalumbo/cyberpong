@@ -475,7 +475,7 @@ test('HUD sem atalhos de Swing ou Overdrive mantém F e Espaço ativos e documen
   assert.equal(g.get('trigger').textContent,'Overdrive')
 })
 
-test('Spectra sem chips 6 • pausa, retomada e nova rebatida no HTML distribuído',()=>{
+test('Refração da Spectra • pausa, retomada e nova rebatida no HTML distribuído',()=>{
   const p=defaults(),r=p.run=newRun('PAUSA',3)
   r.chips={}
   enterNode(r,route(r)[0][0])
@@ -483,7 +483,7 @@ test('Spectra sem chips 6 • pausa, retomada e nova rebatida no HTML distribuí
   const c=new Battle(r),f=c.f
   f.balls=[ball(LEFT+1,f.y,-580,0)]
   c.press();c.step(STEP)
-  assert.equal(f.balls.length,2)
+  assert.equal(f.balls.length,1)
   f.balls=[ball(LEFT+1,f.y,-580,0)]
   f.cd=f.stop=f.swing=0
   const g=game(JSON.stringify(p))
@@ -491,11 +491,46 @@ test('Spectra sem chips 6 • pausa, retomada e nova rebatida no HTML distribuí
   assert.equal(g.screen(),'pause')
   g.run(60)
   const paused=JSON.parse(g.save()).run.fight
-  assert.equal(paused.spectraUsed,true)
-  assert.deepEqual(paused.copyCounts,{Spectra:1})
+  assert.equal(paused.spectraUsed,undefined)
+  assert.deepEqual(paused.copyCounts,{})
   g.click('resume');g.click('swing');g.run(4);g.click('pause')
   const after=JSON.parse(g.save()).run.fight
   assert.equal(after.perfect,2)
   assert.equal(after.balls.length,1)
-  assert.deepEqual(after.copyCounts,{Spectra:1})
+  assert.deepEqual(after.copyCounts,{})
+})
+test('perfil novo • cinco raquetes, cinco dificuldades, desafios e infinito disponíveis sem medalhas artificiais',()=>{
+  const g=game(null,true)
+  g.click('new')
+  for(let i=0;i<5;i++){
+    assert.doesNotMatch(g.view(),new RegExp('data-action="pad:'+i+'"[^>]*disabled'))
+    g.click('pad:'+i)
+  }
+  g.click('difficulty')
+  for(const [action,n] of [['diff',5],['challenge',3]])for(let i=0;i<n;i++){
+    assert.doesNotMatch(g.view(),new RegExp('data-action="'+action+':'+i+'"[^>]*disabled'))
+    g.click(action+':'+i)
+  }
+  g.click('endlessMode');g.click('begin')
+  const profile=JSON.parse(g.save())
+  const {pad,diff,challenge,endlessMode,rare,expanded}=profile.run
+  assert.deepEqual({pad,diff,challenge,endlessMode,rare,expanded},{pad:4,diff:4,challenge:2,endlessMode:true,rare:true,expanded:true})
+  assert.deepEqual(profile.badges,[])
+  assert.equal(profile.clears,undefined)
+  assert.equal(profile.history.length,0)
+})
+test('Hydra • perfis de teste reproduzíveis, prévia, aplicação, log e restauração de seed',()=>{
+  for(const [seed,name] of [['TESTE14','Leque'],['TESTE86','Pinça'],['TESTE14','Leque']]){
+    const g=game()
+    for(const cmd of ['new','pad:3','difficulty','diff:2'])g.click(cmd)
+    g.events.input({target:{id:'seed',value:seed}})
+    g.click('begin');g.click('node:0')
+    assert.match(g.view(),new RegExp(name))
+    g.click('fight')
+    const profile=JSON.parse(g.save())
+    assert.equal(profile.run.node.foe,13)
+    assert.deepEqual(profile.run.fight.rig,[name==='Leque'?'wideFan':'tight'])
+    const again=game(g.save());again.click('continue');again.click('resume');again.run(31);again.click('pause')
+    assert.deepEqual(JSON.parse(again.save()).run.fight.rig,profile.run.fight.rig)
+  }
 })

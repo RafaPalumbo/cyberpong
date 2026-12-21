@@ -1,3 +1,4 @@
+import {releasePolicy} from './access.js'
 import {equipment,modulesByKey} from './rig.js'
 import {chargeFace} from './charge.js'
 import {rail,updateRail} from './integrity.js'
@@ -36,7 +37,7 @@ function titleScreen(p){
         ${r?navButton('new','bolt','Nova run'):''}
         ${navButton('garage','paint','Personalizar')+navButton('codex','chip','Cyberchips')+navButton('history','history','Histórico')+navButton('settings','settings','Configurações')+navButton('help','help','Como jogar')}
       </nav></div>
-    <footer><span>v1.6.0</span><span class="hints"><kbd>Setas</kbd> Navegar　<kbd>Enter</kbd> Selecionar</span></footer>`
+    <footer><span>v1.6.1</span><span class="hints"><kbd>Setas</kbd> Navegar　<kbd>Enter</kbd> Selecionar</span></footer>`
 }
 function frame(title,sub,inside,tail='',cls='',extra='',index=''){
   return `<section class="sheet ${cls}"><header><div>${sub?cap(sub):''}<h1>${displayFace(title)}${index?'<b>'+index+'</b>':''}</h1></div>${extra}</header>${inside}${tail?'<div class="actions">'+tail+'</div>':''}</section>`
@@ -47,7 +48,7 @@ function setup({draft:d,p}){
   const [name,style,hp,h,speed,id,tip]=pads[d.pad]
   const list=pads.map(([name,kind],i)=>{
     const locked=!ready(p,padLocks[i])
-    return action('pad:'+i,`${padImage(i)}<span>${name}<small>${locked?badgeName(padLocks[i]):kind}</small></span>${locked?icon('lock'):''}`,'pad-option '+(i===d.pad?'selected':''),locked)
+    return action('pad:'+i,`${padImage(i)}<span>${name}<small>${locked?'Vença com '+pads[i-1][0]:kind}</small></span>${locked?icon('lock'):''}`,'pad-option '+(i===d.pad?'selected':''),locked)
   }).join('')
   return frame('Raquete','Nova run',`<div class="showroom" style="--hue:${padColors[d.pad]}"><div class="hangar-list">${list}</div>
     ${vessel(d.pad)}<div class="specs">${cap(style)}<h2>${displayFace(name)}</h2><p>${tip}</p>
@@ -63,17 +64,17 @@ function difficulty({draft:d,p}){
   return frame('Dificuldade',pads[d.pad][0],`<div class="run-options"><div class="ranks">${ranks}</div>
     <div class="mission"><h2>${displayFace(levels[d.diff])}</h2><p>${descriptions[d.diff]}</p>
     <h3>Desafio</h3><div class="tabs">${challenges.map((name,i)=>{
-      const key=['','clear','elite'][i],locked=!ready(p,key)
-      return action('challenge:'+i,(locked?icon('lock'):'')+name.split(' •')[0],d.challenge===i?'selected':'',locked,locked?badgeName(key):'')
+      return action('challenge:'+i,name.split(' •')[0],d.challenge===i?'selected':'')
     }).join('')}</div>
-    <p>${['Três setores com as regras originais.','Três espaços fixos e 100 CR iniciais.','Cada gol inimigo causa 5 de dano extra.'][d.challenge]}</p>
-    <div class="seedline"><label for="seed">${icon('seed')} Seed</label><input id="seed" spellcheck="false" maxlength="29" value="${escText(d.seed)}" placeholder="Aleatória">${action('random',icon('reset')+' Sortear','sub')}</div>
+    <p>${[d.endlessMode?'Avance sem parar após o setor 3.':'Três setores com as regras originais.','Três espaços fixos e 100 CR iniciais.','Cada gol inimigo causa 5 de dano extra.'][d.challenge]}</p>
+    <div class="line"><span>Modo infinito</span><button role="switch" aria-checked="${!!d.endlessMode}" aria-label="Modo infinito" data-action="endlessMode" class="switch"><i></i></button></div>
+    <div class="seedline"><label for="seed">${icon('seed')} Seed</label><input id="seed" spellcheck="false" maxlength="30" value="${escText(d.seed)}" placeholder="Aleatória">${action('random',icon('reset')+' Sortear','sub')}</div>
     <small>Cole uma seed compartilhada para repetir a configuração.</small>
     ${p.run?'<p class="warn">Iniciar encerra a run salva.</p>':''}</div></div>`,big('begin','Iniciar run'),'mission-screen',backButton())
 }
 // Suggested pairings are navigation aids, never extra effect triggers.
 const linksByChip=[
-  [60,67,61,66,69,70],[10,16,29,79],[2,5,19,25,31,42,48,60,71],
+  [60,67,42,70],[61,52,69],[66,20,47],[10,16,29,79],[2,5,19,25,31,42,48,60,71],
   [0,28,62,63,64,65,68],[7,17,20,26,40,47,66,78],[12,19,45,65,70],
   [4,55,57,58,69,71,72],[1,3,35,41,48,68,79],[30,32,33,36,37,38,46],
   [8,11,15,49],[9,23,52,59],[21,74,47],[22,25,28,78],[13,18,24,34,39],
@@ -85,10 +86,6 @@ const roman=['','I','II','III']
 // Compare only the stat that changes. Keep the conditions visible once.
 function changeLine(id,base,n){
   const value=k=>String(power(id,k)).replace('.',',')
-  if(id===60){
-    const chance=k=>power(id,k)<100?value(k)+'%':('1 garantida + '+(power(id,k)%100)+'%')
-    return 'Por Perfect na bola principal '+(base===2?'uma cópia garantida e chance de outra <span class="delta">'+(power(id,base)%100)+'% para '+(power(id,n)%100)+'%</span>':'<span class="delta">'+chance(base)+' para '+chance(n)+'</span>')
-  }
   const before=value(base),after=value(n)
   const suffix=chips[id].description.includes('#%')?'%':''
   return chips[id].description.replace('#'+suffix,'<span class="delta">'+before+suffix+' para '+after+suffix+'</span>')
@@ -174,7 +171,7 @@ function brief(r){
   return frame(e.name,kinds[n.kind]+' · '+arenas[n.arena],`<div class="briefing" style="${sceneStyle(n.arena)}">
     <div class="arena-scene">${vessel(-1,botImage(n.foe))}</div>
     <div class="report"><h3>Habilidades</h3>
-    ${pattern(r).filter(id=>id!=='cloak'||!parts.includes('veil')).map(id=>`<p><b>${moves[id][0]}</b> ${id==='cloak'?(n.foe===3?'Invisível por 2,1 s.':'Invisível por 1,7 s.')+' Recarga de 10 s. Siga a bola.':moves[id][1]}</p>`).join('')}
+    ${pattern(r).filter(id=>id!=='cloak'||!parts.includes('veil')).map(id=>`<p><b>${moves[id][0]}</b> ${id==='cloak'?(n.foe===3?'Invisível por 2,1 s.':'Invisível por 1,7 s.')+' Recarga de 6,6 s. Siga a bola.':moves[id][1]}</p>`).join('')}
     <h3>Especializações</h3><div class="rig-list">${parts.map(key=>{
       const [,kind,title,effect]=modulesByKey[key]
       return `<div><small>${kind}</small><p><b>${title}</b>${effect}</p></div>`
@@ -244,7 +241,7 @@ function summaryView(r,historyIndex=-1,phase=r.phase){
     <div class="sum-score"><small>Pontuação final</small><strong>${formatScore(r.points)}</strong></div></div>`
   const data=`<div class="breakdown">
     <div class="run-values">
-    ${statsBlock('medal','Desempenho',[['Adversários derrotados',stats.wins],['Chefes derrotados',book?.bosses],['Maior combo',stats.combo],['Perfect Hits',stats.perfect],['Overdrives',stats.drives],['Bolas duplicadas',book?.copies]])}
+    ${statsBlock('medal','Desempenho',[['Adversários derrotados',stats.wins],['Chefes derrotados',book?.bosses],['Maior combo',stats.combo],['Perfect Hits',stats.perfect],['Overdrives',stats.drives],book?.copies?['Cópias anteriores',book.copies]:['Réplicas devolvidas',book?.returnedEchoes??0]])}
     ${statsBlock('swing','Impacto',[['Dano causado',book?.dealt],['Maior golpe',book?.peak],['Dano recebido',book?.taken],['Vida recuperada',book?.healed],['Créditos obtidos',book?.earned],['Créditos gastos',book?.spent]])}
     ${defeated.length?`<div class="cleared"><h3>Vitórias</h3>${defeated.join(' · ')}</div>`:''}
     </div>
@@ -278,7 +275,7 @@ function libraryView({p,filter=-1,inspect}){
   <aside class="sample">${chipBody(id,1)}
   ${[2,3].map(n=>`<p class="upgrade"><b>${roman[n]}</b>${describe(id,n)}</p>`).join('')}
   ${partners(id).length?'<small>Combina com</small><div class="partners">'+partners(id).slice(0,4).map(k=>action('related:'+k,sprite(k),'',false,chips[k].name)).join('')+'</div>':''}
-  <span>${p.seen.includes(id)?'Instalado antes':[70,78].includes(id)&&!p.boss?'Derrote um chefe para liberar':'Por descobrir'}</span></aside></div>`,'','codex',backButton())
+  <span>${p.seen.includes(id)?'Instalado antes':[70,78].includes(id)&&!releasePolicy.development&&!p.boss?'Derrote um chefe para liberar':'Por descobrir'}</span></aside></div>`,'','codex',backButton())
 }
 export function page(ui){
   const {p,screen}=ui,r=p.run
@@ -308,9 +305,11 @@ export function page(ui){
     <h2>Swing e Perfect Hit</h2><p>Pressione F, clique, toque em Swing ou use A para ampliar o alcance. Acerte no último instante, a menos de ${tuning.perfectReach} pixels da raquete, para causar mais dano e ganhar ${tuning.energy[2]} de energia. Perfeitos e combos pagam até ${economy.skillBudget} CR por duelo. Chips de combate rendem até mais ${economy.chipBudget} CR.</p>
     <h2>Contra-ataques</h2><p>O rival ganha energia ao devolver a bola. Um arco rosa mostra o Swing defensivo. Ele pode gastar 78 EN para contra-atacar com Overdrive. O alerta amarelo antecede a habilidade. Quando aparecer CORTE, proteja a altura do marcador de saída. Em trocas longas, a raquete rival perde mobilidade.</p>
     <h2>Overdrive</h2><p>Quando a barra ficar amarela, pressione Espaço, use o botão direito, toque na barra ou aperte X. O disparo acelera as bolas que já voltam ao inimigo. Se nenhuma estiver indo, ele fica armado para a próxima rebatida da bola principal. A barra fica rosa. Pressione de novo para cancelar. A partir do quarto Overdrive defendido na mesma troca, o rival sofre ${tuning.overload} de dano por disparo defendido.</p>
-    <h2>Multiball</h2><p>Spectra — ${pads[3][6]} Dual Core é independente e tenta duplicar em cada Perfect da bola principal. Réplicas têm núcleo vazado, duram até 5,6 s ou 3 defesas e não se multiplicam. A primeira causa 32% de dano. O leque inteiro chega a 58% da força da melhor réplica. Reação em Cadeia amplia esse teto. Rebater réplicas rende até 6 de energia por troca, sem combo, cura ou créditos.</p>
+    <h2>Refração</h2><p>Spectra · ${pads[3][6]}</p>
+    <h2>Réplicas inimigas</h2><p>Só rivais com Fragmentar ou Salva criam réplicas de núcleo vazado. Devolva-as para causar dano reduzido e ganhar até 6 EN por troca. Elas não ativam combos, cura ou créditos. Após três defesas ou 5,6 s, o voo atual é o último. Mesmo após um gol da principal, o saque aguarda todas as réplicas. Vale o primeiro golpe fatal.</p>
+    <p>A bola ganha velocidade a cada rebatida. O Perfect acelera mais. O saque seguinte reinicia o ritmo.</p>
     <h2>Rede do setor</h2><p>As conexões ciano levam aos nós disponíveis. Caminhos apagados ficaram para trás. O cofre oferece duas opções de chip, mas passa longe da loja e do reparo. Todos os caminhos terminam no chefe.</p><h2>Monte sua build</h2><p>Vença três setores. Sua vida e energia passam de um duelo a outro. Escolha um chip por vitória e combine duplicatas até o nível 3. Nas lojas, compre kits (Q ou LB) e células (E ou RB). Use Esc ou Start para pausar. O progresso é salvo neste navegador.</p>
-    <p>Cada bloco representa 10% de integridade. Um escudo bloqueia uma bola principal ou o grupo de réplicas da troca. O limite é de 5. Críticos acima de 100% convertem cada 10 pontos excedentes em +6,5% de dano. Danos seguidos têm 0,65 s de proteção. Chefes mudam de padrão ao perder um e dois terços de vida. Acompanhe os avisos amarelos.</p></div>`,'','medium',backButton())
+    <p>Cada bloco representa 10% de integridade. Um escudo bloqueia uma bola principal ou o grupo de réplicas de um mesmo lançamento. O limite é de 5. Críticos acima de 100% convertem cada 10 pontos excedentes em +6,5% de dano. Danos seguidos têm 0,65 s de proteção. Chefes mudam de padrão ao perder um e dois terços de vida. Acompanhe os avisos amarelos.</p></div>`,'','medium',backButton())
     case 'fight':return ''
     default:throw Error('Tela desconhecida '+screen)
   }
@@ -338,11 +337,12 @@ export function updateHud(c){
   write('condition',status)
   write('score',String(r.points).padStart(7,'0'))
   write('streak','COMBO ×'+f.combo)
-  write('status',(f.freeze?'CONGELADO':f.cloak?'OCULTO':f.partUntil>f.t?modulesByKey[f.part][2]:f.brain.swing?'SWING':f.loaded?moves[f.loaded][0]:f.guard?'ESCUDO':f.boss?'FASE '+f.phase:kinds[r.node.kind])+' · '+Math.floor(f.brain.en)+' EN')
+  const activeParts=f.rig.filter(key=>f.signals?.[key]>f.t).map(k=>modulesByKey[k][2])
+  write('status',(f.freeze?'CONGELADO':f.cloak?'OCULTO':activeParts.length?activeParts.join(' · '):f.brain.swing?'SWING':f.loaded?moves[f.loaded][0]:f.guard?'ESCUDO':f.boss?'FASE '+f.phase:kinds[r.node.kind])+' · '+Math.floor(f.brain.en)+' EN')
   const copies=f.labelUntil>f.t?f.volleyLabel:''
   document.getElementById('balance').hidden=!!copies
   write('balance',r.cash+' CR · '+(r.node.kind==='trial'?trials[r.node.trial]+' · '+Math.floor(f.t)+'s':f.perfect+' PERFECT'))
-  write('origins',copies?'Cópias · '+copies:'')
+  write('origins',copies?'Rival · '+copies:'')
   const button=id=>document.querySelector('[data-action="'+id+'"]')
   for(const [id,label] of [['med','Q · Kit'],['cell','E · Cél']]){
     const el=button(id)

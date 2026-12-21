@@ -1,3 +1,4 @@
+import {notifyCourt,drawCalls} from './callouts.js'
 import {bossTitle,bossPower,bossShatter} from './cinema.js'
 import {veilAlpha} from './rig.js'
 import {rivalSwing} from './rival.js'
@@ -7,7 +8,6 @@ import {chassis} from './foes.js'
 import {ambience,drawOpponent} from './scenery.js'
 import {trailColors,playerArt,fitCanvas,hitStyle} from './garage.js'
 import {tints,clamp,moves} from './world.js'
-import {chips} from './chips.js'
 import {shader,courtLight} from '../assets/shaders/field.js'
 const cyan='#33fff0',pink='#ff4584',yellow='#ffdf65',ice='#fffaff'
 export class Render {
@@ -33,15 +33,16 @@ export class Render {
     this.reset()
   }
   resize(){this.scale=fitCanvas(this.canvas,960,480)}
-  reset(){this.breakTime=0;this.skipTitle=false;this.impact=0;this.fx=[];this.ripples=[];this.texts=[];this.trails=new WeakMap();this.shake=0}
+  reset(){this.prelude=0;this.breakTime=0;this.skipTitle=false;this.impact=0;this.fx=[];this.ripples=[];this.texts={};this.trails=new WeakMap();this.shake=0}
   event(type,x,y,label){
     if(type==='return')this.impact=.14
     if(type==='attack'&&label===moves.cloak[0])return
-    if(type==='synergy'){x=220;y=140;label='SINERGIA'}
+    if(type==='synergy'){x=220;y=140;label='Sinergia'}
     if(x==null||type==='swing')return
     const big=['crit','drive','goal','damage','win','loss','phase','synergy','perfect'].includes(type)
     const color=['damage','loss','attack','return'].includes(type)?pink:['crit','perfect','phase'].includes(type)?yellow:cyan
-    if(label)this.texts.push({x:clamp(x,130,830),y:clamp(y,88,450),label,color,t:0})
+    notifyCourt(this.texts,type,x,label)
+    if(type==='module')return
     if(big)this.shake=type==='drive'?10:5
     if(this.opts.strike===3&&['hit','crit','perfect'].includes(type))return
     if(type!=='bounce')this.ripples.push({x,y,t:0,color,big,hit:['hit','crit','perfect'].includes(type)})
@@ -58,13 +59,6 @@ export class Render {
     const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
     const ring=(x,y,r,color,w=2)=>{
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke()
-    }
-    const text=(s,x,y,col=ice,size=18)=>{
-      const pixels=Math.max(12,Math.round(size*scale))
-      ctx.save()
-      ctx.scale(1/scale,1/scale);x=Math.round(x*scale);y=Math.round(y*scale)
-      ctx.font='700 '+pixels+'px CPMono, monospace';ctx.textAlign='center'
-      ctx.lineWidth=4*scale;ctx.lineJoin='round';ctx.strokeStyle='#080926';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y);ctx.restore()
     }
     const sprite=(name,...args)=>{if(this.images[name].naturalWidth)ctx.drawImage(this.images[name],...args)}
     const has=id=>f.rules.includes(id)
@@ -120,6 +114,7 @@ export class Render {
     if(f.cd)rect(22,f.y+f.ph/2+4,28*f.cd/tuning.cd,3,yellow)
     const rival=this.opponents[r.node.foe]
     const alpha=veilAlpha(f,r.node.foe),broken=f.boss&&f.end==='win'
+    const clock=f.t+.86-this.prelude
     const introduction=f.boss&&!still&&!this.opts.skipIntro&&!this.skipTitle&&f.t<1.19&&!f.balls.length&&!f.end&&rival?.naturalWidth
     if(broken){
       this.breakTime+=dt
@@ -135,7 +130,6 @@ export class Render {
       ctx.ellipse(912,f.ey,rivalSwing.reach+7,f.eh/2+rivalSwing.height,0,1.72,4.56)
       ctx.stroke()
     }
-    if(f.warn)text('!  '+moves[f.warn][0].toUpperCase()+'  '+f.cool.toFixed(1),750,top+33,yellow,17)
     if(f.warn==='cut'||f.loaded==='cut'||f.balls.some(b=>b.cut)){
       const x=foesConfig.cutX
       for(let y=top;y<bottom-9;y+=15)rect(x,y,2,8,yellow)
@@ -148,9 +142,7 @@ export class Render {
         rect(50,exit-1,18,2,yellow)
       }
     }
-    if(f.brain.volley>=6)text('FADIGA',834,bottom-18,ice,12)
-    if(f.lock)text('BLOQUEIO  '+chips[f.muted].name,216,top+32,pink,16)
-    if(!introduction&&!f.balls.length&&!f.end)text(f.serve>1?'PREPARE-SE':'SAQUE',480,232,ice,27)
+    drawCalls(ctx,c,this.texts,dt,still,introduction)
     for(const b of f.balls){
       let path=this.trails.get(b)
       if(!path){path=[];this.trails.set(b,path)}
@@ -170,7 +162,7 @@ export class Render {
       ctx.fillStyle=b.clone?'#111434':ice;ctx.beginPath();ctx.arc(b.x,b.y,8,0,Math.PI*2);ctx.fill()
       if(b.clone){
         ring(b.x,b.y,5,ice,1.5)
-        if(b.expiry-f.t<.7)ctx.globalAlpha*=.6
+        if(b.expiry-f.t<.7||b.contacts>=3)ring(b.x,b.y,12,ice,1)
       }
       ring(b.x,b.y,9,color,b.od?4:2);ctx.shadowBlur=0;ctx.globalAlpha=1
     }
@@ -189,13 +181,8 @@ export class Render {
       sprite('spark',Math.min(7,Math.floor(p.t*25))*32,0,32,32,p.x-size/2,p.y-size/2,size,size)
     }
     this.ripples=this.ripples.filter(p=>p.t<.32)
-    for(const p of this.texts){
-      p.t+=dt;ctx.globalAlpha=clamp((.72-p.t)*3,0,1)
-      text(p.label,p.x,p.y-p.t*66-19,p.color,23)
-    }
-    this.texts=this.texts.filter(p=>p.t<.72)
     ctx.globalAlpha=1
-    if(introduction)bossTitle(ctx,c,rival)
+    if(introduction)bossTitle(ctx,c,rival,clock)
     ctx.restore()
     if(this.opts.crt&&this.shader){
       try{this.shader(f)}catch{this.fallback()}

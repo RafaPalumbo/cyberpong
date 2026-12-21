@@ -54,7 +54,7 @@ test('a barreira não reinicia com outra recarga, inclusive após retomar',()=>{
   assert.equal(migrated.f.barrier,2.4);assert.equal(migrated.f.shields,5)
   assert.deepEqual(migrated.r.chips,build)
 })
-test('Precisão III sozinha não garante crítico, excesso combinado tem retorno e Dual Core mantém a fração',()=>{
+test('Precisão III sozinha não garante crítico, excesso combinado tem retorno e Dual Core não muda a chance',()=>{
   for(const extra of [0,3]){
     const c=setup({...build,41:extra,60:3})
     let count=0,two=0
@@ -63,9 +63,9 @@ test('Precisão III sozinha não garante crítico, excesso combinado tem retorno
       if(b.crit)count++
       if(c.f.pending.length===2)two++
       c.f.pending=[]
-      if(extra)assert.ok(Math.abs(b.damage-45*1.65*(1+.095*.65))<1e-8)
+      if(extra)assert.ok(Math.abs(b.damage-(45+(i?28:0))*1.65*(1+.095*.65))<1e-8)
     }
-    assert.ok(two>2100&&two<2550,two)
+    assert.equal(two,0)
     if(extra)assert.equal(count,6000)
     else assert.ok(count>4800&&count<5110,count)
   }
@@ -121,6 +121,7 @@ test('a IA cancela ameaças obsoletas e respeita energia, fase, aviso e alcance'
     const c=setup(build,4,e.id),f=c.f
     assert.ok(pattern(c.r).every(key=>foesConfig.costs[key]>0))
     if(e.id>=15)assert.equal(new Set(bosses[e.id-15].phases).size,3)
+    f.until={reserve:10} // isolate the energy test from Reserva
     f.brain.en=0;f.balls=[ball(340,184,580,30)]
     for(let i=0;i<80;i++)cpu(c,STEP)
     assert.equal(f.warn,'')

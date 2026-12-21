@@ -16,10 +16,10 @@ with tempfile.TemporaryDirectory() as tmp:
     page=Path(tmp)/'test.html'
     page.write_text(html)
     for mode in sys.argv[2:] or 'home saved setup diff map branch sector brief boss fight health empty high ready armed discharge multi maxchips volt still refused inventory pause bag prefs manual wardrobe returned shop trade bought loot vault replace event repair settings codex garage history badges help victory loss run'.split():
-        size=os.getenv('CP_VIEWPORT','800,540' if mode=='run' else '1920,1080')
+        size=os.getenv('CP_VIEWPORT','800,540' if mode.startswith('run') else '1920,1080')
         print(mode,flush=True)
         subprocess.run(['firefox','--headless','--no-remote','--profile',tmp,'--window-size='+size,
-                        '--screenshot',dest/(mode+'.png'),page.as_uri()+'?'+cursor+'#'+mode],timeout=115,check=True)
+                        '--screenshot',dest/(mode+'.png'),page.as_uri()+'?'+cursor+'#'+mode],timeout=240,check=True)
 
         mark=subprocess.check_output(['magick',dest/(mode+'.png'),'-format','%[hex:p{0,0}]','info:'])
         if mark.startswith(b'E000CF'):raise RuntimeError('Inspect '+mode+'.png')

@@ -79,10 +79,30 @@ window.addEventListener('load',()=>{
       button('new');button('pad:3')
       if(scene==='setup')return
       button('difficulty');button('diff:2')
-      $('seed').value='NEON';$('seed').dispatchEvent(new Event('input',{bubbles:true}))
+      $('seed').value=scene==='hydra'?'TESTE'+testMode.split('-')[1]:'NEON';$('seed').dispatchEvent(new Event('input',{bubbles:true}))
       if(scene==='diff')return
       button('begin')
       const r=p.run
+      if(scene==='hydra'){
+        button('node:0')
+        const expected=testMode.split('-')[1]==='14'?'wideFan':'tight'
+        if(r.node.foe!==13||!view.textContent.includes(modulesByKey[expected][2]))throw Error('Hydra preview')
+        button('fight')
+        const f=battle.f
+        const log=[]
+        battle.onModule=ev=>log.push(ev)
+        for(let i=0;i<120*240&&!f.end;i++){
+          const inbound=f.balls.filter(b=>b.vx<0).sort((a,b)=>a.x-b.x)[0]
+          if(inbound?.x<95&&inbound.x>55)battle.press()
+          battle.step(STEP,{y:inbound?inbound.y+(inbound.y>240?-16:16):240})
+          if(f.balls.some(b=>b.clone&&b.origin.foe!==13))throw Error('Unexpected copy')
+          if(i%240===0)painter.draw(battle,1/60)
+        }
+        if(!f.end||!log.length||log.some(ev=>ev.key!==expected)||!f.copyCounts.Salva)throw Error('Hydra activation')
+        if(f.balls.length||battle.book.copies)throw Error('Ball after end')
+        document.body.dataset.cues=JSON.stringify({seed:r.seed,expected,log,created:f.copyCounts.Salva,score:r.points,t:f.t,result:f.end})
+        updateHud(battle);painter.draw(battle,.17);return
+      }
       if(['intro','broken','change','hidden','cloak','skipintro','dossier'].includes(scene)){
         const foe=scene==='cloak'||scene==='hidden'?3:15+Number(testMode.split('-')[1]||0)
         r.step=4;r.path=route(r).slice(0,4).map(row=>row[0].id)
@@ -107,8 +127,20 @@ window.addEventListener('load',()=>{
           }
           if(scene==='hidden'&&veilAlpha(f,3)!==0)throw Error('No optical cloak')
         }
-        updateHud(battle);painter.draw(battle,scene==='broken'?.29:0)
+        updateHud(battle);painter.draw(battle,scene==='broken'?.29:.12)
         return
+      }
+      if(scene==='call'){
+        button('node:0');button('fight')
+        const f=battle.f
+        for(let j=0;j<32;j++)battle.step(STEP)
+        if(testMode!=='call-serve'){
+          const b=ball(LEFT+1,250,-590,0)
+          f.balls=[b];battle.press();battle.step(STEP)
+          if(testMode==='call-drive'){battle.gain(100);battle.drive()}
+          if(testMode==='call-alert'){f.warn='split';f.cool=.22}
+        }
+        updateHud(battle);painter.draw(battle,.14);return
       }
       if(scene==='spectra'){
         r.chips={}
@@ -119,11 +151,11 @@ window.addEventListener('load',()=>{
           f.cd=f.stop=f.swing=0
           button('swing')
           battle.step(STEP)
-          if(f.perfect!==count||f.balls.length!==balls||f.copyCounts.Spectra!==1)
+          if(f.perfect!==count||f.balls.length!==balls||Object.keys(f.copyCounts).length)
             throw Error('Spectra '+count+' '+f.perfect+' '+f.balls.length)
           updateHud(battle);gauge.sync(battle);painter.draw(battle,0)
         }
-        perfect(1,2)
+        perfect(1,1)
         if(testMode==='spectra-first'){
           for(let i=0;i<49;i++)battle.step(STEP)
           painter.draw(battle,0)
@@ -133,7 +165,7 @@ window.addEventListener('load',()=>{
         button('pause')
         if(ui.screen!=='pause'||visibleStage())throw Error('Pause')
         button('resume')
-        if(battle.f!==f||!f.spectraUsed)throw Error('Resume')
+        if(battle.f!==f||f.spectraUsed)throw Error('Resume')
         perfect(3,1)
         for(let i=0;i<49;i++)battle.step(STEP)
         painter.draw(battle,0)
@@ -166,8 +198,9 @@ window.addEventListener('load',()=>{
         const f=battle.f
         f.shields=2;f.hp=Math.round(f.max*(scene==='health'?.18:.63));f.combo=4;r.points=12800
         if(scene==='multi'){
-          f.balls=[ball(LEFT+1,f.y,-580,0)];f.pending.length=0
-          battle.hit(f.balls[0],f.y,true,true)
+          f.balls=[ball(RIGHT-1,240,580,0)];f.pending.length=0
+          f.loaded='burst';f.skills=['burst'];f.ey=240
+          battle.returnBall(f.balls[0])
           f.balls.push(...f.pending.splice(0))
           for(let j=0;j<52;j++)battle.step(STEP,{y:240})
         }
@@ -226,6 +259,22 @@ window.addEventListener('load',()=>{
       if(scene==='event')r.node.event=3
       show(scene);return
     }
+    const musicTrail=[]
+    if(testMode==='run-audio'){
+      opts.muted=false;sound.init();clearInterval(sound.timer)
+      const cue=sound.cue.bind(sound)
+      sound.cue=(screen,owner)=>{
+        const old=sound.current
+        cue(screen,owner)
+        if(old&&old!==sound.current&&old.voices.size)throw Error('Overlapping notes')
+        sound.tick()
+        if(screen==='pause'&&sound.current)throw Error('Still playing')
+        if(owner&&(!sound.current||sound.current.owner!==owner||sound.current.index===0))throw Error('Wrong combat channel')
+        if(owner&&sound.current.index!==sound.choose())throw Error('Wrong combat theme')
+        if(screen==='shop'&&sound.current?.index!==7)throw Error('Wrong shop theme')
+        musicTrail.push([screen,sound.song])
+      }
+    }
     button('new');button('difficulty');button('diff:0');$('seed').value='WIN'
     $('seed').dispatchEvent(new Event('input',{bubbles:true}));button('begin')
     const r=p.run
@@ -261,6 +310,13 @@ window.addEventListener('load',()=>{
       const before=JSON.stringify(r.book)
       button('finish');button('history');button('summary:0')
       if(ui.screen!=='summary'||JSON.stringify(p.history[0].book)!==before)throw Error('Missing history')
+      return
+    }
+    if(testMode==='run-audio'){
+      const battles=musicTrail.filter(([k])=>k==='fight')
+      if(battles.length!==13||musicTrail.at(-1)[1]!==12||battles[0][1]!==battles[1][1])throw Error('Missing fight or victory cue')
+      if(battles.slice(2).some((v,j)=>v[1]===battles[j+1][1]))throw Error('Repeated consecutive battle')
+      document.body.dataset.cues=JSON.stringify(musicTrail)
       return
     }
     if(testMode!=='run')throw Error('Missed '+testMode)

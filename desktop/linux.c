@@ -140,7 +140,7 @@ int main(int argc,char **argv){
     Handle icon=app_icon();
     if(!icon){fputs("Erro ao ler o ícone.\n",stderr);return 1;}
     if(!strcmp(option,"--check")||!strcmp(option,"--self-test")){
-        printf("Cyber Pong 1.6.0 / WebKitGTK %u.%u / %zu bytes / icon %d px\n",
+        printf("Cyber Pong 1.6.1 / WebKitGTK %u.%u / %zu bytes / icon %d px\n",
             webkit_get_major_version(),webkit_get_minor_version(),strlen(page),gdk_pixbuf_get_width(icon));
         g_object_unref(icon);
         return !strcmp(option,"--self-test")?diagnostic():0;
@@ -154,7 +154,10 @@ int main(int argc,char **argv){
     webkit_settings_set_enable_webaudio(settings,1);
     webkit_settings_set_enable_html5_local_storage(settings,1);
     webkit_settings_set_enable_fullscreen(settings,1);
-    int software=!strcmp(option,"--software");
+    // With no graphics device forced compositing can leave WebKit surfaces
+    // white or missing images on an X11 software-only display.
+    int software=!strcmp(option,"--software") ||
+        (access("/dev/dri",F_OK)!=0 && access("/dev/nvidia0",F_OK)!=0);
     webkit_settings_set_enable_webgl(settings,0);
     webkit_settings_set_hardware_acceleration_policy(settings,software?2:0);
     gtk_window_set_title(window,"Cyber Pong: Reboot");

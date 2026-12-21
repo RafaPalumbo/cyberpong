@@ -1,10 +1,11 @@
+import {orchestra,arrange,voice} from './music.js'
 import {signatures} from './cinema.js'
 import {score,fx,chords} from '../assets/audio/score.js'
-const playlist=[1,3,4,5,6]
+const playlist=[1,3,4,5,6,8]
 export class Sound {
   constructor(opts){
-    this.opts=opts;this.cool={};this.song=0;this.step=0;this.screen='home'
-    this.tracks=new WeakMap();this.last=-1;this.current=null;this.outgoing=null
+    this.opts=opts;this.cool={};this.song=0;this.step=0;this.screen='home';this.battle=null
+    this.tracks=new WeakMap();this.last=-1;this.current=null;this.transport=new WeakMap()
   }
   init(){
     if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});return}
@@ -18,6 +19,7 @@ export class Sound {
     this.noise=a.createBuffer(1,Math.floor(a.sampleRate*.4),a.sampleRate)
     const data=this.noise.getChannelData(0)
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+    this.bank=orchestra(a)
     this.sync();this.switchTo(this.choose())
     this.timer=setInterval(()=>this.tick(),36)
   }
@@ -26,45 +28,52 @@ export class Sound {
     if(this.ctx)this.switchTo(this.choose())
   }
   choose(){
-    const battle=this.battle
-    if(!battle)return this.screen==='shop'?7:0
-    if(battle.f.boss){this.last=2;return 2}
-    if(!this.tracks.has(battle)){
-      const r=battle.r
-      const preferred=[1,4,5,6,4,3][r.node.arena]
-      const start=playlist.indexOf(preferred)
-      let i=(start+r.sector-1+Math.floor(r.stats.wins/3))%5
-      if(playlist[i]===this.last)i=(i+1)%5
-      this.last=playlist[i];this.tracks.set(battle,this.last)
+    const b=this.battle
+    if(!b){
+      if(this.screen==='pause')return -1
+      if(this.screen==='victory')return 12
+      if(this.screen==='loss')return 13
+      if(this.screen==='shop')return 7
+      if(['map','brief'].includes(this.screen))return 9
+      if(['event','repair','vault','loot','replace'].includes(this.screen))return 14
+      return 0
     }
-    return this.tracks.get(battle)
+    if(b.f.boss)return [2,10,11,2,11,10][b.r.node.foe-15]??2
+    if(!this.tracks.has(b)){
+      const r=b.r
+      let i=(r.node.arena+r.sector-1+Math.floor(r.stats.wins/3))%playlist.length
+      if(playlist[i]===this.last)i=(i+1)%playlist.length
+      this.last=playlist[i];this.tracks.set(b,this.last)
+    }
+    return this.tracks.get(b)
   }
-  // Each arrangement owns its delay loop and bus. Retire both dry and wet signals.
-  cut(channel){
-    if(!channel)return
-    for(const node of channel.nodes)node.disconnect?.()
-    channel.voices.clear()
+  retire(){
+    const old=this.current
+    if(!old)return
+    // Sever every route to the speakers (including echo) before starting a track.
+    this.current=null
+    for(const node of old.nodes)node.disconnect?.()
+    for(const s of old.voices){
+      s.onended=null
+      try{s.stop(this.ctx.currentTime)}catch{}
+      s.disconnect?.()
+    }
+    old.voices.clear()
+    if(old.owner)this.transport.set(old.owner,this.step)
   }
   switchTo(index){
-    if(this.current?.index===index)return
-    const a=this.ctx,t=a.currentTime,fade=.36
-    this.cut(this.outgoing)
-    this.outgoing=this.current
-    if(this.outgoing){
-      const old=this.outgoing
-      old.until=t+fade
-      old.mix.gain.cancelScheduledValues?.(t)
-      old.mix.gain.setValueAtTime(Math.min(1,Math.max(0,(t-old.born)/fade)),t)
-      old.mix.gain.linearRampToValueAtTime(0,t+fade)
-      for(const source of old.voices)source.stop(t+fade)
-    }
+    if(index===this.current?.index&&this.current.owner===this.battle)return
+    this.retire()
+    this.song=index
+    if(index<0)return
+    const a=this.ctx,t=a.currentTime
     const bus=a.createGain(),mix=a.createGain(),delay=a.createDelay(),wet=a.createGain()
-    delay.delayTime.value=45/score[index].bpm;wet.gain.value=score[index].room
+    delay.delayTime.value=45/score[index].bpm;wet.gain.value=.145
     bus.connect(mix);bus.connect(delay);delay.connect(wet);wet.connect(mix);wet.connect(delay)
     mix.connect(this.music)
-    mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(1,t+fade)
-    this.current={bus,mix,index,born:t,voices:new Set(),nodes:[bus,delay,wet,mix]}
-    this.song=index;this.when=t+.008;this.step=0
+    mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(1,t+.055)
+    this.current={bus,mix,index,owner:this.battle,voices:new Set(),nodes:[bus,delay,wet,mix]}
+    this.when=t+.004;this.step=this.transport.get(this.battle)||0
   }
   sync(){
     if(!this.ctx)return
@@ -85,10 +94,7 @@ export class Sound {
     gain.gain.setValueAtTime(.0001,time)
     gain.gain.exponentialRampToValueAtTime(volume,time+Math.min(.012,duration/5))
     gain.gain.exponentialRampToValueAtTime(.0001,time+duration)
-    if(bus===this.current?.bus){
-      const voices=this.current.voices
-      voices.add(osc);osc.onended=()=>voices.delete(osc)
-    }
+    osc.onended=()=>{osc.disconnect?.();filter.disconnect?.();gain.disconnect?.()}
     osc.start(time);osc.stop(time+duration+.02)
   }
   signature(id,event,phase=1){
@@ -101,7 +107,15 @@ export class Sound {
       this.note(this.sfx,wave,pitch,fall?pitch*.42:pitch*1.012,event==='attack'?.11:.24,
         event==='attack'?.044:wave==='sine'?.2:.095,t+beat*i)
     }
-    if(event!=='attack')this.note(this.sfx,'sine',root*1.5,root*.55,.4,.26,t)
+    if(event!=='attack'){
+      this.note(this.sfx,'sine',root*1.5,root*.55,.4,.26,t)
+      const delay=event==='entry'?.51:fall?.16:.08
+      for(let k=0;k<3;k++){
+        const freq=root*[3,6,9,2,5,8][id]*2**(shape[k]/12)
+        this.note(this.sfx,fall?'noise':'sine',freq,fall?freq*.2:freq*1.02,.23,.082,t+delay+k*beat,800+id*330)
+      }
+      this.note(this.sfx,'sine',fall?195:110,fall?32:57,.36,.32,t+delay)
+    }
   }
   play(key,combo=0){
     if(!this.ctx||this.opts.muted)return
@@ -113,6 +127,12 @@ export class Sound {
       const pre=key==='conceal'
       this.note(this.sfx,'sine',pre?480:760,pre?1040:240,.19,.19,t)
       this.note(this.sfx,'noise',1,1,.16,.09,t,2800)
+      return
+    }
+    if(key==='module'||key==='pulse'||key==='refract'){
+      const root=key==='module'?440:key==='pulse'?150:650
+      this.note(this.sfx,'triangle',root,root*1.5,.094,.092,t)
+      this.note(this.sfx,'sine',root*2,root*2.25,.11,.07,t+.042)
       return
     }
     if(key==='charged'){
@@ -139,41 +159,17 @@ export class Sound {
 
   tick(){
     if(!this.ctx)return
-    const now=this.ctx.currentTime
-    if(this.outgoing&&now>=this.outgoing.until){this.cut(this.outgoing);this.outgoing=null}
-    if(document.hidden||this.opts.muted||!this.opts.music)return
     this.switchTo(this.choose())
-    const f=this.battle?.f,track=this.song, bus=this.current.bus
-    const song=score[track],heat=f?Math.min(1,f.combo*.15+f.odFlash+.08*f.balls.length):0
-    this.when=Math.max(this.when,now)
+    if(!this.current||document.hidden||this.opts.muted||!this.opts.music)return
+    const now=this.ctx.currentTime,channel=this.current,track=score[channel.index],f=this.battle?.f
+    const heat=f?Math.min(1,f.combo*.12+f.odFlash+.06*f.balls.length+((f.phase||1)-1)*.15):0
+    if(this.when<now)this.when=now+.003
     while(this.when<now+.125){
-      const i=this.step++,n=i%16,t=this.when,bar=Math.floor(i/16),root=song.roots[bar%song.roots.length]
-      const synth=(type,x,len,gain,filter,detune=0)=>{
-        const h=55*2**((x+root+detune)/12)
-        this.note(bus,type,h,h,len,gain,t,filter)
-      }
-      if(n===0&&track!==3){
-        for(const x of [12,19,root===8||root===3?28:27,38])synth('triangle',x,2.8,.084,1300)
-      }
-      if(song.bass[n]!=='-'){
-        const x=[0,12,7,3][Number(song.bass[n])]
-        synth(song.voice,x,.26,.165,song.tone+heat*620)
-        if(track===6||track===3)synth('triangle',x,.36,.16,340,-.12)
-      }
-      if(song.kick[n]==='x'||heat>.72&&n===14)this.note(bus,'sine',151,40,.26,.54,t)
-      if(song.snare[n]==='x'){
-        this.note(bus,'noise',1,1,.18,.14,t,1600)
-        this.note(bus,'triangle',185,97,.11,.14,t)
-      }
-      if(song.hats[n]==='x'||heat>.55&&n%2)this.note(bus,'noise',1,1,.052,.084,t,7600)
-      const note=song.lead[Math.floor(i/2)%song.lead.length]
-      if(!(n%2)&&note>=0){
-        synth(song.wave,note+(track===6?12:24),song.gate,song.wave==='square'?.048:.094,2100)
-        if(track===1||track===5)synth('sine',note+12,.63,.07,2000,.065)
-      }
-      if(heat>.36||track===2||track===4)synth('triangle',[24,31,36,39][i%4],.17,.086,2600)
-      if(f&&this.battle.r.hp<this.battle.r.max*.25&&[0,3].includes(n))this.note(bus,'sine',86,49,.225,.55,t)
-      this.when+=15/(song.bpm+heat*10)
+      const at=this.when
+      arrange(track,this.step++,heat,(sound,midi,length,amp,delay)=>{
+        voice(this.ctx,channel,this.bank,sound,midi,length,amp,at+delay)
+      })
+      this.when+=15/track.bpm
     }
   }
 }

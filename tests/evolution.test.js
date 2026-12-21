@@ -106,7 +106,7 @@ test('dez blocos, preenchimento fracionário, recuperação, crítico e escudos 
   }finally{delete globalThis.document}
 })
 const replica=(power=100)=>({...ball(550,240,440,0),clone:true,expiry:5.6,contacts:0,damage:power,loss:power})
-test('orçamento bilateral, curva de réplicas e especialização, independente da ordem dos impactos',()=>{
+test('orçamento bilateral de réplicas inimigas, independente da ordem dos impactos',()=>{
   for(const ours of [true,false]){
     const c=duel()
     const pool=ours?'player':'rival'
@@ -125,10 +125,10 @@ test('orçamento bilateral, curva de réplicas e especialização, independente 
     }
     const dmg=collect(shots)
     assert.equal(collect(shots.reverse()),dmg)
-    assert.ok(build[67]?dmg>58&&dmg<=139:dmg<=58)
+    assert.ok(dmg<=58)
   }
   const c=duel(1,{60:1,66:1,67:3,69:1})
-  assert.equal(Array.from({length:35},()=>echoHit(c,replica(),true)).reduce((a,b)=>a+b),138)
+  assert.equal(Array.from({length:35},()=>echoHit(c,replica(),true)).reduce((a,b)=>a+b),58)
 })
 test('gols de réplicas não multiplicam cura, créditos, combo, Perfect, escudos, Feedback ou lançamentos',()=>{
   const c=duel(0,{10:3,19:3,22:3,23:3,25:3,31:3,35:3,40:3,60:3,61:3,64:3,65:3,66:3,69:3,70:3})
@@ -137,8 +137,8 @@ test('gols de réplicas não multiplicam cura, créditos, combo, Perfect, escudo
   for(let i=0;i<35;i++){
     const b=replica()
     c.hit(b,240,true,true);c.emit('wall',b)
-    b.shot=1;b.od=true;c.emit('launch',b);c.split(b);c.point(b,true)
-    c.returnBall(b)
+    b.shot=1;b.od=true;c.emit('launch',b);c.point(b,true)
+    c.returnBall(replica())
   }
   assert.deepEqual([r.hp,r.cash,r.energy,f.brain.en,f.shields,r.feedback,f.combo,f.perfect,f.goals,f.hits,f.pending.length],
     [45,credits,6,6,0,0,0,0,0,0,0])
@@ -164,9 +164,10 @@ test('escudo protege o leque inteiro, cópia esgotada não gasta defesa e Segund
   extra.r.hp=1;extra.point(replica(20),false)
   assert.equal(extra.r.hp,19);assert.ok(extra.f.saved)
 })
-test('salvar com réplicas preserva dano e duração, só o saque reabre o orçamento',()=>{
+test('salvar com réplicas preserva orçamento e duração até o fim do voo',()=>{
   const c=duel(),f=c.f
   f.balls=[replica(),replica()]
+  for(const b of f.balls){b.source='Salva';b.x=RIGHT-2;b.y=f.ey}
   f.balls[0].expiry=STEP;f.balls[1].contacts=echoes.bounces
   assert.equal(echoHit(c,replica(),true),32)
   const again=new Battle(checkpoint(c.r))
@@ -231,7 +232,7 @@ test('alvo depende de ETA, alcance e dano restante, inclusive entre réplicas si
   f.wave.player.blocked=true
   assert.equal(target().b,main)
   f.wave=newVolley();small.expiry=.02
-  assert.equal(target().count,1)
+  assert.equal(target().count,2,'A última trajetória ainda ameaça o gol')
   f.balls=[replica(20)]
   for(let i=0;i<10;i++)echoHit(c,replica(20),true)
   assert.equal(target(),null)

@@ -1,3 +1,4 @@
+import {ready,padLocks,releasePolicy} from './access.js'
 import {cashFlow,logbook} from './ledger.js'
 import {DriveGauge} from './charge.js'
 import {chips,colors,rarity} from './chips.js'
@@ -115,7 +116,7 @@ function show(screen,keep=false,returning=false){
     if(!keep){controls.reset();input.y=null}
     grab()
   }
-  sound.cue(stack.includes('shop')?'shop':screen,playing?battle:null)
+  sound.cue(paused?'pause':stack[0]||screen,playing?battle:null)
   const scroll=keep?view.scrollTop:0
   view.innerHTML=page(ui)
   view.scrollTop=scroll
@@ -149,6 +150,8 @@ function loadBattle(){
     if(f.boss&&['phase','attack','win'].includes(type))sound.signature(node.foe-15,type,f.phase)
     painter.event(type,x,y,label);sound.play(type,f.combo||0)
   })
+  if(releasePolicy.development)window.cyberPongDiagnostics=()=>JSON.parse(JSON.stringify(battle.diagnostics))
+  painter.prelude=battle.f.boss&&!battle.f.t&&!opts.skipIntro&&!lowMotion() ? .86 : 0
   exitClock=0;sinceSave=0
 }
 function enter(saved=false){
@@ -161,12 +164,13 @@ function enter(saved=false){
 }
 function nextRoom(){advance(p.run);enter()}
 function fresh(h){
-  ui.draft={pad:h?.pad??0,diff:h?.diff??1,seed:h?.seed||randomSeed(),challenge:h?.challenge||0,prior:h}
+  ui.draft={endlessMode:!!h?.endlessMode,pad:ready(p,padLocks[h?.pad])?h?.pad??0:0,diff:h?.diff??1,seed:h?.seed||randomSeed(),challenge:h?.challenge||0,prior:h}
   openPage('setup')
 }
 function begin(d){
+  if(!ready(p,padLocks[d.pad])){say('Conclua uma run com a raquete anterior.');return}
   if(p.run)record(p,p.run.phase==='loss'?'Derrota':p.run.phase==='victory'?'Vitória':'Interrompida')
-  p.run=newRun(clean(d.seed)||randomSeed(),d.pad,d.diff,d.prior||p,d.challenge)
+  p.run=newRun(clean(d.seed)||randomSeed(),d.pad,d.diff,{...(d.prior||p),endlessMode:!!d.endlessMode},d.challenge)
   enter()
 }
 function act(raw){
@@ -215,6 +219,7 @@ function act(raw){
     case 'filter':ui.filter=id;ui.inspect=null;break
     case 'inspect':ui.inspect=id;break
     case 'related':ui.filter=-1;ui.inspect=id;break
+    case 'endlessMode':d.endlessMode=!d.endlessMode;break
     case 'challenge':d.challenge=id;break
     case 'inventory':case 'badges':case 'settings':case 'history':case 'help':case 'codex':openPage(cmd);return
     case 'pad':d.pad=id;break
@@ -277,7 +282,7 @@ document.addEventListener('keydown',e=>{
   }
   if(['INPUT','SELECT'].includes(e.target.tagName))return
   if(active()){
-    if(e.code==='Enter'&&battle.f.boss&&battle.f.t<1.19)painter.skipTitle=true
+    if(e.code==='Enter'&&battle.f.boss&&battle.f.t<1.19){painter.skipTitle=true;painter.prelude=0}
     if(moveKeys.includes(e.code)){e.preventDefault();keys.add(e.code);input.y=null}
     if(combatKeys[e.code]){e.preventDefault();if(!e.repeat)act(combatKeys[e.code])}
   }else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
@@ -402,6 +407,11 @@ function tickFrame(now){
     input.axis=axis||Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
     if(input.axis){input.y=null;input.pointer=false}
     input.smooth=!!opts.smooth
+    if(painter.prelude>0&&!lowMotion()&&!opts.skipIntro){
+      painter.prelude=Math.max(0,painter.prelude-dt)
+      painter.draw(battle,dt);return
+    }
+    painter.prelude=0
     lag+=dt
     while(lag>=STEP){battle.step(STEP,input);lag-=STEP}
     // Even if no simulation step is due on a 144+ Hz display, publish the
@@ -413,7 +423,7 @@ function tickFrame(now){
     gauge.sync(battle)
     if(++frames%3===0)updateHud(battle)
     if((sinceSave+=dt)>1.5){persist();sinceSave=0}
-    if(f.end&&(exitClock+=dt)>.68){
+    if(f.end&&(exitClock+=dt)>(f.boss&&f.end==='win'&&!lowMotion() ? .95:.68)){
       const n=p.badges.length
       settle(p,battle)
       if(p.badges.length>n)say('Conquista · '+badges.find(x=>x[3]===p.badges[n])[0])

@@ -1,0 +1,859 @@
+{
+  "duels": 756,
+  "finished": 756,
+  "extended": [
+    {
+      "foe": "Colosso",
+      "diff": 4,
+      "seed": "ARC-7-13",
+      "depth": 4,
+      "hp": 6,
+      "foeHP": 7
+    }
+  ],
+  "longest": 358.441666666505,
+  "foes": {
+    "O Porteiro": {
+      "kits": [
+        "angle,wideFan",
+        "angle",
+        "cell,wideFan",
+        "cell",
+        "wideFan,cell",
+        "plate",
+        "dynamo",
+        "tight",
+        "wideFan,dynamo",
+        "cell,tight",
+        "cell,plate,wideFan",
+        "wideFan,angle",
+        "dynamo,angle",
+        "angle,dynamo",
+        "plate,dynamo,angle"
+      ],
+      "battles": 36,
+      "casts": 250,
+      "created": 160
+    },
+    "A Víbora": {
+      "kits": [
+        "cell,angle",
+        "angle,read",
+        "angle,spin",
+        "read",
+        "spin",
+        "edge,read",
+        "angle",
+        "read,cell,angle",
+        "edge",
+        "pivot,angle",
+        "cell",
+        "edge,cell",
+        "read,angle",
+        "pivot,spin",
+        "edge,pivot",
+        "cell,read,angle",
+        "pivot",
+        "cell,angle,spin",
+        "cell,pivot"
+      ],
+      "battles": 36,
+      "casts": 311,
+      "created": 0
+    },
+    "Tank MK-V": {
+      "kits": [
+        "pivot",
+        "cell",
+        "mend",
+        "cell,plate",
+        "pivot,edge,cell",
+        "pivot,cell",
+        "edge,pivot",
+        "angle",
+        "edge",
+        "plate",
+        "angle,pivot",
+        "mend,cell",
+        "cell,pivot",
+        "mend,angle,cell",
+        "mend,angle",
+        "angle,cell"
+      ],
+      "battles": 36,
+      "casts": 373,
+      "created": 0
+    },
+    "Phantom": {
+      "kits": [
+        "angle,read",
+        "spin",
+        "spin,pivot",
+        "reserve",
+        "read,angle,spin",
+        "angle,reserve",
+        "pivot",
+        "spin,angle",
+        "pivot,spin",
+        "angle",
+        "pivot,spin,angle",
+        "reserve,angle",
+        "pivot,reserve",
+        "pivot,angle,spin",
+        "angle,spin",
+        "reserve,spin,angle",
+        "read",
+        "read,reserve",
+        "read,spin",
+        "spin,angle,read",
+        "reserve,read"
+      ],
+      "battles": 36,
+      "casts": 389,
+      "created": 0
+    },
+    "Sentinela": {
+      "kits": [
+        "pivot",
+        "angle,spin",
+        "angle",
+        "read",
+        "read,angle",
+        "cell",
+        "pivot,cell",
+        "spin",
+        "read,cell,spin",
+        "angle,read",
+        "spin,pivot",
+        "angle,cell",
+        "cell,pivot"
+      ],
+      "battles": 36,
+      "casts": 227,
+      "created": 0
+    },
+    "Órbita": {
+      "kits": [
+        "angle",
+        "reserve",
+        "pivot,angle",
+        "read,angle",
+        "angle,reserve",
+        "pivot",
+        "spin,pivot",
+        "reserve,read",
+        "spin",
+        "reserve,angle",
+        "spin,reserve,read",
+        "reserve,spin",
+        "read,reserve",
+        "angle,pivot",
+        "read",
+        "reserve,pivot",
+        "spin,read,angle",
+        "angle,spin"
+      ],
+      "battles": 36,
+      "casts": 349,
+      "created": 0
+    },
+    "Mute": {
+      "kits": [
+        "cell",
+        "cell,read",
+        "angle",
+        "cell,angle",
+        "spin",
+        "spin,angle",
+        "read",
+        "cell,veil",
+        "veil,read",
+        "angle,cell,read",
+        "angle,spin",
+        "read,veil,cell",
+        "veil",
+        "read,spin",
+        "spin,cell"
+      ],
+      "battles": 36,
+      "casts": 297,
+      "created": 0
+    },
+    "Cronos": {
+      "kits": [
+        "angle",
+        "reserve,angle",
+        "pivot",
+        "read",
+        "read,angle",
+        "angle,pivot",
+        "read,veil",
+        "angle,veil",
+        "reserve",
+        "reserve,pivot",
+        "veil",
+        "pivot,reserve",
+        "reserve,veil",
+        "read,reserve",
+        "read,reserve,veil",
+        "angle,reserve,read"
+      ],
+      "battles": 36,
+      "casts": 383,
+      "created": 0
+    },
+    "Morsa": {
+      "kits": [
+        "angle",
+        "pivot",
+        "plate",
+        "pivot,angle",
+        "pivot,cell",
+        "cell,angle",
+        "mend,cell",
+        "mend",
+        "plate,pivot",
+        "cell,pivot",
+        "mend,cell,pivot",
+        "angle,plate,cell",
+        "mend,pivot",
+        "angle,pivot",
+        "pivot,angle,cell",
+        "cell",
+        "pivot,mend,cell",
+        "pivot,plate"
+      ],
+      "battles": 36,
+      "casts": 403,
+      "created": 0
+    },
+    "Hélice": {
+      "kits": [
+        "angle",
+        "pivot",
+        "read",
+        "read,angle",
+        "edge",
+        "edge,pivot",
+        "edge,veil",
+        "veil",
+        "veil,angle",
+        "edge,read",
+        "angle,pivot",
+        "pivot,angle",
+        "angle,veil",
+        "pivot,edge"
+      ],
+      "battles": 36,
+      "casts": 303,
+      "created": 0
+    },
+    "Parasita": {
+      "kits": [
+        "read",
+        "spin",
+        "pivot",
+        "plate",
+        "reserve,read",
+        "reserve,pivot",
+        "read,reserve",
+        "spin,read",
+        "pivot,reserve,plate",
+        "plate,pivot",
+        "spin,pivot",
+        "reserve",
+        "reserve,plate"
+      ],
+      "battles": 36,
+      "casts": 359,
+      "created": 0
+    },
+    "Atlas": {
+      "kits": [
+        "angle",
+        "pivot",
+        "cell",
+        "plate",
+        "mend",
+        "mend,pivot",
+        "mend,cell",
+        "pivot,angle",
+        "angle,plate",
+        "cell,mend",
+        "cell,plate",
+        "angle,pivot",
+        "mend,angle",
+        "cell,mend,pivot"
+      ],
+      "battles": 36,
+      "casts": 306,
+      "created": 0
+    },
+    "Proxy": {
+      "kits": [
+        "pivot",
+        "angle,pivot",
+        "angle",
+        "angle,read",
+        "veil",
+        "cell,pivot,veil",
+        "pivot,angle",
+        "read,cell",
+        "read",
+        "cell,read",
+        "cell",
+        "pivot,cell",
+        "angle,cell",
+        "cell,veil,pivot",
+        "cell,veil",
+        "angle,veil,cell",
+        "veil,cell"
+      ],
+      "battles": 36,
+      "casts": 325,
+      "created": 0
+    },
+    "Hydra": {
+      "kits": [
+        "edge",
+        "dynamo",
+        "dynamo,wideFan",
+        "cell",
+        "wideFan,dynamo",
+        "wideFan,pivot",
+        "pivot,edge",
+        "edge,pivot",
+        "pivot",
+        "tight",
+        "edge,wideFan",
+        "cell,pivot",
+        "dynamo,pivot",
+        "tight,cell",
+        "edge,dynamo",
+        "pivot,dynamo",
+        "dynamo,wideFan,pivot",
+        "pivot,wideFan",
+        "dynamo,edge"
+      ],
+      "battles": 36,
+      "casts": 268,
+      "created": 218
+    },
+    "Geada": {
+      "kits": [
+        "plate",
+        "pivot",
+        "cell,pivot",
+        "spin",
+        "cell,read",
+        "read",
+        "cell",
+        "spin,pivot",
+        "read,cell",
+        "pivot,plate,cell",
+        "spin,read",
+        "spin,pivot,cell",
+        "spin,cell",
+        "cell,spin",
+        "read,spin,cell"
+      ],
+      "battles": 36,
+      "casts": 318,
+      "created": 79
+    },
+    "Overlord Zero": {
+      "kits": [
+        "wideFan,pivot,angle",
+        "plate,dynamo,edge",
+        "plate,pivot,dynamo",
+        "dynamo,pivot,edge",
+        "tight,plate,edge",
+        "edge,dynamo,pivot,wideFan",
+        "plate,angle,dynamo",
+        "wideFan,angle,plate",
+        "wideFan,dynamo,angle,pivot",
+        "plate,dynamo,pivot",
+        "wideFan,plate,pivot",
+        "wideFan,plate,angle,dynamo",
+        "dynamo,edge",
+        "plate,angle,pivot",
+        "wideFan,pivot,dynamo",
+        "wideFan,plate,angle",
+        "dynamo,edge,plate",
+        "dynamo,pivot,angle,tight",
+        "edge,dynamo,pivot",
+        "wideFan,edge,dynamo,pivot",
+        "edge,dynamo,tight",
+        "pivot,wideFan,edge",
+        "edge,plate,wideFan,dynamo",
+        "wideFan,edge",
+        "edge,plate,dynamo",
+        "plate,tight,angle",
+        "tight,edge,dynamo",
+        "pivot,edge,tight,dynamo",
+        "angle,tight,pivot",
+        "tight,angle,plate,pivot",
+        "tight,plate,pivot",
+        "edge,tight,dynamo",
+        "plate,pivot,edge,wideFan"
+      ],
+      "battles": 36,
+      "casts": 673,
+      "created": 207
+    },
+    "Cérbero": {
+      "kits": [
+        "pivot,edge",
+        "wideFan,dynamo,pivot",
+        "angle,dynamo,wideFan",
+        "wideFan,dynamo,edge",
+        "tight,angle,pivot,dynamo",
+        "dynamo,wideFan,angle,pivot",
+        "tight,pivot,edge",
+        "edge,pivot,wideFan",
+        "pivot,dynamo,edge,wideFan",
+        "pivot,dynamo,angle",
+        "angle,pivot,wideFan",
+        "edge,wideFan,pivot,dynamo",
+        "wideFan,dynamo,angle",
+        "pivot,edge,tight",
+        "edge,wideFan,dynamo",
+        "tight,edge,pivot,dynamo",
+        "dynamo,edge,wideFan,pivot",
+        "tight,edge,pivot",
+        "pivot,angle,tight",
+        "wideFan,angle,pivot,dynamo",
+        "tight,dynamo,pivot",
+        "pivot,wideFan,dynamo",
+        "pivot,dynamo,tight",
+        "dynamo,tight,angle",
+        "edge,pivot,tight,dynamo",
+        "edge,tight,dynamo,pivot",
+        "wideFan,edge,dynamo",
+        "pivot,tight,angle,dynamo",
+        "angle,dynamo,pivot",
+        "angle,pivot,tight"
+      ],
+      "battles": 36,
+      "casts": 670,
+      "created": 198
+    },
+    "Oráculo": {
+      "kits": [
+        "pivot,cell,angle",
+        "cell,veil,read",
+        "pivot,angle,veil",
+        "read,angle,veil",
+        "cell,pivot,veil,angle",
+        "pivot,veil,cell,angle",
+        "angle,pivot,cell",
+        "veil,angle,cell",
+        "veil,angle,pivot,cell",
+        "read,veil,angle",
+        "angle,pivot,veil",
+        "cell,angle,pivot,veil",
+        "cell,angle,read",
+        "read,cell,angle",
+        "cell,read,angle",
+        "cell,read,angle,veil",
+        "read,veil,angle,cell",
+        "cell,angle,pivot",
+        "read,cell,angle,veil",
+        "read,angle,cell",
+        "read,cell,veil,angle",
+        "pivot,angle,cell",
+        "pivot,veil,angle",
+        "angle,veil,pivot",
+        "read,veil,cell",
+        "angle,veil,read,cell",
+        "veil,read,cell,angle",
+        "cell,veil,angle,read",
+        "veil,angle,pivot",
+        "read,cell,veil"
+      ],
+      "battles": 36,
+      "casts": 801,
+      "created": 0
+    },
+    "Colosso": {
+      "kits": [
+        "edge,pivot",
+        "pivot,edge,mend",
+        "cell,angle,plate",
+        "angle,pivot,plate",
+        "mend,pivot,cell,angle",
+        "mend,edge,pivot",
+        "pivot,edge,cell",
+        "cell,mend,pivot",
+        "angle,plate,cell,pivot",
+        "plate,pivot,angle",
+        "edge,cell,pivot",
+        "edge,cell,mend,pivot",
+        "mend,cell",
+        "angle,cell,mend",
+        "angle,cell,pivot",
+        "plate,cell,angle",
+        "plate,angle,cell,pivot",
+        "plate,angle,pivot",
+        "mend,angle,cell,pivot",
+        "mend,angle,cell",
+        "cell,angle,mend,pivot",
+        "angle,pivot,cell",
+        "plate,edge,pivot",
+        "plate,pivot,cell",
+        "pivot,edge,plate",
+        "plate,angle,cell",
+        "cell,angle,mend",
+        "pivot,plate,angle,cell",
+        "plate,edge",
+        "angle,mend,cell,pivot"
+      ],
+      "battles": 36,
+      "casts": 856,
+      "created": 0
+    },
+    "Matriarca": {
+      "kits": [
+        "dynamo,plate",
+        "read,dynamo,tight",
+        "tight,angle,read",
+        "angle,dynamo,tight",
+        "read,wideFan,plate,dynamo",
+        "wideFan,read,plate,angle",
+        "dynamo,angle,read",
+        "angle,plate,tight",
+        "dynamo,read,wideFan,angle",
+        "angle,read,wideFan",
+        "angle,tight,dynamo",
+        "read,angle,wideFan,plate",
+        "wideFan,read,angle",
+        "read,dynamo,angle",
+        "angle,read,plate",
+        "tight,dynamo,read",
+        "read,angle,tight,plate",
+        "read,dynamo,wideFan,plate",
+        "plate,tight,dynamo",
+        "tight,angle,dynamo,read",
+        "read,wideFan,angle",
+        "angle,read,dynamo",
+        "wideFan,plate,angle,read",
+        "wideFan,dynamo,read",
+        "angle,wideFan,plate",
+        "read,plate,tight,angle",
+        "dynamo,angle,read,tight",
+        "dynamo,plate,angle",
+        "plate,angle,tight",
+        "angle,read,plate,tight",
+        "read,angle,wideFan",
+        "read,tight,plate",
+        "angle,tight,dynamo,read"
+      ],
+      "battles": 36,
+      "casts": 548,
+      "created": 451
+    },
+    "Arconte": {
+      "kits": [
+        "read,edge",
+        "angle,read,spin",
+        "spin,reserve,pivot",
+        "edge,reserve,pivot",
+        "pivot,spin,reserve,angle",
+        "pivot,edge,reserve",
+        "angle,reserve,pivot",
+        "pivot,reserve,angle,spin",
+        "edge,spin",
+        "spin,reserve,angle",
+        "edge,pivot,reserve,spin",
+        "pivot,edge",
+        "angle,reserve,spin",
+        "spin,read,reserve",
+        "read,spin,angle",
+        "pivot,edge,spin",
+        "edge,pivot,spin",
+        "angle,reserve,read",
+        "edge,reserve,spin,pivot",
+        "pivot,reserve,angle",
+        "edge,read,spin",
+        "pivot,angle,spin",
+        "pivot,spin,angle,reserve",
+        "read,edge,reserve",
+        "edge,pivot,reserve",
+        "reserve,pivot,angle",
+        "read,spin,reserve,angle",
+        "angle,pivot,spin",
+        "spin,read,angle",
+        "edge,spin,read,reserve"
+      ],
+      "battles": 36,
+      "casts": 815,
+      "created": 0
+    }
+  },
+  "copies": 1313,
+  "skills": {
+    "angle": {
+      "equipped": 264,
+      "activations": 62064,
+      "battles": 264
+    },
+    "wideFan": {
+      "equipped": 65,
+      "activations": 361,
+      "battles": 63
+    },
+    "cell": {
+      "equipped": 172,
+      "activations": 4222,
+      "battles": 171
+    },
+    "read": {
+      "equipped": 160,
+      "activations": 36833,
+      "battles": 160
+    },
+    "spin": {
+      "equipped": 85,
+      "activations": 496,
+      "battles": 81
+    },
+    "pivot": {
+      "equipped": 269,
+      "activations": 24967,
+      "battles": 269
+    },
+    "reserve": {
+      "equipped": 76,
+      "activations": 365,
+      "battles": 67
+    },
+    "plate": {
+      "equipped": 85,
+      "activations": 303,
+      "battles": 85
+    },
+    "edge": {
+      "equipped": 91,
+      "activations": 958,
+      "battles": 90
+    },
+    "dynamo": {
+      "equipped": 96,
+      "activations": 488,
+      "battles": 94
+    },
+    "veil": {
+      "equipped": 53,
+      "activations": 473,
+      "battles": 53
+    },
+    "mend": {
+      "equipped": 38,
+      "activations": 66,
+      "battles": 36
+    },
+    "tight": {
+      "equipped": 54,
+      "activations": 293,
+      "battles": 54
+    }
+  },
+  "samples": {
+    "angle": {
+      "seed": "ARC-0-0",
+      "sector": 1,
+      "foe": "O Porteiro",
+      "rank": "elite",
+      "diff": 0,
+      "kit": [
+        "angle",
+        "wideFan"
+      ],
+      "t": 2.5,
+      "key": "angle",
+      "change": 0.08499999999999999,
+      "phase": 1
+    },
+    "wideFan": {
+      "seed": "ARC-0-0",
+      "sector": 1,
+      "foe": "O Porteiro",
+      "rank": "elite",
+      "diff": 0,
+      "kit": [
+        "angle",
+        "wideFan"
+      ],
+      "t": 10.375,
+      "key": "wideFan",
+      "change": 1.22,
+      "phase": 1
+    },
+    "cell": {
+      "seed": "ARC-0-0",
+      "sector": 1,
+      "foe": "O Porteiro",
+      "rank": "elite",
+      "diff": 4,
+      "kit": [
+        "cell",
+        "wideFan"
+      ],
+      "t": 3.4,
+      "key": "cell",
+      "change": 4,
+      "phase": 1
+    },
+    "read": {
+      "seed": "ARC-0-4",
+      "sector": 3,
+      "foe": "A Víbora",
+      "rank": "elite",
+      "diff": 2,
+      "kit": [
+        "angle",
+        "read"
+      ],
+      "t": 2.417,
+      "key": "read",
+      "change": 0.011002528274155187,
+      "phase": 1
+    },
+    "spin": {
+      "seed": "ARC-0-3",
+      "sector": 1,
+      "foe": "A Víbora",
+      "rank": "elite",
+      "diff": 4,
+      "kit": [
+        "angle",
+        "spin"
+      ],
+      "t": 9.517,
+      "key": "spin",
+      "change": -305,
+      "phase": 1
+    },
+    "pivot": {
+      "seed": "ARC-0-0",
+      "sector": 1,
+      "foe": "Tank MK-V",
+      "rank": "trial",
+      "diff": 0,
+      "kit": [
+        "pivot"
+      ],
+      "t": 2.783,
+      "key": "pivot",
+      "change": 0.04629324141240829,
+      "phase": 1
+    },
+    "reserve": {
+      "seed": "ARC-0-2",
+      "sector": 3,
+      "foe": "Cronos",
+      "rank": "elite",
+      "diff": 2,
+      "kit": [
+        "reserve",
+        "angle"
+      ],
+      "t": 12.842,
+      "key": "reserve",
+      "change": 14,
+      "phase": 1
+    },
+    "plate": {
+      "seed": "ARC-0-1",
+      "sector": 1,
+      "foe": "Morsa",
+      "rank": "fight",
+      "diff": 4,
+      "kit": [
+        "plate"
+      ],
+      "t": 46.483,
+      "key": "plate",
+      "change": 4,
+      "phase": 1
+    },
+    "edge": {
+      "seed": "ARC-0-1",
+      "sector": 1,
+      "foe": "Hydra",
+      "rank": "elite",
+      "diff": 0,
+      "kit": [
+        "edge"
+      ],
+      "t": 4.092,
+      "key": "edge",
+      "change": 3,
+      "phase": 1
+    },
+    "dynamo": {
+      "seed": "ARC-0-1",
+      "sector": 3,
+      "foe": "Hydra",
+      "rank": "trial",
+      "diff": 2,
+      "kit": [
+        "dynamo"
+      ],
+      "t": 6.2,
+      "key": "dynamo",
+      "change": 12,
+      "phase": 1
+    },
+    "veil": {
+      "seed": "ARC-0-0",
+      "sector": 3,
+      "foe": "Oráculo",
+      "rank": "boss",
+      "diff": 2,
+      "kit": [
+        "cell",
+        "veil",
+        "read"
+      ],
+      "t": 2.758,
+      "key": "veil",
+      "change": 1.7000000000000002,
+      "phase": 1
+    },
+    "mend": {
+      "seed": "ARC-0-3",
+      "sector": 3,
+      "foe": "Colosso",
+      "rank": "boss",
+      "diff": 2,
+      "kit": [
+        "pivot",
+        "edge",
+        "mend"
+      ],
+      "t": 11.2,
+      "key": "mend",
+      "change": 4,
+      "phase": 1
+    },
+    "tight": {
+      "seed": "ARC-0-2",
+      "sector": 3,
+      "foe": "Matriarca",
+      "rank": "boss",
+      "diff": 2,
+      "kit": [
+        "read",
+        "dynamo",
+        "tight"
+      ],
+      "t": 6.842,
+      "key": "tight",
+      "change": 0.68,
+      "phase": 1
+    }
+  },
+  "saved": 753,
+  "enemyCasts": 9224
+}

@@ -6,6 +6,12 @@ Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas e
 
 ![Duelo no terraço](assets/scenes/duel.webp)
 
+## Versão 1.6.1 para testes
+
+O [guia da atualização](docs/ATUALIZACAO-1.6.1.md) descreve a Refração da Spectra, os seis chips revisados, a nova regra das réplicas inimigas, a música e a auditoria das especializações. Há [instruções para executar o AppImage no Linux](desktop/README.md).
+
+Para comparar a Hydra no primeiro duelo, cole `TESTE14~2303` ou `TESTE86~2303` no campo da seed. Na primeira configuração a Salva se abre mais. Na segunda, as réplicas ficam mais juntas.
+
 ## Atualização 1.6.0
 
 Antes de entrar na arena, confira as especializações do rival. Os 21 adversários mantêm suas habilidades principais e recebem combinações próprias da seed. Durante a Camuflagem Óptica, siga a bola até o contato. O Phantom permanece invisível por 2,1 segundos.
@@ -16,7 +22,7 @@ A edição desta atualização é o AppImage para Linux x86-64. Veja as [instru�
 
 ## Atualização 1.5.2
 
-O primeiro Perfect Hit de cada combate duplica a bola. Ativação única por combate. Nas novas runs, a Spectra começa com Reação em Cadeia I, que fortalece a réplica. Dual Core continua gerando cópias independentes quando equipado, inclusive nas runs salvas da versão anterior.
+Na 1.5.2, a Spectra passou a iniciar com Reação em Cadeia I. A 1.6.1 substituiu a passiva antiga pela Refração, inclusive nas partidas salvas.
 
 O menu principal retoma o estilo da 1.5.0. Os botões mantêm o espaço ao receber foco, e um raio identifica a barra de Overdrive. A carga completa continua dourada e o ataque armado fica rosa. Confira a [validação da 1.5.2](docs/ATUALIZACAO-1.5.2.md) e as [instruções para desktop](desktop/README.md).
 
@@ -32,7 +38,7 @@ O mapa mostra o circuito do setor inteiro, com uma prévia para cada nó. A loja
 
 No modo relativo, Entrar na arena e Retomar pedem a captura durante a interação. Se o navegador recusar, o aviso na quadra indica como tentar de novo. O clique de captura não gasta o Swing. O jogo mantém o ganho escolhido no perfil.
 
-A Spectra garante uma cópia apenas no primeiro Perfect da bola principal por duelo. Na 1.5.0, o chip inicial Dual Core fazia uma tentativa independente em cada Perfect dessa bola. A origem das réplicas aparece sob os chips. O [relatório de validação](docs/ATUALIZACAO-1.5.0.md) detalha os efeitos, os testes e a comparação da IA com a 1.4.0.
+O [relatório de validação](docs/ATUALIZACAO-1.5.0.md) detalha os efeitos, os testes e a comparação da IA com a 1.4.0.
 
 ## Atualização 1.4.0
 
@@ -104,15 +110,15 @@ Cada um dos três setores tem cinco etapas. O primeiro combate de uma run sempre
 
 A derrota encerra a build. Começar uma nova run substitui a anterior, com aviso na configuração. Continuar uma batalha salva abre a pausa. Um registro do duelo é gravado a cada 1,5 s, na pausa e ao sair. Dados de progresso incluem conquistas, chips encontrados e até 40 resultados. A campanha e o PvP da versão anterior continuam na [branch principal](https://github.com/RafaPalumbo/cyberpong/tree/main).
 
-Três raquetes e três dificuldades começam liberadas. A primeira vitória em duelo libera Spectra. Vencer uma elite libera Geada e Hardcore. Um chefe libera Ronin, Insano, Singularity e Quasar. A vitória no terceiro setor libera Ruptura e Compacto. As outras conquistas acrescentam rastros. Os bônus numéricos não passam de uma run para outra.
+A versão de desenvolvimento dá acesso imediato a todas as raquetes, dificuldades, modos, desafios e opções cosméticas. Os desbloqueios de teste não concedem conquistas. O modo infinito pode ser selecionado na configuração da run. As vitórias reais continuam registradas no perfil.
 
 ### Repetir uma configuração
 
-Use o botão da seed no mapa. Cole o código inteiro no campo Seed da configuração de run. Exemplo `NEKO~1000` seleciona Normal, Vector, Clássico e o conjunto inicial de conteúdo. A parte anterior a `~` aceita até 24 letras ASCII, dígitos, hífens e sublinhados. A parte final preserva dificuldade, raquete, desafio e os dois desbloqueios de conteúdo. Uma seed simples usa as opções atuais. A mesma versão, decisões e estado de instalação reproduzem as ofertas. As ações do jogador mudam o resultado do duelo.
+Use o botão da seed no mapa. Cole o código inteiro no campo Seed da configuração de run. Exemplo `NEKO~1000` seleciona Normal, Vector, Clássico e o conjunto inicial de conteúdo. A parte anterior a `~` aceita até 24 letras ASCII, dígitos, hífens e sublinhados. A parte final preserva dificuldade, raquete, desafio e os dois desbloqueios de conteúdo. O sufixo opcional `I` indica modo infinito. Uma seed simples usa as opções atuais. A mesma versão, decisões e estado de instalação reproduzem as ofertas. As ações do jogador mudam o resultado do duelo.
 
 ### Algumas builds
 
-- **Enxame** combina Dual Core, Fork, Tempestade e Cluster. Use Reação em Cadeia para aumentar o teto do grupo. Só a bola principal gera novas cópias.
+- **Refração** combina Spectra, Fork e Dual Core. Escolha a metade da raquete para mudar a trajetória e encadeie Perfect Hits com Reação em Cadeia.
 - **Recirculação** usa Volt, Quantum Loop, Carga Dupla e Ressonância para encadear disparos.
 - **Bastião** usa Mirror Protocol, Aegis, Blindagem Ativa e Vampire Circuit para converter defesa em pressão.
 - **Precisão** combina Ronin, Janela, Precisão, Critical Error e Glass Cannon. O dano recebido dobra.
@@ -127,20 +133,24 @@ A referência de origem foi o commit `49c5231b6b658862b7f14e33914f4b84f6adec40`.
 | `src/balance.js` | Economia, fundamentos, dificuldades, custos de energia e táticas dos chefes |
 | `src/world.js` | Conteúdo, PRNG, geração das rotas e códigos |
 | `src/physics.js`, `src/ai.js`, `src/rival.js` | Integração, obstáculos, colisões e padrões telegrafados |
-| `src/combat.js`, `src/chips.js`, `src/volley.js` | Estado do duelo, eventos, passivos e sinergias |
-| `src/economy.js`, `src/progress.js` | Transações, contratos, salvamento e desbloqueios |
-| `src/render.js`, `src/audio.js` | Efeitos Canvas, sprites e sequenciamento Web Audio |
+| `src/combat.js`, `src/chips.js`, `src/volley.js`, `src/rally.js`, `src/rig.js` | Estado do duelo, eventos, passivos e sinergias |
+| `src/economy.js`, `src/progress.js`, `src/access.js` | Transações, contratos, salvamento e desbloqueios |
+| `src/render.js`, `src/cinema.js`, `src/callouts.js`, `src/music.js`, `src/audio.js` | Efeitos Canvas, sprites e sequenciamento Web Audio |
 | `src/type.js`, `src/ui.js`, `src/integrity.js`, `src/pointer.js`, `src/main.js` | Letras e ícones, telas, barras de vida, entrada e loop |
 | `assets/` | [Identidade, folhas de sprites, cenários, música e shader](assets/README.md) |
 | `build.py`, `sw.js` | Empacotamento portátil e cache da versão modular |
 
-O barramento ordena cada evento pelo ID persistente do chip. A sequência da rebatida passa por contato, Swing, Perfect, crítico, Overdrive e cópias. Gol e dano têm eventos próprios. Os efeitos passivos são consultados no ponto de consumo. As cópias entram após a iteração de física, sem disparar os mesmos eventos de criação. O limite é de 36 bolas, 5 escudos e 3 níveis por chip. Um gol da bola principal contra o jogador dá 650 ms de proteção. O dano das réplicas tem um orçamento por lado e por saque. A simulação usa o gerador da partida, enquanto sorteios de mapa, chefe, loja e loot usam fluxos separados. Partículas e ruído de áudio ficam fora da simulação.
+O barramento ordena cada evento pelo ID persistente do chip. A sequência da rebatida passa por contato, Swing, Perfect, crítico e Overdrive. Gol e dano têm eventos próprios. Os efeitos passivos são consultados no ponto de consumo. Apenas a defesa da principal pelo rival com Fragmentar ou Salva pode incluir novas réplicas, adicionadas após o passo de física. O limite é de 36 bolas, 5 escudos e 3 níveis por chip. Um gol da bola principal contra o jogador dá 650 ms de proteção. O dano das réplicas tem um orçamento por lado e por lançamento. A energia extra tem limite por troca. A simulação usa o gerador da partida, enquanto sorteios de mapa, chefe, loja e loot usam fluxos separados. Partículas e ruído de áudio ficam fora da simulação.
 
 ## Verificação
 
 Use Node.js 22+ e Python 3.10+. Rode os comandos a partir da raiz.
 
 ```sh
+python3 build.py
+node tests/spectra.test.js
+node tests/diagnostics.test.js
+node tests/expansion.test.js
 node tests/sources.test.js
 node tests/engine.test.js
 node tests/evolution.test.js

@@ -1,3 +1,4 @@
+import {ready} from './access.js'
 // Appearance lives in the profile. None of these properties are passed to the simulation.
 export const trailColors=['#33fff0','#ffdf65','#ae83ff','#61ffad']
 export const wardrobe=[
@@ -9,7 +10,7 @@ export function equip(profile,index,value){
   const item=wardrobe[index]
   if(!item||!Number.isInteger(value)||!item[2][value])return false
   const [key,,,locks]=item
-  if(locks[value]&&!profile[locks[value]])return false
+  if(!ready(profile,locks[value]))return false
   profile.settings[key]=value
   return true
 }

@@ -1,10 +1,11 @@
+import {releasePolicy} from './access.js'
 import {emptyBook} from './ledger.js'
 import {circuits,economy} from './balance.js'
 export const pads=[
   ['Vector','Equilibrada',110,102,650,0,'Defesas aceleram a bola.'],
   ['Bastião','Defesa',140,125,535,12,'Um escudo extra por duelo.'],
   ['Volt','Energia',92,90,730,22,'Overdrive com 80 de energia.'],
-  ['Spectra','Multiball',96,96,685,67,'O primeiro Perfect Hit de cada combate duplica a bola. Ativação única por combate.'],
+  ['Spectra','Refração',96,96,685,67,'Refração quântica · No Perfect da bola principal, mire acima ou abaixo do centro da raquete. Após a rede, a bola salta até 96 px nessa direção. No centro, voa sem salto.'],
   ['Ronin','Precisão',80,84,795,48,'Perfect soma 18 de dano.']
 ]
 export const arenas=['Neon District','Data Center','Void Network','Corrupted Mainframe','Quantum Reactor','Firewall Core']
@@ -114,18 +115,18 @@ export function newRun(seed,pad=0,diff=1,profile={},challenge=0){
   const max=pads[pad][2]+circuits[diff].hp
   const r={seed,pad,diff,challenge,hp:max,max,energy:0,cash:challenge===1?economy.compact:economy.opening,
     chips:{[pads[pad][5]]:1},slots:challenge===1?3:5,sector:1,step:0,phase:'map',path:[],points:0,total:0,
-    bonus:0,med:0,cell:0,feedback:0,expanded:!!(profile.expanded??profile.elite),rare:!!(profile.rare??profile.boss),
-    book:emptyBook(),stats:{wins:0,hits:0,perfect:0,combo:0,score:0,drives:0,goals:0,objectives:0},reroll:0}
+    bonus:0,med:0,cell:0,feedback:0,expanded:!!(profile.expanded??(releasePolicy.development||profile.elite)),rare:!!(profile.rare??(releasePolicy.development||profile.boss)),
+    endlessMode:!!profile.endlessMode,book:emptyBook(),stats:{wins:0,hits:0,perfect:0,combo:0,score:0,drives:0,goals:0,objectives:0},reroll:0}
   route(r);return r
 }
 
 // Copying the entire code snapshots rules and the two content pools.
 // A bare seed leaves those choices to the local pilot.
 export function shareCode(r){
-  return r.seed+'~'+r.diff+r.pad+r.challenge+(Number(r.expanded)+2*Number(r.rare))
+  return r.seed+'~'+r.diff+r.pad+r.challenge+(Number(r.expanded)+2*Number(r.rare))+(r.endlessMode?'I':'')
 }
 export function parseCode(text){
-  const m=/^([A-Z0-9_-]{1,24})~([0-4])([0-4])([0-2])([0-3])$/.exec(text.toUpperCase())
+  const m=/^([A-Z0-9_-]{1,24})~([0-4])([0-4])([0-2])([0-3])(I?)$/.exec(text.toUpperCase())
   if(!m)return null
-  return {seed:m[1],diff:+m[2],pad:+m[3],challenge:+m[4],expanded:!!(m[5]&1),rare:!!(m[5]&2)}
+  return {seed:m[1],diff:+m[2],pad:+m[3],challenge:+m[4],expanded:!!(m[5]&1),rare:!!(m[5]&2),endlessMode:!!m[6]}
 }

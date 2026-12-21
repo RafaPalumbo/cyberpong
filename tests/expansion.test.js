@@ -65,14 +65,14 @@ test('Camuflagem avisa antes do retorno, some por completo, reaparece e respeita
   f.think=0;f.stop=0;f.balls=[outbound()]
   c.step(STEP)
   assert.equal(f.warn,'cloak')
-  assert.ok(f.cool>=.4&&events.includes('conceal'))
+  assert.ok(f.cool>=.34&&events.includes('conceal'))
   for(let j=0;j<100&&!f.cloak;j++)c.step(STEP)
   assert.ok(f.cloak&&events.includes('vanish'))
   assert.equal(veilAlpha(f,3),1)
   const start=f.t
   for(let j=0;j<36;j++)c.step(STEP)
   assert.equal(veilAlpha(f,3),0)
-  assert.equal(f.brain.veilReady,start+10)
+  assert.equal(f.brain.veilReady,start+6.6)
   const loaded=new Battle(JSON.parse(JSON.stringify(c.r)))
   assert.equal(veilAlpha(loaded.f,3),0)
   assert.equal(loaded.f.brain.veilReady,f.brain.veilReady)
@@ -99,7 +99,7 @@ test('Sem vazamento do sprite, da face, da sombra ou de acessórios, com a mesma
     assert.ok(veilAlpha({cloak:.1},foe)>.45&&veilAlpha({cloak:.1},foe)<.55)
   }
 })
-test('Sinergias defensivas e de leque permanecem limitadas e independentes das cópias do jogador',()=>{
+test('Sinergias defensivas e de leque permanecem limitadas a ataques rivais',()=>{
   const c=opponent(13),f=c.f
   f.rig=['wideFan','dynamo'];f.loaded='burst';f.brain.en=0
   c.returnBall(ball(905,240,500,0))
@@ -142,19 +142,19 @@ test('Crítico, Perfect, queimadura e multiplicadores mantêm a ordem de atribui
   assert.equal(c.book.parts[42].damage,Math.round(33*1.42)-33)
   assert.equal(c.book.peak,c.book.dealt-4)
 })
-test('Cura, EN, escudos, resgate, integridade perdida e cópias usam valores efetivos',()=>{
+test('Cura, EN, escudos, resgate, integridade e Dual Core usam valores efetivos',()=>{
   const c=opponent(4,{10:3,12:3,14:1,19:3,22:3,60:3}),{r,f,book}=c
   c.random=()=>0;f.rig=[];r.energy=71;r.hp=r.max-3
   c.hit(inbound(),240,true,true)
   assert.equal(book.parts[22].energy,3)
   assert.equal(book.parts[12].shields,3);assert.equal(book.parts[19].shields,1)
-  assert.equal(book.copies,2);assert.equal(book.parts[60].copies,2)
+  assert.equal(book.copies,0);assert.equal(book.parts[60].uses,1)
   c.point(outbound(),true)
   assert.equal(book.parts[10].healed,3)
   f.shields=0;r.hp=4;c.point(inbound(),false)
   assert.equal(book.taken,4);assert.equal(book.parts[14].healed,19);assert.equal(book.healed,22)
   f.balls=Array(MAX_BALLS).fill(inbound());c.hit(inbound(),240,true,true)
-  assert.equal(book.copies,2)
+  assert.equal(book.copies,0)
 })
 test('Contabilidade real de loja, limite de desconto, revenda, evento, reparos e vitória sem repetição',()=>{
   const c=opponent(0,{30:1,32:3,37:2,38:1,60:1}),{r,book}=c

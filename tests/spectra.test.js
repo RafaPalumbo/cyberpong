@@ -1,105 +1,105 @@
-import {test} from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Battle,ball} from '../src/combat.js'
 import {newRun,route,pads} from '../src/world.js'
-import {advance} from '../src/progress.js'
-import {LEFT,STEP} from '../src/physics.js'
-
-function fight(r=newRun('FIRST',3),foe=0){
-  r.chips={}
-  r.node={...route(r)[r.step][0],kind:'fight',foe,rules:[]}
-  r.phase='fight'
-  return new Battle(r)
-}
-
-// Set up an inbound contact, then let Swing, collision and the copy queue run.
-function contact(c,b=ball(LEFT+1,c.f.y,-580,0)){
-  const f=c.f, before=f.perfect
-  f.balls=[b]
-  f.stop=f.cd=0
-  c.press()
-  c.step(STEP)
-  assert.equal(f.perfect,before+1)
-  assert.equal(f.pending.length,0)
-  assert.equal(f.spectraUsed,true)
-  assert.deepEqual(f.copyCounts,{Spectra:1})
-  return f.balls.map(x=>x.source||'main')
-}
-function spent(){
-  const c=fight()
-  assert.deepEqual(contact(c),['main','Spectra'])
+import {Battle,ball} from '../src/combat.js'
+import {chips,describe} from '../src/chips.js'
+import {STEP,RIGHT,integrate} from '../src/physics.js'
+function kit(ids={},pad=3){
+  const r=newRun('REFRACAO',pad,2)
+  r.node={...route(r)[0][0],foe:4,rules:[]};r.chips=ids
+  const c=new Battle(r);c.random=()=>.99
   return c
 }
-test('Spectra sem chips 1 • o primeiro Perfect consome a passiva antes de criar a segunda bola',()=>{
-  const c=fight()
-  assert.equal(pads[3][6],'O primeiro Perfect Hit de cada combate duplica a bola. Ativação única por combate.')
-  assert.equal(c.f.spectraUsed,false)
-  const enqueue=c.queueCopies
-  let calls=0
-  c.queueCopies=function(b,n,source){
-    assert.equal(this.f.spectraUsed,true)
-    assert.equal(source,'Spectra')
-    assert.equal(n,1)
-    calls++
-    return enqueue.call(this,b,n,source)
-  }
-  assert.deepEqual(contact(c),['main','Spectra'])
-  assert.equal(calls,1)
-})
-test('Spectra sem chips 2 • segundo Perfect da mesma bola após a devolução',()=>{
-  const c=spent(),b=c.f.balls[0]
-  c.returnBall(b)
-  Object.assign(b,{x:LEFT+1,y:c.f.y,vx:-580,vy:0})
-  assert.deepEqual(contact(c,b),['main'])
-})
-for(const [i,label,ours] of [[3,'receber',false],[4,'causar',true]]){
-  test('Spectra sem chips '+i+' • Perfect depois de '+label+' dano',()=>{
-    const c=spent(),before=(ours?c.f:c.r).hp
-    const b=ball(ours?968:-8,140,ours?420:-420,0)
-    b.damage=b.loss=9
-    c.f.balls=[b];c.f.stop=0
-    c.step(STEP)
-    assert.ok((ours?c.f:c.r).hp<before)
-    assert.deepEqual(contact(c),['main'])
-  })
+const swing=(c,y=240,perfect=true)=>{
+  const b=ball(70,y,-440,0);c.f.balls=[b]
+  c.hit(b,240,true,perfect)
+  return b
 }
-test('Spectra sem chips 5 • perder todas as bolas e rebater o novo saque',()=>{
-  const c=spent(),f=c.f
-  f.balls.length=0
-  for(let k=0;k<3/STEP&&!f.balls.length;k++)c.step(STEP)
-  assert.equal(f.balls.length,1)
-  const serve=f.balls[0]
-  while(serve.x>LEFT+14&&f.t<5)c.step(STEP,{y:serve.y})
-  assert.deepEqual(contact(c,serve),['main'])
+test('Spectra • salto único por Perfect fora do centro, sem réplica e sem gasto no centro',()=>{
+  const c=kit()
+  for(const dy of [-19,0,19,19]){
+    const b=swing(c,240+dy)
+    const expected=96*Math.sign(dy)
+    assert.equal(b.refraction,expected)
+    Object.assign(b,{x:573,vx:615,vy:0})
+    integrate(c,b,STEP);integrate(c,b,STEP)
+    assert.equal(b.y,240+dy+expected)
+    assert.equal(b.refraction,0);assert.equal(c.f.pending.length,0)
+    assert.equal(c.f.balls.length,1)
+  }
+  assert.equal(swing(c,220,false).refraction,0)
+  assert.equal(swing(kit({},0),220).refraction,0)
+  assert.equal(swing(c,201).damage,27)
+  assert.equal(c.book.copies,0)
 })
-// Case 6 runs through the pause / resume buttons in release.test.js.
-test('Spectra sem chips 7 • a próxima luta contra outro adversário libera uma nova cópia',()=>{
-  const c=spent(),r=c.r
-  advance(r)
-  const next=fight(r,1)
-  assert.notEqual(next.f,c.f)
-  assert.equal(next.f.spectraUsed,false)
-  assert.deepEqual(contact(next),['main','Spectra'])
-  assert.deepEqual(contact(next),['main'])
+test('960 kits • todos os subconjuntos dos seis chips nos três níveis, com Overdrive nas cinco raquetes',()=>{
+  for(let pad=0;pad<pads.length;pad++)for(const level of [1,2,3])for(let mask=0;mask<64;mask++){
+    const ids={0:1,11:1,21:1,41:1}
+    ;[60,61,66,67,69,70].forEach((id,i)=>{if(mask&(1<<i))ids[id]=level})
+    const c=kit(ids,pad)
+    c.random=()=>0
+    for(let i=0;i<5;i++){
+      const b=swing(c,207);c.r.energy=100;c.drive()
+      assert.equal(b.od,true)
+      assert.equal(c.f.balls.length,1);assert.equal(c.f.pending.length,0)
+      assert.equal(c.book.copies,0)
+    }
+  }
+  for(const id of chips.keys())for(let n=1;n<=3;n++)assert.doesNotMatch(describe(id,n),/multiball|duplic|réplica|bolas extras/i)
 })
-test('Uma restauração com flag desatualizada respeita o histórico do próprio combate',()=>{
-  for(const field of ['perfect','copyCounts']){
-    const c=spent()
-    c.f.spectraUsed=false
-    if(field==='perfect')c.f.copyCounts={}
-    else c.f.perfect=0
-    const loaded=new Battle(JSON.parse(JSON.stringify(c.r)))
-    assert.equal(loaded.f.spectraUsed,true)
-    loaded.hit(ball(LEFT+1,240,-450,0),240,true,true)
-    assert.equal(loaded.f.pending.length,0)
+test('os 80 chips isolados, todos os níveis • nenhuma fonte secundária nem recursão',()=>{
+  for(const id of chips.keys())for(const level of [1,2,3]){
+    const c=kit({[id]:level})
+    c.random=()=>0
+    for(let i=0;i<8;i++){
+      c.press();const b=swing(c,270)
+      c.r.energy=100;c.drive()
+      c.emit('wall',b);c.point(b,true)
+      assert.equal(c.f.pending.length,0)
+      assert.equal(c.book.copies,0)
+    }
   }
 })
-test('Spectra em uma run nova não ganha uma segunda fonte de cópias no kit inicial',()=>{
-  const r=newRun('FIRST',3)
-  r.node=route(r)[0][0]
-  const c=new Battle(r)
-  assert.deepEqual(r.chips,{67:1})
-  c.random=()=>0
-  assert.deepEqual(contact(c),['main','Spectra'])
-  for(let k=0;k<10;k++)assert.deepEqual(contact(c),['main'])
+test('Dual Core armazena o próximo dano e Reação em Cadeia para no terceiro elo',()=>{
+  const c=kit({60:1,67:1})
+  for(const dmg of [33,51,57,57])assert.equal(swing(c).damage,dmg)
+  assert.equal(swing(c,240,false).damage,32)
+  assert.equal(swing(c).damage,33)
+})
+test('Fork III aplica desvio assinado uma vez na rede na quarta defesa da principal',()=>{
+  for(const sign of [-1,1]){
+    const c=kit({61:3})
+    for(let j=0;j<3;j++)assert.equal(swing(c).fork,0)
+    const b=swing(c,240+16*sign)
+    assert.equal(b.fork,235*sign)
+    Object.assign(b,{x:479,vy:0});integrate(c,b,STEP);integrate(c,b,STEP)
+    assert.equal(b.vy,235*sign);assert.equal(b.fork,0)
+  }
+})
+test('Cluster pulsa uma única vez se a principal energizada for defendida',()=>{
+  for(const armed of [true,false]){
+    const c=kit({66:2});c.r.energy=100
+    if(armed)c.drive()
+    const b=swing(c);if(!armed)c.drive()
+    assert.equal(b.cluster,22)
+    const before=c.f.hp;b.x=RIGHT;c.returnBall(b);c.returnBall(b)
+    assert.equal(before-c.f.hp,22)
+    assert.equal(c.book.parts[66].damage,22)
+  }
+})
+test('Tempestade acelera os dois lados e não gera cópias',()=>{
+  const plain=kit(),storm=kit({69:2})
+  const x=swing(plain),y=swing(storm)
+  assert.equal(y.speed-x.speed,145);assert.equal(y.damage-x.damage,24)
+  plain.returnBall(x);storm.returnBall(y)
+  assert.ok(Math.abs(Math.hypot(y.vx,y.vy)-Math.hypot(x.vx,x.vy)-95)<1e-6)
+})
+test('Singularity exige quatro famílias, respeita a recarga mesmo ao restaurar',()=>{
+  assert.equal(swing(kit({70:1})).damage,27)
+  const c=kit({70:1,13:1,72:1,37:1,24:1})
+  assert.equal(swing(c).damage,27*1.45)
+  assert.equal(c.f.shields,1)
+  const d=new Battle(structuredClone(c.r));d.random=()=>.99
+  assert.equal(swing(d).damage,27);d.f.t+=1.51
+  assert.equal(swing(d).damage,27*1.45)
 })

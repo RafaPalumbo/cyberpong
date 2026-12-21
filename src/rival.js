@@ -1,6 +1,6 @@
 import {clamp} from './world.js'
 import {RIGHT} from './dimensions.js'
-import {echoPreview} from './volley.js'
+import {echoPreview,echoSide} from './volley.js'
 
 // Time to top speed, read error scale, attack bias, anticipation scale,
 // recovery lane bias, willingness to swing, tendency to save energy.
@@ -59,12 +59,12 @@ export function project(f,b,lead,diff){
 }
 export function intercept(c,profile,stage,speed){
   const {f,r}=c,style=pilots[r.node.foe],m=f.brain
-  const candidates=[],pool=f.wave.player
+  const candidates=[]
   const lead=(profile.lead+.055*stage)*style.lead
   for(const b of f.balls){
     if(b.vx<=0||b.x>RIGHT)continue
     const {eta,y}=project(f,b,lead,r.diff)
-    if(b.clone&&(b.expiry<=f.t+eta+(968-RIGHT)/b.vx||pool.blocked))continue
+    if(b.clone&&(echoSide(f,b,true).blocked))continue
     const gap=Math.abs(y-f.ey)-f.eh*.5-8
     const direction=Math.sign(y-f.ey)
     const v=direction*(m.velocity||0)

@@ -1,20 +1,19 @@
+import {awardClear} from './access.js'
+export {ready,padLocks,levelLocks} from './access.js'
 import {logbook} from './ledger.js'
 import {route,destinations,migrateRoute} from './world.js'
 import {economy} from './balance.js'
 import {offers,repair} from './economy.js'
 export const defaults=()=>({v:1,history:[],seen:[],badges:[],settings:{music:46,effects:65,muted:false,crt:true,shake:true,lock:true,smooth:false,trail:0,sparks:0,strike:0},run:null})
 export const badges=[
- ['Primeiro boot','Vença um duelo','Raquete Spectra','first'],
+ ['Primeiro boot','Vença um duelo','Primeira vitória','first'],
  ['Pulso limpo','Faça 3 Perfect Hits na run','Rastro solar','pulse'],
- ['Mão de ferro','Vença uma elite','Geada e desafio Hardcore','elite'],
- ['Acesso raiz','Derrube um chefe','Ronin, Insano, Singularity e Quasar','boss'],
- ['Sem limites','Conclua três setores','Ruptura e desafio Compacto','clear'],
+ ['Mão de ferro','Vença uma elite','Elite vencida','elite'],
+ ['Acesso raiz','Derrube um chefe','Efeito Órbita','boss'],
+ ['Sem limites','Conclua três setores','Ciclo concluído','clear'],
  ['Em cadeia','Alcance combo 6','Rastro violeta','chain'],
  ['Além do núcleo','Conclua o setor 4','Rastro esmeralda','endless']
 ]
-export const ready=(p,k)=>!k||!!p[k]
-export const padLocks=['','','','first','boss']
-export const levelLocks=['','','','boss','clear']
 export const challenges=['Clássico','Compacto • 3 slots fixos, 100 CR','Hardcore • dano recebido +5']
 export function mark(p,k){
   if(!p[k]){p[k]=true;p.badges.push(k)}
@@ -32,6 +31,9 @@ export function restore(storage){
         if(!Number.isInteger(v)||v<0||v>max)p.settings[k]=0
       }
       if(p.run)migrateRoute(p.run)
+      for(const h of p.history)if(h?.result==='Vitória'&&Number.isInteger(h.pad)&&h.pad>=0&&h.pad<=4){
+        p.clears??={};p.clears[h.pad]=true
+      }
       return p}
   }catch{}
   return defaults()
@@ -54,7 +56,7 @@ export function advance(r){
   r.phase='map'
   if(++r.step===5){
     r.step=0
-    if(r.sector===3)r.phase='victory'
+    if(r.sector===3&&!r.endlessMode)r.phase='victory'
     else {r.sector++;route(r);repair(r,economy.sectorHeal)}
   }
 }
@@ -78,6 +80,7 @@ export function settle(p,battle){
   s.wins++;mark(p,'first')
   if(r.node.kind==='elite')mark(p,'elite')
   if(f.boss){
+    awardClear(p,r)
     mark(p,'boss')
     if(r.sector>=3)mark(p,'clear')
     if(r.sector>3)mark(p,'endless')
@@ -97,7 +100,7 @@ export function record(p,result){
     stats.combo=Math.max(stats.combo,r.fight.best||0)
     stats.score=r.points
   }
-  p.history.unshift({result,seed:r.seed,sector:r.sector,pad:r.pad,diff:r.diff,challenge:r.challenge,expanded:r.expanded,rare:r.rare,stats, chips:{...r.chips},book:r.book,points:r.points,date:new Date().toLocaleDateString('pt-BR')})
+  p.history.unshift({result,seed:r.seed,endlessMode:!!r.endlessMode,sector:r.sector,pad:r.pad,diff:r.diff,challenge:r.challenge,expanded:r.expanded,rare:r.rare,stats, chips:{...r.chips},book:r.book,points:r.points,date:new Date().toLocaleDateString('pt-BR')})
   p.history=p.history.slice(0,40)
   p.run=null
 }

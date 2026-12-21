@@ -46,8 +46,8 @@ function utility(c,key,q){
     case 'cloak':{
       // Pick a reachable return. Leave a full warning and fade before contact.
       const specialist=r.node.foe===3
-      if(f.cloak||f.jam||f.brain.veilReady>f.t||q.b.clone||eta<.21||eta>veilTime(r.node.foe)-.3)return 0
-      return specialist||pressure||Math.abs(y-240)>49||count>1?(specialist?11:8):0
+      if(f.cloak||f.jam||f.brain.veilReady>f.t||q.b.clone||eta<.16||eta>veilTime(r.node.foe)-.3)return 0
+      return specialist?13:pressure||danger||Math.abs(y-240)>32||count>1?11:7
     }
     case 'jam':return !f.rules.includes(6)&&!f.jam&&pressure?5:0
     case 'wall':return !f.rules.includes(2)&&!f.wall&&(exposed||Math.abs(y-240)>96)?7:0
@@ -65,21 +65,24 @@ function utility(c,key,q){
 }
 function choose(c,q,profile,strategy){
   const {f}=c,m=f.brain
-  if(!q||m.wait>0||f.loaded||q.eta<profile.warning+.035)return
+  if(!q||m.wait>0||f.loaded||q.eta<Math.min(profile.warning,.34)+.035)return
   let choice='',top=0
   const list=strategy&&f.phase>1&&f.skills.includes('cut')?[...strategy,'cut']:strategy||f.skills
   const options=strategy?[...list,'surge']:list
   if(strategy&&hasPart(f,'veil')&&!options.includes('cloak'))options.push('cloak')
   for(const key of options){
-    if(key==='cloak'&&q.eta<profile.warning+.24)continue
+    const warning=key==='cloak'?.34:profile.warning
+    if(q.eta<warning+(key==='cloak'?.19:.035))continue
     if(foesConfig.costs[key]>m.en||key===m.last&&m.recover>0)continue
     const value=utility(c,key,q)
     if(!value)continue
-    const score=value+(strategy&&key===list[0]?2.5:0)-(key===m.last&&list.length>1?2:0)
+    const specialistShot=(key==='split'||key==='burst')&&f.rig.some(part=>['wideFan','tight','dynamo'].includes(part))
+    const score=value+(specialistShot?3:0)+(strategy&&key===list[0]?2.5:0)-(key===m.last&&list.length>1?2:0)
     if(score>top){top=score;choice=key}
   }
   if(!choice)return
-  f.warn=choice;f.cool=profile.warning
+  f.warn=choice;f.cool=choice==='cloak'?.34:profile.warning
+  f.warnSpan=f.cool
   m.attempts++;c.signal(choice==='cloak'?'conceal':'alert')
 }
 function cast(c,key,q,profile,boss){
@@ -101,7 +104,8 @@ function cast(c,key,q,profile,boss){
     f.lock=foesConfig.durations.lock
   }else if(key==='cloak'){
     f.cloak=veilTime(c.r.node.foe)
-    m.veilReady=f.t+10
+    m.veilReady=f.t+foesConfig.veilCD
+    if(hasPart(f,'veil'))rigPulse(c,'veil',f.cloak-.4)
     c.signal('vanish')
   }else f[key]=foesConfig.durations[key]
 }
@@ -116,7 +120,7 @@ export function returned(c,b){
     m.odRally=(m.odRally||0)+1
     if(m.odRally>=tuning.overloadAt){
       c.hurt(tuning.overload)
-      c.signal('attack',830,c.f.ey,'SOBRECARGA −'+tuning.overload)
+      c.signal('attack',830,c.f.ey,'Sobrecarga −'+tuning.overload)
     }
   }
 }
@@ -125,10 +129,10 @@ export function cpu(c,dt){
   const phase=f.boss?(f.hp<=f.max*foesConfig.thresholds[1]?3:f.hp<=f.max*foesConfig.thresholds[0]?2:1):1
   if(phase!==f.phase){
     f.phase=phase;f.phaseAt=f.t;f.warn='';f.loaded='';f.cool=0;m.wait=.52
-    c.signal('phase',720,175,'FASE '+phase)
+    c.signal('phase',720,175,'Fase '+phase)
   }
   if(hasPart(f,'reserve')&&m.en<25&&c.once('reserve',9)){
-    m.en=Math.min(100,m.en+14);rigPulse(f,'reserve')
+    m.en=Math.min(100,m.en+14);rigPulse(c,'reserve',14)
   }
   m.en=Math.min(100,m.en+dt*foesConfig.regen)
   m.wait=Math.max(0,m.wait-dt);m.recover=Math.max(0,m.recover-dt)
@@ -148,9 +152,12 @@ export function cpu(c,dt){
   if(f.warn&&(f.cool-=dt)<=0)cast(c,f.warn,readCourt(c,a,stage,speed),a,boss)
   if(f.think<=0){
     f.think=Math.max(.073,(a.react-stage*.012)*(.92+.15*style.error))*(.85+.29*c.random())+.012
-    f.think*=hasPart(f,'read')?.92:1
+    if(hasPart(f,'read')){
+      if(f.balls.some(b=>b.vx>0))rigPulse(c,'read',f.think*.08)
+      f.think*=.92
+    }
     const q=readCourt(c,a,stage,speed)
-    if(q&&hasPart(f,'pivot')&&(q.y-f.ey)*m.velocity<0)f.think*=.82
+    if(q&&hasPart(f,'pivot')&&(q.y-f.ey)*m.velocity<0){rigPulse(c,'pivot',f.think*.18);f.think*=.82}
     if(!f.warn)choose(c,q,a,orders[e.id-15]?.[phase-1])
     if(!q){
       posture(c,style,null)
@@ -164,13 +171,14 @@ export function cpu(c,dt){
       const reserve=f.warn?foesConfig.costs[f.warn]:0
       if(!m.reuse&&m.en>=rivalSwing.cost+reserve&&q.eta<rivalSwing.duration+.04&&
           q.eta>.023&&q.margin> -rivalSwing.height&&
-          (q.count>1||q.margin<(25+2*r.diff)*style.swing||q.b.od||q.finisher&&style.attack>0||r.diff>=3&&q.exposed&&m.en>45&&style.swing>=1)){
+          (q.count>1||q.margin<(25+2*r.diff)*style.swing||q.b.od||q.finisher&&style.attack>0||hasPart(f,'edge')&&q.margin>0&&m.en>38&&!(f.until?.gume>f.t)||r.diff>=3&&q.exposed&&m.en>45&&style.swing>=1)){
         m.swing=rivalSwing.duration;m.reuse=rivalSwing.wait/style.swing
         m.en-=rivalSwing.cost;m.swings=(m.swings||0)+1
         c.signal('swing',RIGHT,f.ey)
       }
+      const sighted=hasPart(f,'angle')&&q.margin>42
       const bias=clamp(a.attack+style.attack+stage*.048+(boss?.offset??0)+
-        (hasPart(f,'angle')&&q.margin>42?.095:0),0,.9)
+        (sighted?.095:0),0,sighted?.96:.9)
       // Read a short history of the player's lane. Long volleys encourage
       // a change of side instead of returning the same bank shot.
       m.laneSpeed=.62*(m.laneSpeed||0)+.38*clamp(f.dy,-640,640)
@@ -188,6 +196,11 @@ export function cpu(c,dt){
           const score=Math.abs(projected-bounce)-Math.abs(candidate)*15+(switchLane?6*r.diff:0)
           if(score>best){best=score;offset=candidate}
         }
+      }
+      if(sighted){
+        const prior=offset
+        offset=Math.sign(offset||side)*Math.min(.97,Math.abs(offset)+.085)
+        rigPulse(c,'angle',offset-prior)
       }
       m.plannedLane=Math.sign(reflectY(q.y+Math.tan(offset)*850,f.edge+8)-240)
       const target=offset*f.eh*.5*clamp((q.margin+22)/54,.1,1)
