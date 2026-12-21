@@ -1,3 +1,5 @@
+import {bossTitle,bossPower,bossShatter} from './cinema.js'
+import {veilAlpha} from './rig.js'
 import {rivalSwing} from './rival.js'
 import {foesConfig,tuning} from './balance.js'
 import {cutExit} from './physics.js'
@@ -31,9 +33,10 @@ export class Render {
     this.reset()
   }
   resize(){this.scale=fitCanvas(this.canvas,960,480)}
-  reset(){this.impact=0;this.fx=[];this.ripples=[];this.texts=[];this.trails=new WeakMap();this.shake=0}
+  reset(){this.breakTime=0;this.skipTitle=false;this.impact=0;this.fx=[];this.ripples=[];this.texts=[];this.trails=new WeakMap();this.shake=0}
   event(type,x,y,label){
     if(type==='return')this.impact=.14
+    if(type==='attack'&&label===moves.cloak[0])return
     if(type==='synergy'){x=220;y=140;label='SINERGIA'}
     if(x==null||type==='swing')return
     const big=['crit','drive','goal','damage','win','loss','phase','synergy','perfect'].includes(type)
@@ -66,7 +69,8 @@ export class Render {
     const sprite=(name,...args)=>{if(this.images[name].naturalWidth)ctx.drawImage(this.images[name],...args)}
     const has=id=>f.rules.includes(id)
     ctx.clearRect(0,0,960,480);ctx.save();ctx.imageSmoothingEnabled=false
-    if(this.opts.shake&&this.shake>0)ctx.translate(Math.round((Math.random()-.5)*this.shake),Math.round((Math.random()-.5)*this.shake))
+    const still=this.opts.still||!!globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    if(!still&&this.opts.shake&&this.shake>0)ctx.translate(Math.round((Math.random()-.5)*this.shake),Math.round((Math.random()-.5)*this.shake))
     this.shake=Math.max(0,this.shake-35*dt)
     ambience(ctx,r.node.arena,f,this.opts.crt)
     if(this.opts.crt&&!this.shader)courtLight(ctx,f,tint)
@@ -115,9 +119,18 @@ export class Render {
     playerArt(ctx,this.images.paddles,r.pad,this.opts,f.t,15+(f.swing?8:0),f.y-f.ph/2,32,f.ph,f.armed)
     if(f.cd)rect(22,f.y+f.ph/2+4,28*f.cd/tuning.cd,3,yellow)
     const rival=this.opponents[r.node.foe]
-    if(rival?.naturalWidth)drawOpponent(ctx,rival,r.node.foe,f,this.impact)
-    else rect(913,f.ey-f.eh/2,5,f.eh,pink)
-    if(f.brain.swing){
+    const alpha=veilAlpha(f,r.node.foe),broken=f.boss&&f.end==='win'
+    const introduction=f.boss&&!still&&!this.opts.skipIntro&&!this.skipTitle&&f.t<1.19&&!f.balls.length&&!f.end&&rival?.naturalWidth
+    if(broken){
+      this.breakTime+=dt
+      if(!still)bossShatter(ctx,rival,f,r.node.foe-15,this.breakTime)
+    }else if(alpha>0&&(!introduction||f.t>1.02)){
+      if(f.boss&&alpha===1)bossPower(ctx,f,r.node.foe-15,still)
+      const visibility=introduction?clamp((f.t-1.02)/.17,0,1):alpha
+      if(rival?.naturalWidth)drawOpponent(ctx,rival,r.node.foe,f,this.impact,visibility,still)
+      else {ctx.globalAlpha=alpha;rect(913,f.ey-f.eh/2,5,f.eh,pink);ctx.globalAlpha=1}
+    }
+    if(f.brain.swing&&!broken&&alpha===1){
       ctx.strokeStyle=pink;ctx.lineWidth=4;ctx.beginPath()
       ctx.ellipse(912,f.ey,rivalSwing.reach+7,f.eh/2+rivalSwing.height,0,1.72,4.56)
       ctx.stroke()
@@ -137,7 +150,7 @@ export class Render {
     }
     if(f.brain.volley>=6)text('FADIGA',834,bottom-18,ice,12)
     if(f.lock)text('BLOQUEIO  '+chips[f.muted].name,216,top+32,pink,16)
-    if(!f.balls.length&&!f.end)text(f.serve>1?'PREPARE-SE':'SAQUE',480,232,ice,27)
+    if(!introduction&&!f.balls.length&&!f.end)text(f.serve>1?'PREPARE-SE':'SAQUE',480,232,ice,27)
     for(const b of f.balls){
       let path=this.trails.get(b)
       if(!path){path=[];this.trails.set(b,path)}
@@ -181,6 +194,8 @@ export class Render {
       text(p.label,p.x,p.y-p.t*66-19,p.color,23)
     }
     this.texts=this.texts.filter(p=>p.t<.72)
+    ctx.globalAlpha=1
+    if(introduction)bossTitle(ctx,c,rival)
     ctx.restore()
     if(this.opts.crt&&this.shader){
       try{this.shader(f)}catch{this.fallback()}

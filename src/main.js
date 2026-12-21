@@ -1,3 +1,4 @@
+import {cashFlow,logbook} from './ledger.js'
 import {DriveGauge} from './charge.js'
 import {chips,colors,rarity} from './chips.js'
 import {Capture,CourtInput,mouseGain,gainLabel} from './pointer.js'
@@ -144,7 +145,9 @@ function loadBattle(){
   if(!painter)painter=new Render($('game'),$('glow'),opts)
   painter.reset()
   battle=new Battle(p.run,(type,x,y,label)=>{
-    painter.event(type,x,y,label);sound.play(type,p.run?.fight?.combo||0)
+    const {fight:f,node}=p.run
+    if(f.boss&&['phase','attack','win'].includes(type))sound.signature(node.foe-15,type,f.phase)
+    painter.event(type,x,y,label);sound.play(type,f.combo||0)
   })
   exitClock=0;sinceSave=0
 }
@@ -153,6 +156,7 @@ function enter(saved=false){
   const r=p.run
   if(r.phase==='fight')loadBattle()
   persist();go(saved&&r.phase==='fight'?'pause':r.phase)
+  if(!saved&&r.phase==='fight'&&r.fight.boss&&!opts.skipIntro&&!lowMotion())sound.signature(r.node.foe-15,'entry')
   if(r.phase==='victory')sound.play('clear')
 }
 function nextRoom(){advance(p.run);enter()}
@@ -184,6 +188,7 @@ function act(raw){
     case 'back':back();return
     case 'home':persist();go('home');return
     case 'new':fresh();return
+    case 'summary':if(p.history[id]){ui.reportIndex=id;openPage('summary')}return
     case 'repeat':fresh(p.history[id]);return
     case 'continue':enter(true);return
     case 'resume':go('fight');return
@@ -241,7 +246,7 @@ function act(raw){
       if(!canInstall(r,id)){ui.pending=id;openPage('replace');return}
       install(r,id);acquired(id);nextRoom();return
     case 'swap':delete r.chips[id];install(r,ui.pending);acquired(ui.pending);nextRoom();return
-    case 'skip':r.cash+=economy.skip;nextRoom();return
+    case 'skip':cashFlow(r,economy.skip);r.cash+=economy.skip;nextRoom();return
     case 'sell':case 'buy':case 'up':case 'slot':case 'heal':case 'med':case 'cell':case 'roll':
       if(buy(r,cmd,id)){if(cmd==='up'||cmd==='buy')acquired(id);else{sound.play(cmd==='sell'?'sell':'buy');say(cmd==='roll'?'Ofertas renovadas':cmd==='sell'?'Chip vendido':'Compra concluída')}}
       break
@@ -272,6 +277,7 @@ document.addEventListener('keydown',e=>{
   }
   if(['INPUT','SELECT'].includes(e.target.tagName))return
   if(active()){
+    if(e.code==='Enter'&&battle.f.boss&&battle.f.t<1.19)painter.skipTitle=true
     if(moveKeys.includes(e.code)){e.preventDefault();keys.add(e.code);input.y=null}
     if(combatKeys[e.code]){e.preventDefault();if(!e.repeat)act(combatKeys[e.code])}
   }else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
@@ -387,6 +393,9 @@ function tickFrame(now){
   const dt=clamp((now-prior)/1000,0,.1);prior=now
   let axis=0
   try{axis=gamepad()}catch{}
+  // Arena time comes from fixed steps. Add decisions, never pauses or background tabs.
+  if(p.run&&!document.hidden&&['brief','map','shop','event','repair','vault','loot','replace'].includes(ui.screen))
+    logbook(p.run).seconds+=dt
   if(ui.screen==='garage')preview($('preview'),sample,opts,p.run?.pad||0,now/1000)
   if(active()){
     const f=battle.f

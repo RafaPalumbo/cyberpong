@@ -1,4 +1,4 @@
-# Cyber Pong Reboot 1.5.2 para desktop
+# Cyber Pong Reboot 1.6.0 para desktop
 
 ## Arch Linux x86-64
 
@@ -7,7 +7,7 @@ O pacote local inclui o executável, o ícone, o atalho do sistema e a licença 
 Em um terminal aberto na pasta do download, instale o pacote local e inicie o jogo pelo menu ou com o segundo comando.
 
 ```sh
-sudo pacman -U ./cyber-pong-reboot-1.5.2-1-x86_64.pkg.tar.zst
+sudo pacman -U ./cyber-pong-reboot-1.6.0-1-x86_64.pkg.tar.zst
 cyber-pong-reboot
 ```
 
@@ -18,8 +18,8 @@ Se o compositor apresentar problemas, execute `cyber-pong-reboot --software`. Pa
 No Fedora KDE, baixe o AppImage. Nas propriedades do arquivo, habilite a execução e abra-o. Pelo terminal, na pasta onde salvou o arquivo, use os comandos abaixo.
 
 ```sh
-chmod +x CyberPong-1.5.2-x86_64.AppImage
-./CyberPong-1.5.2-x86_64.AppImage
+chmod +x CyberPong-1.6.0-x86_64.AppImage
+./CyberPong-1.6.0-x86_64.AppImage
 ```
 
 O ZIP Linux inclui o executável avulso `CyberPong`, com os mesmos recursos incorporados. Extraia-o, dê permissão com `chmod +x CyberPong` se necessário e abra `./CyberPong`.
@@ -27,13 +27,13 @@ O ZIP Linux inclui o executável avulso `CyberPong`, com os mesmos recursos inco
 As duas edições usam GTK 3, WebKitGTK 4.1, JavaScriptCore e JSON-GLib do sistema. O jogo funciona offline com essas bibliotecas instaladas. O aplicativo não inicia um servidor nem abre o navegador padrão. No Fedora, os pacotes principais são `gtk3`, `webkit2gtk4.1` e `json-glib`. A verificação abaixo informa se o carregador encontra as bibliotecas, o ícone e a página.
 
 ```sh
-./CyberPong-1.5.2-x86_64.AppImage --check
-./CyberPong-1.5.2-x86_64.AppImage --self-test
+./CyberPong-1.6.0-x86_64.AppImage --check
+./CyberPong-1.6.0-x86_64.AppImage --self-test
 ```
 
 O segundo comando roda a lógica do HTML distribuído em JavaScriptCore, com tela e mouse simulados. Ele joga três setores, grava um checkpoint em um diretório temporário privado e o restaura em outro contexto. O teste não acessa seu perfil. Uma linha PASS indica que o teste terminou. O diagnóstico não abre uma janela nem mede a GPU.
 
-## Controles da versão 1.5.2
+## Controles da versão 1.6.0
 
 Use F ou clique esquerdo para Swing. Espaço ou clique direito dispara o Overdrive quando a barra fica dourada. O rosa indica que o disparo está armado para a próxima rebatida da bola principal.
 

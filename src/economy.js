@@ -1,3 +1,4 @@
+import {saleStats,logbook,cashFlow} from './ledger.js'
 import {economy} from './balance.js'
 import {chips,power} from './chips.js'
 import {stream,clamp} from './world.js'
@@ -10,7 +11,12 @@ export function install(r,id){
   r.chips[id]=level(r,id)+1
   return true
 }
-export const repair=(r,n)=>r.hp=clamp(r.hp+n,1,r.max)
+export function repair(r,n){
+  const before=r.hp
+  r.hp=clamp(r.hp+n,1,r.max)
+  logbook(r).healed+=Math.max(0,r.hp-before)
+  return r.hp
+}
 export function offers(r,shop=false){
   const rand=stream(r.node.id+(shop?'shop'+r.reroll:'loot'))
   const strong=['elite','boss','trial','arena','vault'].includes(r.node.kind)
@@ -53,7 +59,18 @@ export function buy(r,action,id=0){
   }
   const [cost,allowed,apply]=orders[action]
   if(!allowed || cost>r.cash)return false
-  r.cash-=cost;apply();return true
+  // Reprice only the approved transaction, removing one real discount at a
+  // time. This respects rounding, the reroll floor and concurrent discounts.
+  if(action==='sell'){
+    const basic=Math.floor(chips[id].cost*n*economy.resale)
+    saleStats(r,38,'earned',-cost-basic)
+  }else if(level(r,32)||level(r,37)){
+    const quote=x=>action==='buy'?offerCost(x,id):action==='up'?upgrade(x,id):service(x,action)
+    const plain={...r,chips:{...r.chips,32:0}},first=quote(plain)
+    saleStats(r,32,'saved',first-cost)
+    if(action==='roll'){plain.chips[37]=0;saleStats(r,37,'saved',quote(plain)-first)}
+  }
+  cashFlow(r,-cost);r.cash-=cost;apply();return true
 }
 // Event payloads are fixed before selection. All contracts have a free fallback.
 export const events=[
@@ -85,11 +102,14 @@ export function validEvent(r,e){
 }
 export function trade(r,e){
   if(!validEvent(r,e))return false
+  const hp=r.hp
   for(const [k,v] of Object.entries(e)){
     if(k==='chip')install(r,v)
     else if(k==='slot')r.slots++
     else r[k]+=v
   }
-  repair(r,0);r.energy=Math.min(100,r.energy)
+  repair(r,0)
+  cashFlow(r,e.cash||0);logbook(r).healed+=Math.max(0,r.hp-hp)
+  r.energy=Math.min(100,r.energy)
   return true
 }

@@ -1,3 +1,5 @@
+import {tally} from './ledger.js'
+import {equipment,hasPart,rigPulse,veilTime} from './rig.js'
 import {intercept,posture,footwork,pilots,rivalSwing} from './rival.js'
 import {clamp,enemies,moves} from './world.js'
 import {circuits,foesConfig,bosses,tuning} from './balance.js'
@@ -7,6 +9,7 @@ export function pattern(r){
   const e=enemies[r.node.foe],a=e.pattern.slice()
   if(e.id<15&&(r.node.kind==='elite'||r.diff>2||r.sector>3))a.push(foesConfig.secondary[e.id])
   if((r.diff===4&&(r.sector>1||r.step>0)||r.diff===3&&['elite','boss'].includes(r.node.kind))&&!r.node.rules.includes(1))a.push('cut')
+  if(!a.includes('cloak')&&equipment(r).includes('veil'))a.push('cloak')
   a.push("surge")
   return a
 }
@@ -35,12 +38,17 @@ function utility(c,key,q){
   if(key==='dash')return gap>9&&margin<64&&margin>-145&&eta>.03&&eta<.96?10:0
   if(key==='wide')return !f.wide&&(count>1||margin<76||Math.abs(y-240)>125)&&margin>=-42?8:0
   if(!feasible||q.b.clone&&shots.has(key))return 0
-  if(key==='surge')return !f.barrier&&(exposed||finisher||f.combo>3)&&margin>18?10*pilots[r.node.foe].reserve:0
+  if(key==='surge')return !f.barrier&&(exposed||finisher||f.combo>3||r.diff>=3&&pressure)&&margin>18?10*pilots[r.node.foe].reserve:0
   switch(key){
     case 'leech':return r.energy>=22&&!f.armed?5+r.energy/20:0
     case 'lock':return !c.lv(76)&&!f.lock&&c.ids.length&&(pressure||r.energy>55||count>1)?7:0
     case 'frost':return !f.frost&&(exposed||pressure||Math.abs(y-240)>92)?7:0
-    case 'cloak':return !f.cloak&&eta<1.45&&(pressure||Math.abs(y-240)>65)?6:0
+    case 'cloak':{
+      // Pick a reachable return. Leave a full warning and fade before contact.
+      const specialist=r.node.foe===3
+      if(f.cloak||f.jam||f.brain.veilReady>f.t||q.b.clone||eta<.21||eta>veilTime(r.node.foe)-.3)return 0
+      return specialist||pressure||Math.abs(y-240)>49||count>1?(specialist?11:8):0
+    }
     case 'jam':return !f.rules.includes(6)&&!f.jam&&pressure?5:0
     case 'wall':return !f.rules.includes(2)&&!f.wall&&(exposed||Math.abs(y-240)>96)?7:0
     case 'shift':return !f.shift&&!f.rules.includes(5)&&!f.rules.includes(1)&&Math.abs(y-f.diamond)<159?7:0
@@ -60,7 +68,10 @@ function choose(c,q,profile,strategy){
   if(!q||m.wait>0||f.loaded||q.eta<profile.warning+.035)return
   let choice='',top=0
   const list=strategy&&f.phase>1&&f.skills.includes('cut')?[...strategy,'cut']:strategy||f.skills
-  for(const key of strategy?[...list,'surge']:list){
+  const options=strategy?[...list,'surge']:list
+  if(strategy&&hasPart(f,'veil')&&!options.includes('cloak'))options.push('cloak')
+  for(const key of options){
+    if(key==='cloak'&&q.eta<profile.warning+.24)continue
     if(foesConfig.costs[key]>m.en||key===m.last&&m.recover>0)continue
     const value=utility(c,key,q)
     if(!value)continue
@@ -69,7 +80,7 @@ function choose(c,q,profile,strategy){
   }
   if(!choice)return
   f.warn=choice;f.cool=profile.warning
-  m.attempts++;c.signal('alert')
+  m.attempts++;c.signal(choice==='cloak'?'conceal':'alert')
 }
 function cast(c,key,q,profile,boss){
   const {f}=c,m=f.brain
@@ -77,8 +88,9 @@ function cast(c,key,q,profile,boss){
   if(!q||!utility(c,key,q)||m.en<foesConfig.costs[key])return
   m.en-=foesConfig.costs[key];m.last=key;m.recover=foesConfig.repeatLock
   m.wait=profile.recovery*(boss?.rest??(f.strong?.87:1))*(1-.12*(f.phase-1))*Math.max(.8,1-.055*(c.r.sector-1))
-  f.cycle++
+  f.cycle++;f.castAt=f.t
   c.signal('attack',900,f.ey,moves[key][0])
+  if(key==='gravity'&&c.lv(56))tally(c.r,56)
   if(shots.has(key)){
     f.loaded=key;m.armed=q.eta+.4
   }else if(key==='ward'){f.guard=1;m.guard=tuning.guardTime}
@@ -87,12 +99,16 @@ function cast(c,key,q,profile,boss){
     // Prefer visible recent activity, never cancel an already launched effect.
     f.muted=m.lastProc??c.ids[(f.cycle-1)%c.ids.length]
     f.lock=foesConfig.durations.lock
+  }else if(key==='cloak'){
+    f.cloak=veilTime(c.r.node.foe)
+    m.veilReady=f.t+10
+    c.signal('vanish')
   }else f[key]=foesConfig.durations[key]
 }
 export function returned(c,b){
   const m=c.f.brain
   m.en=Math.min(100,m.en+foesConfig.return);m.volley++
-  m.returnY=b.y;m.returnTime=c.f.t
+  m.returnY=b.y;m.returnTime=c.f.t;m.lastLane=m.plannedLane
   m.habit=.74*(m.habit||0)+.26*(b.y-240)
   // A single launch can overload the opponent only once, even with a cloud of clones.
   if(b.od&&(b.shot??c.f.drives)>(m.lastDrive||0)){
@@ -108,14 +124,17 @@ export function cpu(c,dt){
   const {r,f}=c, e=enemies[r.node.foe],a=circuits[r.diff],m=f.brain,boss=bosses[e.id-15]
   const phase=f.boss?(f.hp<=f.max*foesConfig.thresholds[1]?3:f.hp<=f.max*foesConfig.thresholds[0]?2:1):1
   if(phase!==f.phase){
-    f.phase=phase;f.warn='';f.loaded='';f.cool=0;m.wait=.52
+    f.phase=phase;f.phaseAt=f.t;f.warn='';f.loaded='';f.cool=0;m.wait=.52
     c.signal('phase',720,175,'FASE '+phase)
+  }
+  if(hasPart(f,'reserve')&&m.en<25&&c.once('reserve',9)){
+    m.en=Math.min(100,m.en+14);rigPulse(f,'reserve')
   }
   m.en=Math.min(100,m.en+dt*foesConfig.regen)
   m.wait=Math.max(0,m.wait-dt);m.recover=Math.max(0,m.recover-dt)
   if(f.guard&&(m.guard-=dt)<=0)f.guard=0
   if(f.loaded&&(m.armed-=dt)<=0)f.loaded=''
-  if(!f.balls.length){m.volley=0;m.odRally=0;f.warn='';f.loaded='';f.cool=0}
+  if(!f.balls.length){m.volley=0;m.lastMend=0;m.odRally=0;f.warn='';f.loaded='';f.cool=0}
   const style=pilots[e.id]
   f.eh+=clamp(e.h+(f.wide?48:0)-f.eh,-200*dt,200*dt)
   m.swing=Math.max(0,(m.swing||0)-dt)
@@ -129,38 +148,48 @@ export function cpu(c,dt){
   if(f.warn&&(f.cool-=dt)<=0)cast(c,f.warn,readCourt(c,a,stage,speed),a,boss)
   if(f.think<=0){
     f.think=Math.max(.073,(a.react-stage*.012)*(.92+.15*style.error))*(.85+.29*c.random())+.012
+    f.think*=hasPart(f,'read')?.92:1
     const q=readCourt(c,a,stage,speed)
+    if(q&&hasPart(f,'pivot')&&(q.y-f.ey)*m.velocity<0)f.think*=.82
     if(!f.warn)choose(c,q,a,orders[e.id-15]?.[phase-1])
     if(!q){
       posture(c,style,null)
     }else{
       const noise=(Math.max(12,a.read-stage*3)+Math.max(0,q.b.vx-740)*.037)*style.error+fatigue*63
       const sample=(c.random()*2-1)*noise
-      m.error=m.error==null?sample:.53*m.error+.47*sample
+      const clarity=clamp((.54-q.eta)*2,0,1)
+      const reading=sample*(1-clarity*(.023+.008*r.diff))
+      m.error=m.error==null?reading:.53*m.error+.47*reading
       m.intent=q.margin<25||q.count>1?'defend':'attack'
       const reserve=f.warn?foesConfig.costs[f.warn]:0
       if(!m.reuse&&m.en>=rivalSwing.cost+reserve&&q.eta<rivalSwing.duration+.04&&
           q.eta>.023&&q.margin> -rivalSwing.height&&
-          (q.count>1||q.margin<25*style.swing||q.b.od||q.finisher&&style.attack>0)){
+          (q.count>1||q.margin<(25+2*r.diff)*style.swing||q.b.od||q.finisher&&style.attack>0||r.diff>=3&&q.exposed&&m.en>45&&style.swing>=1)){
         m.swing=rivalSwing.duration;m.reuse=rivalSwing.wait/style.swing
         m.en-=rivalSwing.cost;m.swings=(m.swings||0)+1
         c.signal('swing',RIGHT,f.ey)
       }
-      const bias=clamp(a.attack+style.attack+stage*.048+(boss?.offset??0),0,.87)
-      const projected=clamp(f.y+f.dy*(r.diff>=2?.08:0),0,480)
+      const bias=clamp(a.attack+style.attack+stage*.048+(boss?.offset??0)+
+        (hasPart(f,'angle')&&q.margin>42?.095:0),0,.9)
+      // Read a short history of the player's lane. Long volleys encourage
+      // a change of side instead of returning the same bank shot.
+      m.laneSpeed=.62*(m.laneSpeed||0)+.38*clamp(f.dy,-640,640)
+      const projected=clamp(f.y+m.laneSpeed*(.045+r.diff*.026),0,480)
       // Hit with the edge facing the open lane. A rushed block sacrifices angle.
       const side=projected>254?-1:projected<226?1:q.y>240?-1:1
       let offset=side*bias
-      if(r.diff>=2&&q.margin>0){
+      if((r.diff>=2||hasPart(f,'angle'))&&q.margin>0){
         // Compare a small set of legal contact points, including bank shots.
         let best=-Infinity
         for(const candidate of [-.77,-.48,-.25,.04,.25,.48,.77]){
           if(Math.abs(candidate)>bias+.06)continue
           const bounce=reflectY(q.y+Math.tan(candidate)*850,f.edge+8)
-          const score=Math.abs(projected-bounce)-Math.abs(candidate)*18
+          const switchLane=m.volley>1&&Math.sign(bounce-240)!==m.lastLane
+          const score=Math.abs(projected-bounce)-Math.abs(candidate)*15+(switchLane?6*r.diff:0)
           if(score>best){best=score;offset=candidate}
         }
       }
+      m.plannedLane=Math.sign(reflectY(q.y+Math.tan(offset)*850,f.edge+8)-240)
       const target=offset*f.eh*.5*clamp((q.margin+22)/54,.1,1)
       posture(c,style,q,q.y+(q.pull||0)-target*(m.intent==='defend'?.18:1)+m.error)
     }

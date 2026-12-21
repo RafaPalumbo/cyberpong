@@ -1,3 +1,4 @@
+import {emptyBook} from './ledger.js'
 import {circuits,economy} from './balance.js'
 export const pads=[
   ['Vector','Equilibrada',110,102,650,0,'Defesas aceleram a bola.'],
@@ -22,7 +23,7 @@ export const moves={
  surge:['Overdrive','Com 78 EN e uma abertura, dispara uma devolução carregada.'],
  cut:['Corte','A bola cruza a faixa amarela e espelha a altura. Antecipe a saída marcada e guarde o Swing.'],
  split:['Fragmentar','A próxima devolução da principal gera uma cópia.'],dash:['Arrancada','Dispara até a bola.'],smash:['Martelo','Golpe veloz com dano extra.'],
- cloak:['Camuflagem','A raquete fica translúcida.'],ward:['Blindar','Bloqueia um gol por 3,2 s.'],gravity:['Polaridade','Inverte a gravidade.'],
+ cloak:['Camuflagem Óptica','Após o aviso, a raquete desaparece. A bola continua visível.'],ward:['Blindar','Bloqueia um gol por 3,2 s.'],gravity:['Polaridade','Inverte a gravidade.'],
  lock:['Silêncio','Bloqueia um chip por 2,4 s.'],time:['Distorção','Alterna câmera lenta e aceleração.'],wall:['Prensa','Fecha as bordas.'],
  curve:['Saca-rolha','Imprime curva lateral.'],leech:['Dreno','Rouba 22 de energia.'],wide:['Expansão','A raquete cresce.'],
  warp:['Teleporte','Inverte a altura da bola na rede.'],burst:['Salva','A próxima devolução da principal gera duas cópias em leque.'],frost:['Gelo','Reduz sua velocidade por 1,7 s.'],
@@ -114,7 +115,7 @@ export function newRun(seed,pad=0,diff=1,profile={},challenge=0){
   const r={seed,pad,diff,challenge,hp:max,max,energy:0,cash:challenge===1?economy.compact:economy.opening,
     chips:{[pads[pad][5]]:1},slots:challenge===1?3:5,sector:1,step:0,phase:'map',path:[],points:0,total:0,
     bonus:0,med:0,cell:0,feedback:0,expanded:!!(profile.expanded??profile.elite),rare:!!(profile.rare??profile.boss),
-    stats:{wins:0,hits:0,perfect:0,combo:0,score:0,drives:0,goals:0,objectives:0},reroll:0}
+    book:emptyBook(),stats:{wins:0,hits:0,perfect:0,combo:0,score:0,drives:0,goals:0,objectives:0},reroll:0}
   route(r);return r
 }
 

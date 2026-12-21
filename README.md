@@ -6,6 +6,14 @@ Um roguelike de Pong para um jogador. Defenda a esquerda, transforme rebatidas e
 
 ![Duelo no terraço](assets/scenes/duel.webp)
 
+## Atualização 1.6.0
+
+Antes de entrar na arena, confira as especializações do rival. Os 21 adversários mantêm suas habilidades principais e recebem combinações próprias da seed. Durante a Camuflagem Óptica, siga a bola até o contato. O Phantom permanece invisível por 2,1 segundos.
+
+Os chefes têm apresentações diferentes durante o saque. Enter pula a entrada. Ao fim da run, confira a build e as contribuições de cada chip. Para rever uma partida registrada, abra Histórico e escolha Relatório.
+
+A edição desta atualização é o AppImage para Linux x86-64. Veja as [instruções de execução](desktop/README.md) e o [relatório de testes e balanceamento](docs/ATUALIZACAO-1.6.0.md).
+
 ## Atualização 1.5.2
 
 O primeiro Perfect Hit de cada combate duplica a bola. Ativação única por combate. Nas novas runs, a Spectra começa com Reação em Cadeia I, que fortalece a réplica. Dual Core continua gerando cópias independentes quando equipado, inclusive nas runs salvas da versão anterior.

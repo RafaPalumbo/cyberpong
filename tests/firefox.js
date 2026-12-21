@@ -83,6 +83,33 @@ window.addEventListener('load',()=>{
       if(scene==='diff')return
       button('begin')
       const r=p.run
+      if(['intro','broken','change','hidden','cloak','skipintro','dossier'].includes(scene)){
+        const foe=scene==='cloak'||scene==='hidden'?3:15+Number(testMode.split('-')[1]||0)
+        r.step=4;r.path=route(r).slice(0,4).map(row=>row[0].id)
+        button('node:0')
+        r.node={...r.node,kind:foe===3?'fight':'boss',foe}
+        if(scene==='dossier'){r.diff=4;r.sector=3;show('brief');return}
+        button('fight')
+        const f=battle.f
+        for(let i=0;i<77;i++)battle.step(STEP)
+        if(scene==='skipintro')document.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',bubbles:true}))
+        if(scene==='change'||scene==='broken'){
+          battle.hurt(.7*f.max);battle.step(STEP)
+          f.balls=[ball(711,166,675,-65)]
+          for(let j=0;j<12;j++)battle.step(STEP)
+          if(scene==='broken'){battle.hurt(f.max);battle.step(STEP)}
+        }
+        if(foe===3){
+          f.think=0;f.balls=[ball(96,202,488,46)]
+          for(let j=0;j<(scene==='cloak'?12:109);j++){
+            battle.step(STEP)
+            if(j%4===0)painter.draw(battle,4*STEP)
+          }
+          if(scene==='hidden'&&veilAlpha(f,3)!==0)throw Error('No optical cloak')
+        }
+        updateHud(battle);painter.draw(battle,scene==='broken'?.29:0)
+        return
+      }
       if(scene==='spectra'){
         r.chips={}
         button('node:0');button('fight')
@@ -229,6 +256,12 @@ window.addEventListener('load',()=>{
       if(ui.screen!=='loot')throw Error('Stopped '+ui.screen+' '+r.seed+' '+i)
       button('loot:'+r.loot[0])
       if(ui.screen==='replace'){button('back');button('skip')}
+    }
+    if(testMode==='run-history'){
+      const before=JSON.stringify(r.book)
+      button('finish');button('history');button('summary:0')
+      if(ui.screen!=='summary'||JSON.stringify(p.history[0].book)!==before)throw Error('Missing history')
+      return
     }
     if(testMode!=='run')throw Error('Missed '+testMode)
     if(ui.screen!=='victory'||!shots||!r.stats.perfect)throw Error('Missing victory or Perfect')

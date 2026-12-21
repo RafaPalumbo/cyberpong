@@ -1,3 +1,4 @@
+import {signatures} from './cinema.js'
 import {score,fx,chords} from '../assets/audio/score.js'
 const playlist=[1,3,4,5,6]
 export class Sound {
@@ -90,12 +91,30 @@ export class Sound {
     }
     osc.start(time);osc.stop(time+duration+.02)
   }
+  signature(id,event,phase=1){
+    if(!this.ctx||this.opts.muted||!signatures[id])return
+    const [,root,shape,wave]=signatures[id],t=this.ctx.currentTime,fall=event==='win'
+    const steps=event==='attack'?shape.slice(1,3):fall?[...shape].reverse():shape
+    const beat=event==='entry'?[.12,.065,.15,.19,.095,.08][id]:.059
+    for(const [i,step] of steps.entries()){
+      const pitch=root*2**((step+(phase-1)*3)/12)
+      this.note(this.sfx,wave,pitch,fall?pitch*.42:pitch*1.012,event==='attack'?.11:.24,
+        event==='attack'?.044:wave==='sine'?.2:.095,t+beat*i)
+    }
+    if(event!=='attack')this.note(this.sfx,'sine',root*1.5,root*.55,.4,.26,t)
+  }
   play(key,combo=0){
     if(!this.ctx||this.opts.muted)return
     const t=this.ctx.currentTime
     if(t<(this.cool[key]||0))return
     this.cool[key]=t+.05
     // A glass chime in three notes. The drive impact keeps its own voice.
+    if(key==='conceal'||key==='vanish'){
+      const pre=key==='conceal'
+      this.note(this.sfx,'sine',pre?480:760,pre?1040:240,.19,.19,t)
+      this.note(this.sfx,'noise',1,1,.16,.09,t,2800)
+      return
+    }
     if(key==='charged'){
       for(const [offset,hz,duration,level] of [[0,554.37,.125,.115],[.065,830.61,.16,.105],[.142,1318.51,.34,.13]]){
         this.note(this.sfx,'sine',hz*.98,hz,duration,level,t+offset,4200)

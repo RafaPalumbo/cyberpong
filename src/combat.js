@@ -1,3 +1,5 @@
+import {tally,logbook,payImpact,impactBand,cashFlow} from './ledger.js'
+import {equipment,hasPart,rivalContact,rivalFan,rigPulse} from './rig.js'
 import {echoes,newVolley,relay,echoHit} from './volley.js'
 import {tuning,foesConfig,economy} from './balance.js'
 import {enemies,hash,next,clamp,pads} from './world.js'
@@ -5,28 +7,33 @@ import {dispatch,chips,power} from './chips.js'
 import {pattern,cpu,returned} from './ai.js'
 import {integrate,boundaries,MAX_BALLS,LEFT,RIGHT} from './physics.js'
 import {repair} from './economy.js'
+const copySource=Object.fromEntries([60,61,66,69,70].map(id=>[chips[id].name,id]))
 const timers=['swing','cd','dash','cloak','frost','freeze','wall','gravity','slow','time','well','wide','jam','shift','barrier','lock','immune','flash','red','odFlash']
 export function ball(x,y,vx,vy){
   return {x,y,vx,vy,spin:0,damage:tuning.power,bounces:0,charges:0,loss:12,copies:0,crit:false,od:false,fire:false,cut:false,warp:false,clone:false,pierce:false}
 }
 export class Battle {
   constructor(r,signal=()=>{}){
-    this.r=r;this.signal=signal;this.activations={};this.ids=Object.keys(r.chips).map(Number).sort((a,b)=>a-b)
+    this.r=r;this.book=logbook(r);this.signal=signal;this.activations={};this.ids=Object.keys(r.chips).map(Number).sort((a,b)=>a-b)
     this.pad=pads[r.pad]
     if(!r.fight){
       const node=r.node, e=enemies[node.foe], boss=node.kind==='boss', strong=boss||node.kind==='elite'
       const hp=Math.round((e.hp+(strong&&!boss?foesConfig.elite:0))*(foesConfig.life[r.diff]+foesConfig.sector*(r.sector-1)))
-      r.fight={...Object.fromEntries(timers.map(k=>[k,0])),rng:hash(node.id+'combat'),hp,max:hp,boss,strong,skills:pattern(r),rules:node.rules,
+      r.fight={...Object.fromEntries(timers.map(k=>[k,0])),rng:hash(node.id+'combat'),hp,max:hp,boss,strong,rig:equipment(r),skills:pattern(r),rules:node.rules,
         y:240,dy:0,ey:240,aim:240,ph:this.pad[3],eh:e.h,edge:0,diamond:240,guard:0,shields:0,t:0,stop:0,cool:0,
         phase:1,cycle:0,warn:'',loaded:'',think:0,balls:[],pending:[],serve:1.35,armed:false,spectraUsed:false,
         combo:0,best:0,hits:0,goals:0,misses:0,perfect:0,earned:0,drives:0,keep:0,muted:-1}
       this.f=r.fight
       this.emit('start')
+      if(this.lv(15))tally(r,15)
+      if(this.lv(56)&&node.rules.includes(3))tally(r,56)
       if(r.pad===1)this.shield(1)
       if(r.bonus){this.shield(r.bonus);r.bonus=0}
     }
     this.f=r.fight
     const f=this.f
+    // A 1.5.x fight already in progress keeps its originally previewed kit.
+    f.rig??=[]
     f.wave??=newVolley()
     f.copyCounts??={}
     // Fight lifetime, never volley lifetime. Recover missing or stale flags
@@ -66,7 +73,7 @@ export class Battle {
     this.gain(Math.round(v*this.cost/100))
   }
   burn(b,v){b.fire=true;this.hurt(v)}
-  rescue(v){this.f.saved=true;this.r.hp=Math.min(this.r.max,v)}
+  rescue(v){this.f.saved=true;this.heal(v-this.r.hp)}
   slow(v){this.f.slow=Math.max(this.f.slow,v)}
   regen(n){
     n=Math.min(n,tuning.regenMax-(this.f.regen||0),this.r.max-this.r.hp)
@@ -110,7 +117,12 @@ export class Battle {
   heal(n){repair(this.r,n)}
   freeze(t){if(!this.once("freeze",tuning.freezeGap))return false;this.f.freeze=Math.max(this.f.freeze,t)}
   gain(n){this.r.energy=clamp(this.r.energy+n,0,100)}
-  hurt(n){this.f.hp=Math.max(0,this.f.hp-Math.round(n));this.f.flash=.2}
+  hurt(n){
+    const before=this.f.hp
+    this.f.hp=Math.max(0,before-Math.round(n));this.f.flash=.2
+    this.book.dealt+=before-this.f.hp
+    return before-this.f.hp
+  }
   pay(n,bonus=false){
     const f=this.f
     if(!f.done){
@@ -119,13 +131,14 @@ export class Battle {
       if(n<=0)return false
       f[key]=(f[key]||0)+n
     }
-    this.r.cash+=n;f.earned+=n
+    this.r.cash+=n;f.earned+=n;cashFlow(this.r,n)
   }
   get cost(){return this.r.pad===2?tuning.volt:100}
   press(){
     const f=this.f
     if(f.cd>0||f.end)return
     this.emit('press')
+    if(this.lv(72))tally(this.r,72)
     f.pressed=f.t;f.cd=tuning.cd-this.power(72)/1000;f.swing=tuning.swing
     this.signal('swing',LEFT,f.y)
   }
@@ -149,7 +162,11 @@ export class Battle {
     this.gain(-this.cost);f.armed=false;f.odFlash=.55;f.drives++
     this.emit('drive')
     for(const b of targets){
-      b.shot=f.drives;b.vx=tuning.rail;b.vy*=.22;b.spin=0;b.damage+=tuning.drive+(this.lv(40)?this.r.feedback:0);b.od=true
+      b.shot=f.drives;b.vx=tuning.rail;b.vy*=.22;b.spin=0;b.damage+=tuning.drive
+      if(this.lv(40)&&this.r.feedback){
+        const old=b.damage;b.damage+=this.r.feedback;impactBand(b,40,old)
+      }
+      b.od=true
       this.emit('launch',b);this.split(b)
     }
     this.signal('drive',LEFT,f.y);f.stop=.066
@@ -157,6 +174,7 @@ export class Battle {
   split(b){
     if(b.clone){b.copies=0;delete b.origins;return}
     const f=this.f, n=Math.min(b.copies,MAX_BALLS-f.balls.length-f.pending.length)
+    const fan=b.vx<0?rivalFan(f,n):1
     const sources=(b.origins||[]).slice(0,n)
     b.copies=0;delete b.origins
     if(n>0){
@@ -165,10 +183,15 @@ export class Battle {
     }
     if(n>0)this.signal('multi',b.x,b.y,'×'+(n+1))
     for(let i=0;i<n;i++){
-      const delta=(i%2?-1:1)*(150+Math.floor(i/2)*112)
+      const delta=fan*(i%2?-1:1)*(150+Math.floor(i/2)*112)
       const source=sources[i]||'Multiball'
       f.copyCounts[source]=(f.copyCounts[source]||0)+1
-      f.pending.push({...b,source,clone:true,contacts:0,expiry:f.t+echoes.lifespan,vy:clamp(-b.vy*.68+delta,-900,900)})
+      if(b.vx>0){
+        this.book.copies++
+        const id=copySource[source]
+        if(id!=null)tally(this.r,id,'copies')
+      }
+      f.pending.push({...b,bands:null,source,clone:true,contacts:0,expiry:f.t+echoes.lifespan,vy:clamp(-b.vy*.68+delta,-900,900)})
     }
   }
   hit(b,y,swing,perfect){
@@ -184,6 +207,7 @@ export class Battle {
     }
     const speed=Math.min(tuning.baseCap,Math.hypot(b.vx,b.vy)+36+(r.pad===0?27:0)+(swing?90:0)+(perfect?140:0))
     Object.assign(b,{x:Math.max(LEFT+1,b.x),aim:clamp((b.y-y)/(f.ph*.5),-1,1),speed,od:false,shot:0,straight:false,damage:tuning.power,bounces:0,charges:0,crit:false,spin:0,pierce:false,warp:false})
+    b.bands=null
     this.emit('hit',b)
     if(swing)this.emit('swing',b)
     if(perfect){
@@ -199,9 +223,28 @@ export class Battle {
       this.emit('perfect',b)
     }
     const chance=tuning.critical+this.power(41)/100+(perfect?tuning.perfectCrit+this.power(48)/100:0)
-    b.crit=b.crit||this.roll(Math.min(1,chance))
-    if(chance>1)b.damage*=1+(chance-1)*tuning.overcrit
-    if(b.crit){b.damage*=tuning.critScale;this.emit('critical',b)}
+    // Reuse the original single draw. Attribute only decisive bonus rolls.
+    const base=tuning.critical+(perfect?tuning.perfectCrit:0)
+    let decisive
+    if(!b.crit){
+      const roll=this.random()
+      b.crit=roll<Math.min(1,chance)
+      if(b.crit&&roll>=base){
+        decisive=roll<base+this.power(41)/100?41:48
+        tally(r,decisive)
+      }
+    }
+    if(chance>1){
+      const old=b.damage
+      b.damage*=1+(chance-1)*tuning.overcrit
+      impactBand(b,48,old)
+      if(decisive!==48)tally(r,48)
+    }
+    if(b.crit){
+      const old=b.damage;b.damage*=tuning.critScale
+      if(decisive!=null)impactBand(b,decisive,old)
+      this.emit('critical',b)
+    }
     const angle=b.straight?0:clamp(.86*b.aim+f.dy*.00025,-1.08,1.08)
     b.vx=Math.max(365,Math.cos(angle)*Math.min(tuning.maxSpeed,b.speed));b.vy=Math.sin(angle)*Math.min(tuning.maxSpeed,b.speed)
     if(!b.clone)this.signal(b.crit?'crit':perfect?'perfect':'hit',b.x,b.y,perfect?(b.crit?'PERFECT CRIT!':'PERFECT!'):b.crit?'CRÍTICO!':'')
@@ -212,8 +255,12 @@ export class Battle {
   returnBall(b,swing=false){
     if(b.lastFace==='rival')return
     b.lastFace='rival'
+    b.bands=null
     const {f,r}=this, mode=b.clone?'':f.loaded
-    const dir=clamp((b.y-f.ey)/(f.eh/2)+(this.random()-.5)*.22,-1,1)
+    // A settled Ruptura pilot controls the face more precisely, but a
+    // rushed save retains the full angular error and the same speed cap.
+    const spread=r.diff===4&&f.brain.intent==='attack'&&!swing?.15:.22
+    const dir=clamp((b.y-f.ey)/(f.eh/2)+(this.random()-.5)*spread,-1,1)
     if(b.clone){b.contacts++;relay(this,false)}
     else returned(this,b)
     const speed=clamp(tuning.returnSpeed[r.diff]+Math.min(f.hits,17)*19+Math.min(200,22*(r.sector-1))+(mode==='smash'?198:0)+95*!!this.lv(69),400,930)
@@ -229,6 +276,7 @@ export class Battle {
     if(mode==='pierce')b.pierce=true
     if(mode==='cut'){b.cut=true;b.vy*=.48}
     if(mode==='warp')b.warp=true
+    if(!b.clone)rivalContact(this,b,swing,mode)
     if(mode==='split'||mode==='burst'){this.queueCopies(b,mode==='split'?1:2,mode==='split'?'Fragmentar':'Salva');this.split(b)}
     if(!b.clone){f.loaded='';this.signal('return',b.x,b.y)}
   }
@@ -241,10 +289,13 @@ export class Battle {
       }
       if(f.guard){if(b.clone)f.wave.player.blocked=true;f.guard=0;this.signal('block',895,b.y);return}
       if(b.clone){
-        if(this.lv(67))this.activations[67]=f.t+.28
+        if(this.lv(67)){this.activations[67]=f.t+.28;tally(r,67)}
       }else this.emit('score',b)
       b.damage=clamp(b.damage,1,tuning.damageMax)
-      this.hurt(b.damage)
+      if(hasPart(f,'plate')&&b.damage>=12&&this.once('plate',7)){
+        b.damage-=4;rigPulse(f,'plate')
+      }
+      payImpact(r,b,this.hurt(b.damage))
       if(b.crit)f.criticalAt=f.t
       if(!b.clone){f.goals++;this.emit('goal',b)}
       else f.echoGoals=(f.echoGoals||0)+1
@@ -257,11 +308,13 @@ export class Battle {
         if(!b.loss)return
       }
       if(f.immune||f.barrier||f.shields&&!b.pierce){
+        if(!f.immune&&f.barrier)tally(r,17,'blocks')
         if(!f.immune&&!f.barrier){f.shields--;if(b.clone)f.wave.rival.blocked=true}
         this.signal('block',60,b.y);return
       }
       if(!b.clone)this.emit('miss',b)
       b.loss=Math.max(1,b.loss)
+      this.book.taken+=Math.min(r.hp,b.loss)
       r.hp=Math.max(0,r.hp-b.loss)
       f.misses++;if(!b.clone)f.immune=tuning.immune;f.red=.3
       if(!b.clone){this.emit('damage',b);f.combo=f.keep;f.keep=0}
@@ -287,6 +340,7 @@ export class Battle {
   step(dt,input={}){
     const {f,r}=this
     if(f.end)return
+    this.book.seconds+=dt
     if(f.stop>0){f.stop-=dt;return}
     f.t+=dt
     for(const key of timers)if(f[key])f[key]=Math.max(0,f[key]-dt)

@@ -126,7 +126,7 @@ test('DPR, alta densidade, prévia e todos os adversários com face na posição
     fitCanvas(target,960,480,dpr)
     assert.equal(target.width,Math.round(w*dpr));assert.equal(target.height,Math.round(h*dpr))
     for(const [i,enemy] of enemies.entries()){
-      const f={t:5.17,ey:252,eh:enemy.h,phase:3,boss:i>=15,warn:'dash',cloak:i===3}
+      const f={t:5.17,ey:252,eh:enemy.h,phase:3,boss:i>=15,warn:'dash',cloak:0}
       drawOpponent(target.ctx,tex,i,f,.1)
       const [,img,sx,sy,sw,sh,x,y,width,height]=target.operations.at(-1)
       assert.deepEqual([sy,sw,sh,width],[0,16,48,32]);assert.ok([0,16,32,48].includes(sx));assert.equal(x,905+8);assert.equal(y,252-enemy.h/2)

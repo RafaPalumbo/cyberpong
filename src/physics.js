@@ -1,3 +1,4 @@
+import {tally} from './ledger.js'
 import {tuning,foesConfig} from './balance.js'
 import {rivalSwing} from './rival.js'
 import {clamp} from './world.js'
@@ -50,11 +51,14 @@ export function integrate(c,b,dt){
     const early=c.power(71)/1000
     const reach=early*Math.abs(b.vx)
     if(f.swing>0&&oldX>=LEFT-8&&b.x<=LEFT+tuning.reach+c.power(55)+reach&&Math.abs(f.y-b.y)<=f.ph/2+tuning.vertical){
-      c.hit(b,f.y,true,f.t-f.pressed<=tuning.window+early&&b.x<=LEFT+tuning.perfectReach+.5*c.power(55)+reach)
+      const accurate=f.t-f.pressed<=tuning.window+early&&b.x<=LEFT+tuning.perfectReach+.5*c.power(55)+reach
+      if(c.lv(55)&&b.x>LEFT+(accurate?tuning.perfectReach:tuning.reach)+reach)tally(c.r,55)
+      if(early&&(accurate&&f.t-f.pressed>tuning.window||b.x>LEFT+(accurate?tuning.perfectReach+.5*c.power(55):tuning.reach+c.power(55))))tally(c.r,71)
+      c.hit(b,f.y,true,accurate)
     }else if(oldX>=LEFT&&b.x<=LEFT){
       const y=crossing(LEFT)
       if(Math.abs(f.y-y)<=f.ph/2+8)c.hit(b,f.y,false,false)
-      else if(c.lv(11)&&Math.abs(480-f.y-y)<=f.ph*c.power(11)/200+8)c.hit(b,480-f.y,false,false)
+      else if(c.lv(11)&&Math.abs(480-f.y-y)<=f.ph*c.power(11)/200+8){tally(c.r,11);c.hit(b,480-f.y,false,false)}
     }
   }else if(f.brain.swing&&oldX<=RIGHT&&b.x>=RIGHT-rivalSwing.reach&&
     Math.abs(f.ey-crossing(RIGHT-rivalSwing.reach))<=f.eh/2+rivalSwing.height)c.returnBall(b,true)

@@ -2,7 +2,10 @@
 export const chargeFace=()=>`<span id="reactor">
   <svg viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="currentColor">
     <circle id="surge" cx="22" cy="22" r="20" opacity="0" stroke-width="1.5"/>
-    <path fill="currentColor" stroke="none" d="M22 3h14L24 17h14L10 42l8-18H6zM12 6h4L6 19H2z"/>
+    <g fill="currentColor" stroke="none">
+      <circle cx="22" cy="22" r="5.7"/>
+      ${[0,120,240].map(angle=>`<path transform="rotate(${angle} 22 22)" d="M4 18C7 6 18 0 31 5L27 12C18 9 11 12 4 18Z"/>`).join('')}
+    </g>
   </svg>
   <span class="drive-info"><span><b id="trigger"></b><small id="reserves"></small></span>
     <span class="conduit" aria-hidden="true"><i id="energy"></i><i class="ribs"></i>

@@ -1,9 +1,9 @@
 {
   "name": "cyber-pong-reboot",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "type": "module",
   "scripts": {
-    "test": "node tests/spectra.test.js && node tests/sources.test.js && node tests/engine.test.js && node tests/evolution.test.js && node tests/balance.test.js && node tests/release.test.js && node tests/charge.test.js && node tests/polish.test.js && node tests/desktop.test.js && node tests/offline.test.js",
+    "test": "node tests/expansion.test.js && node tests/spectra.test.js && node tests/sources.test.js && node tests/engine.test.js && node tests/evolution.test.js && node tests/balance.test.js && node tests/release.test.js && node tests/charge.test.js && node tests/polish.test.js && node tests/desktop.test.js && node tests/offline.test.js",
     "build": "python3 build.py",
     "linux": "python3 desktop/package.py",
     "simulate": "node tools/sim.js 28",

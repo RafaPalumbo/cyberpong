@@ -1,3 +1,4 @@
+import {logbook} from './ledger.js'
 import {route,destinations,migrateRoute} from './world.js'
 import {economy} from './balance.js'
 import {offers,repair} from './economy.js'
@@ -71,6 +72,9 @@ export function settle(p,battle){
   if(s.perfect>=3)mark(p,'pulse')
   if(f.best>=6)mark(p,'chain')
   if(f.end==='loss'){r.phase='loss';return}
+  const book=logbook(r)
+  book.foes[r.node.foe]=(book.foes[r.node.foe]||0)+1
+  if(f.boss)book.bosses++
   s.wins++;mark(p,'first')
   if(r.node.kind==='elite')mark(p,'elite')
   if(f.boss){
@@ -87,7 +91,13 @@ export function settle(p,battle){
 export function record(p,result){
   const r=p.run
   if(!r)return
-  p.history.unshift({result,seed:r.seed,sector:r.sector,pad:r.pad,diff:r.diff,challenge:r.challenge,expanded:r.expanded,rare:r.rare,stats:r.stats,points:r.points,date:new Date().toLocaleDateString('pt-BR')})
+  const stats={...r.stats}
+  if(r.fight&&!r.fight.done){
+    for(const k of ['hits','goals','perfect','drives'])stats[k]+=r.fight[k]||0
+    stats.combo=Math.max(stats.combo,r.fight.best||0)
+    stats.score=r.points
+  }
+  p.history.unshift({result,seed:r.seed,sector:r.sector,pad:r.pad,diff:r.diff,challenge:r.challenge,expanded:r.expanded,rare:r.rare,stats, chips:{...r.chips},book:r.book,points:r.points,date:new Date().toLocaleDateString('pt-BR')})
   p.history=p.history.slice(0,40)
   p.run=null
 }

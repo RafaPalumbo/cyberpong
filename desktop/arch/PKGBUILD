@@ -1,6 +1,6 @@
 # Local recipe. Run makepkg from desktop/arch in the Reboot checkout.
 pkgname=cyber-pong-reboot
-pkgver=1.5.2
+pkgver=1.6.0
 pkgrel=1
 pkgdesc='Roguelike de Pong futurista para um jogador, com áudio e arte offline'
 arch=(x86_64)

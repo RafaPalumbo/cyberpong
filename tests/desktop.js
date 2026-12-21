@@ -120,6 +120,11 @@ function platform(hz,height,mode){
     check(JSON.parse(profile).run.phase==='victory','save victory')
     globalThis.report=JSON.stringify({mode,hz,height,frames,swings,locks,releases,shops,wins:r.stats.wins,
       hits:r.stats.hits,perfect:r.stats.perfect,overdrive:r.stats.drives,screen:state()})
+    check(r.book.dealt>0&&r.book.seconds>0&&r.book.bosses===3,'1.6 encounter totals')
+    const reportData=JSON.stringify(r.book)
+    click('finish');click('history');click('summary:0')
+    check(state()==='summary'&&JSON.stringify(p.history[0].book)===reportData,'history detail')
+    click('back');check(state()==='history','back from summary')
     return checkpoint
   }
   return play

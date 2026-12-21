@@ -18,18 +18,18 @@ export const tuning={
 }
 // timing in seconds, read in pixels, anticipation in seconds, angle intent 0..1
 export const circuits=[
-  {hp:40,react:.249,read:55,lead:.145,pace:.81,attack:.12,warning:.62,recovery:5.8,focus:1},
-  {hp:0,react:.184,read:39,lead:.32,pace:.96,attack:.32,warning:.54,recovery:4.65,focus:1},
-  {hp:0,react:.151,read:32,lead:.48,pace:1.06,attack:.5,warning:.48,recovery:4.1,focus:2},
-  {hp:-5,react:.128,read:26,lead:.64,pace:1.12,attack:.64,warning:.44,recovery:3.65,focus:3},
-  {hp:-10,react:.105,read:21,lead:.78,pace:1.19,attack:.76,warning:.4,recovery:3.2,focus:5}
+  {hp:40,react:.244,read:54,lead:.175,pace:.81,attack:.12,warning:.62,recovery:5.8,focus:1},
+  {hp:0,react:.18,read:38,lead:.36,pace:.96,attack:.32,warning:.54,recovery:4.65,focus:1},
+  {hp:0,react:.149,read:31,lead:.5,pace:1.06,attack:.5,warning:.48,recovery:4,focus:2},
+  {hp:-5,react:.128,read:26,lead:.64,pace:1.12,attack:.64,warning:.44,recovery:3.48,focus:3},
+  {hp:-10,react:.105,read:21,lead:.78,pace:1.19,attack:.76,warning:.4,recovery:3.05,focus:5}
 ]
 export const foesConfig={
   life:[.85,.98,1.11,1.24,1.37],elite:36,sector:.18,thresholds:[.66,.33],
   cutX:267,cutSpan:145,charge:54,regen:5,return:13,repeatLock:2.35,
   costs:{surge:78,dash:22,wide:28,ward:48,gravity:30,cloak:22,jam:23,wall:30,shift:32,time:32,cut:37,
     lock:42,leech:31,frost:36,split:36,burst:49,warp:30,smash:29,pierce:38,curve:21},
-  durations:{gravity:3.6,cloak:1.9,dash:.39,wide:2.5,jam:2.8,wall:3.8,shift:3.9,time:2.8,frost:1.7,lock:2.4},
+  durations:{gravity:3.6,dash:.39,wide:2.5,jam:2.8,wall:3.8,shift:3.9,time:2.8,frost:1.7,lock:2.4},
   // Additional skills complement the first move, keyed to the opponent.
   secondary:['smash','curve','wide','warp','pierce','time','curve','smash','ward','dash','frost','wall','jam','cloak','split']
 }
@@ -46,5 +46,5 @@ export const bosses=[
   {phases:['split frost','frost burst split','gravity burst frost'],offset:.03,rest:.98,
    tip:'Matriarca combina leques e gelo. Receba no centro e guarde o Swing para as bolas próximas.'},
   {phases:['shift cloak','cloak lock shift','pierce lock shift'],offset:.14,rest:.9,
-   tip:'Arconte desloca o defletor e se oculta. A linha de contato continua visível. No fim, evite confiar em escudos.'}
+   tip:'Arconte desloca o defletor e se oculta. Leia o retorno pela bola. No fim, evite confiar em escudos.'}
 ]

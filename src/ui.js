@@ -1,3 +1,4 @@
+import {equipment,modulesByKey} from './rig.js'
 import {chargeFace} from './charge.js'
 import {rail,updateRail} from './integrity.js'
 import {economy,bosses,tuning} from './balance.js'
@@ -35,7 +36,7 @@ function titleScreen(p){
         ${r?navButton('new','bolt','Nova run'):''}
         ${navButton('garage','paint','Personalizar')+navButton('codex','chip','Cyberchips')+navButton('history','history','Histórico')+navButton('settings','settings','Configurações')+navButton('help','help','Como jogar')}
       </nav></div>
-    <footer><span>v1.5.2</span><span class="hints"><kbd>Setas</kbd> Navegar　<kbd>Enter</kbd> Selecionar</span></footer>`
+    <footer><span>v1.6.0</span><span class="hints"><kbd>Setas</kbd> Navegar　<kbd>Enter</kbd> Selecionar</span></footer>`
 }
 function frame(title,sub,inside,tail='',cls='',extra='',index=''){
   return `<section class="sheet ${cls}"><header><div>${sub?cap(sub):''}<h1>${displayFace(title)}${index?'<b>'+index+'</b>':''}</h1></div>${extra}</header>${inside}${tail?'<div class="actions">'+tail+'</div>':''}</section>`
@@ -169,13 +170,17 @@ function mapView(r){
 
 
 function brief(r){
-  const n=r.node,e=enemies[n.foe],boss=bosses[n.foe-15]
+  const n=r.node,e=enemies[n.foe],boss=bosses[n.foe-15],parts=equipment(r)
   return frame(e.name,kinds[n.kind]+' · '+arenas[n.arena],`<div class="briefing" style="${sceneStyle(n.arena)}">
     <div class="arena-scene">${vessel(-1,botImage(n.foe))}</div>
     <div class="report"><h3>Habilidades</h3>
-    ${pattern(r).map(id=>`<p><b>${moves[id][0]}</b> ${moves[id][1]}</p>`).join('')}
+    ${pattern(r).filter(id=>id!=='cloak'||!parts.includes('veil')).map(id=>`<p><b>${moves[id][0]}</b> ${id==='cloak'?(n.foe===3?'Invisível por 2,1 s.':'Invisível por 1,7 s.')+' Recarga de 10 s. Siga a bola.':moves[id][1]}</p>`).join('')}
+    <h3>Especializações</h3><div class="rig-list">${parts.map(key=>{
+      const [,kind,title,effect]=modulesByKey[key]
+      return `<div><small>${kind}</small><p><b>${title}</b>${effect}</p></div>`
+    }).join('')}</div>
     <h3>Arena</h3>${(n.rules.length?n.rules:[0]).map(id=>`<p><b>${mods[id][0]}</b> ${mods[id][1]}</p>`).join('')}
-    ${boss?`<p class="tip">${boss.tip}</p>`:''}
+    ${boss?`<p class="tip">${boss.tip} Enter pula a entrada.</p>`:''}
     ${n.kind==='trial'?`<p class="money">${trials[n.trial]} para ganhar +${economy.objective} CR.</p>`:''}
     ${!r.stats.wins?'<p class="tip">Defenda a esquerda. Clique ou aperte F perto da bola para usar Swing.</p>':''}</div></div>`,
     action('home','Salvar e sair','sub')+big('fight','Entrar na arena'),'brief '+(boss?'boss':'') ,wallet(r))
@@ -208,9 +213,47 @@ function eventView(r){
   const summary=e=>Object.entries(e).map(([k,v])=>k==='chip'?chips[v].name:(v>0?'+':'')+v+' '+units[k]).join(' · ')
   return frame(name,'Evento · Setor '+number(r.sector),`<div class="choice-story"><div class="sign">${icon('event')}</div><div><p>${desc}</p><div class="stack">${opts.map((e,i)=>action('trade:'+i,summary(e),'',!validEvent(r,e))).join('')}</div></div></div>`,action('next','Recusar','sub'),'story',wallet(r))
 }
-function statistics(r){
-  const s=r.stats
-  return `<div class="stats">${[['Pontos',r.points],['Vitórias',s.wins],['Perfect',s.perfect],['Combo',s.combo],['Overdrives',s.drives],['Desafios',s.objectives]].map(([k,v])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('')}</div>`
+const formatScore=n=>n==null?'—':Math.round(n).toLocaleString('pt-BR')
+function runDuration(seconds){
+  if(seconds==null)return '—'
+  const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60
+  return (h?number(h)+':':'')+number(m)+':'+number(Math.floor(seconds)%60)
+}
+const unitsByStat={damage:'dano extra',healed:'vida',energy:'energia',shields:'escudos',earned:'CR ganhos',saved:'CR poupados',copies:'cópias',blocks:'bloqueios'}
+function summaryView(r,historyIndex=-1,phase=r.phase){
+  const historical=historyIndex>=0,book=r.book,stats=r.stats||{},ended=historical?r.result:phase==='victory'?'Vitória':'Derrota'
+  const win=ended==='Vitória',lost=ended==='Derrota'
+  const cls=win?'victory':lost?'loss':'stopped'
+  const heading=historical?ended:win?'Circuito completo':'Fim de run'
+  const installed=Object.keys(r.chips||{}).map(Number)
+  const rows=Object.keys(book?.parts||{}).map(Number).filter(id=>!installed.includes(id))
+  const chipsView=[...installed,...rows].filter(id=>chips[id]).map(id=>{
+    const chip=chips[id],line=book?.parts[id]||{}
+    const measured=Object.entries(unitsByStat).filter(([key])=>line[key]>0).map(([key,label])=>formatScore(line[key])+' '+label)
+    const count=line.uses||0
+    return `<li style="--tone:${colors[chip.tier]}">${sprite(id)}
+      <div><strong>${chip.name} <em>${roman[r.chips?.[id]]||'Removido'}</em></strong>
+      <small>${[count+(count===1?' ativação':' ativações'),...measured].join(' · ')}</small></div></li>`
+  }).join('')
+  const statsBlock=(iconKey,title,items)=>`<section><h3>${icon(iconKey)}${title}</h3><dl>${items.map(([label,value])=>
+    `<div><dt>${label}</dt><dd>${formatScore(value)}</dd></div>`).join('')}</dl></section>`
+  const defeated=Object.entries(book?.foes||{}).map(([id,n])=>`<span class="${id>=15?'crown':''}">${enemies[id]?.name||''}${n>1?' ×'+n:''}</span>`)
+  const intro=`<div class="finish-band">${padImage(r.pad)}
+    <div class="runner"><small>${pads[r.pad][0]} · ${levels[r.diff]} · Setor ${number(r.sector)}</small>
+    <h1>${displayFace(heading)}</h1><p>${escText(r.seed)}<i></i>${runDuration(book?.seconds)}${historical?' · '+escText(r.date):''}</p></div>
+    <div class="sum-score"><small>Pontuação final</small><strong>${formatScore(r.points)}</strong></div></div>`
+  const data=`<div class="breakdown">
+    <div class="run-values">
+    ${statsBlock('medal','Desempenho',[['Adversários derrotados',stats.wins],['Chefes derrotados',book?.bosses],['Maior combo',stats.combo],['Perfect Hits',stats.perfect],['Overdrives',stats.drives],['Bolas duplicadas',book?.copies]])}
+    ${statsBlock('swing','Impacto',[['Dano causado',book?.dealt],['Maior golpe',book?.peak],['Dano recebido',book?.taken],['Vida recuperada',book?.healed],['Créditos obtidos',book?.earned],['Créditos gastos',book?.spent]])}
+    ${defeated.length?`<div class="cleared"><h3>Vitórias</h3>${defeated.join(' · ')}</div>`:''}
+    </div>
+    <section class="final-load"><h3>${icon('chip')}Build final <em>${installed.length}</em></h3>
+    ${chipsView?`<ul>${chipsView}</ul>`:`<p>${book?'Sem Cyberchips equipados.':'Equipamentos não registrados.'}</p>`}</section></div>`
+  const legacy=!book||book.partial?'<p class="tip">Run de versão anterior. Os novos indicadores cobrem apenas o período registrado na 1.6.</p>':''
+  const actions=historical?backButton()+big('repeat:'+historyIndex,'Usar seed'):
+    action('finish',win?'Registrar vitória':'Menu principal','sub')+big(win?'infinite':'retry',win?'Modo infinito':'Repetir seed')
+  return `<section class="sheet debrief ${cls}">${intro}${legacy}${data}<div class="actions">${actions}</div></section>`
 }
 function options(s){
   const toggle=(id,label)=>`<div class="line"><span>${label}</span><button role="switch" aria-checked="${!!s[id]}" aria-label="${label}" data-action="option:${id}" class="switch"><i></i></button></div>`
@@ -218,7 +261,7 @@ function options(s){
   return frame('Configurações','',`<div class="options"><div>
     <h3>${icon('sound')} Áudio</h3>${meter('music','Música')+meter('effects','Efeitos')+toggle('muted','Silenciar')}
     <h3>${icon('full')} Vídeo</h3>${toggle('crt','Luz e ambiente')+toggle('shake','Tremor de tela')}
-    <h3>${icon('arena')} Acessibilidade</h3>${toggle('still','Reduzir animações')+toggle('contrast','Contraste alto')}</div>
+    <h3>${icon('arena')} Acessibilidade</h3>${toggle('still','Reduzir animações')+toggle('skipIntro','Pular entrada dos chefes')+toggle('contrast','Contraste alto')}</div>
     <div><h3>${icon('settings')} Controles</h3><div class="tabs">${action('mouseMode:relative','Relativo',!s.absolute?'selected':'')+action('mouseMode:absolute','Absoluto',s.absolute?'selected':'')}</div>
     <p>${s.absolute?'O cursor fica livre e a raquete acompanha sua posição.':'O deslocamento do mouse move a raquete. Esc pausa e solta o cursor.'}</p>
     ${toggle('lock','Captura automática')+toggle('smooth','Suavização do mouse')}
@@ -253,13 +296,11 @@ export function page(ui){
     case 'replace':return frame('Substituir chip','Instalar '+chips[ui.pending].name,`<p>Escolha o chip a retirar.</p><div class="installed">${Object.keys(r.chips).map(id=>action('swap:'+id,chipBody(+id,level(r,id)),'offer')).join('')}</div>`,'','wide',backButton())
     case 'inventory':return frame('Inventário',pads[r.pad][0]+' · '+r.cash+' CR · '+Object.keys(r.chips).length+' de '+r.slots+' espaços',`<div class="supplies">${icon('repair')} ${r.med} kits ${icon('bolt')} ${r.cell} células ${icon('link')} Feedback +${r.feedback}</div>${inventory(r)}`,'','bag',backButton())
     case 'pause':return frame('Pausa','Setor '+number(r.sector)+' · '+escText(r.seed),`<div class="stack">${big('resume','Retomar')+navButton('inventory','chip','Inventário')+navButton('settings','settings','Configurações')+navButton('help','help','Como jogar')+navButton('home','save','Salvar e sair')}</div>`,'','pause')
-    case 'loss':case 'victory':{
-      const win=screen==='victory'
-      return frame(win?'Circuito completo':'Fim de run','Setor '+number(r.sector)+' · '+escText(r.seed),statistics(r)+`<p>${win?'Continue com sua build ou registre a vitória.':'Os desbloqueios ficam disponíveis para a próxima tentativa.'}</p>`,action('finish',win?'Registrar vitória':'Menu principal','sub')+big(win?'infinite':'retry',win?'Modo infinito':'Repetir seed'),'result '+screen)
-    }
+    case 'loss':case 'victory':return summaryView(r,-1,screen)
+    case 'summary':return summaryView(p.history[ui.reportIndex],ui.reportIndex)
     case 'garage':return garagePage(ui)
     case 'codex':return libraryView(ui)
-    case 'history':return frame('Histórico',p.history.length+' runs',`<div class="row">${action('badges',icon('medal')+'Conquistas · '+p.badges.length+' de '+badges.length,'sub')}</div>${p.history.map((h,i)=>`<div class="log">${padImage(h.pad)}<div><strong>${escText(h.result)} · ${h.points} pts</strong><p>${escText(h.date)} · ${escText(h.seed)} · ${levels[h.diff]} · ${pads[h.pad][0]} · Setor ${h.sector}</p></div>${action('repeat:'+i,'Usar seed')}</div>`).join('')||'<p>Ao concluir sua primeira run, você poderá repetir a seed aqui.</p>'}`,'','archive',backButton())
+    case 'history':return frame('Histórico',p.history.length+' runs',`<div class="row">${action('badges',icon('medal')+'Conquistas · '+p.badges.length+' de '+badges.length,'sub')}</div>${p.history.map((h,i)=>`<div class="log">${padImage(h.pad)}<div><strong>${escText(h.result)} · ${h.points} pts</strong><p>${escText(h.date)} · ${escText(h.seed)} · ${levels[h.diff]} · ${pads[h.pad][0]} · Setor ${h.sector}</p></div>${action('summary:'+i,'Relatório','sub')+action('repeat:'+i,'Usar seed')}</div>`).join('')||'<p>Ao concluir sua primeira run, você poderá repetir a seed aqui.</p>'}`,'','archive',backButton())
     case 'badges':return frame('Conquistas','Progresso',`<div class="achievements">${badges.map(([a,b,c,k])=>`<div class="log ${p[k]?'accent':''}">${icon(p[k]?'medal':'lock')}<div><strong>${a}</strong><p>${b} · ${c}</p></div></div>`).join('')}</div>`,'','archive',backButton())
     case 'settings':return options(p.settings)
 
@@ -297,7 +338,7 @@ export function updateHud(c){
   write('condition',status)
   write('score',String(r.points).padStart(7,'0'))
   write('streak','COMBO ×'+f.combo)
-  write('status',(f.freeze?'CONGELADO':f.brain.swing?'SWING':f.loaded?moves[f.loaded][0]:f.guard?'ESCUDO':f.boss?'FASE '+f.phase:kinds[r.node.kind])+' · '+Math.floor(f.brain.en)+' EN')
+  write('status',(f.freeze?'CONGELADO':f.cloak?'OCULTO':f.partUntil>f.t?modulesByKey[f.part][2]:f.brain.swing?'SWING':f.loaded?moves[f.loaded][0]:f.guard?'ESCUDO':f.boss?'FASE '+f.phase:kinds[r.node.kind])+' · '+Math.floor(f.brain.en)+' EN')
   const copies=f.labelUntil>f.t?f.volleyLabel:''
   document.getElementById('balance').hidden=!!copies
   write('balance',r.cash+' CR · '+(r.node.kind==='trial'?trials[r.node.trial]+' · '+Math.floor(f.t)+'s':f.perfect+' PERFECT'))

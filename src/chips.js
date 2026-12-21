@@ -1,3 +1,4 @@
+import {invokeChip} from './ledger.js'
 import {echoes} from './volley.js'
 // Stable IDs are indices. Event priority follows the silicon bus, never purchase order.
 export const rarity=['Comum','Incomum','Raro','Épico','Lendário','Corrompido']
@@ -115,7 +116,7 @@ export function dispatch(c,event,b){
   for(const id of c.ids){
     if(b?.clone&&!echoes.passives.has(id))continue
     const fn=chips[id].hooks[event], n=c.lv(id)
-    if(fn&&n&&fn(c,power(id,n),b)!==false){
+    if(fn&&n&&invokeChip(c,id,fn,power(id,n),b)){
       c.onProc?.(id,event)
       if(c.f.brain)c.f.brain.lastProc=id
       if(event!=='win')c.activations[id]=c.f.t+.28

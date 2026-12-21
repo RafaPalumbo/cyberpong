@@ -1,3 +1,4 @@
+import {veilAlpha} from './rig.js'
 import {chassis} from './foes.js'
 import {tints} from './world.js'
 // Native-size vector foreground. The 2:1 illustration stays on its own compositor layer.
@@ -31,23 +32,24 @@ export function ambience(ctx,index,f,animated){
   }
   ctx.restore()
 }
-export function drawOpponent(ctx,tex,index,f,impact){
+export function drawOpponent(ctx,tex,index,f,impact,alpha=veilAlpha(f,index),still=false){
+  if(alpha<=0)return
   const h=f.eh,w=32,x=913,y=f.ey-h/2
   const tint=f.freeze?'#81ffff':chassis[index][1]
   ctx.save();ctx.imageSmoothingEnabled=false
   const frame=Math.floor(f.t*7)%4
-  if(index===3||f.cloak){
-    ctx.globalAlpha=.18
+  if(index===3&&!still){
+    ctx.globalAlpha=alpha*.18
     ctx.drawImage(tex,frame*16,0,16,48,x+6*Math.sin(f.t*14),y,w,h)
   }
-  ctx.globalAlpha=f.cloak?.26:1
+  ctx.globalAlpha=alpha
   ctx.shadowColor=f.flash?'#fff':tint
   ctx.shadowBlur=f.warn||f.loaded?16:7
   ctx.drawImage(tex,frame*16,0,16,48,x,y,w,h);ctx.shadowBlur=0
   // No moving decorations may extend the collision edge.
   ctx.fillStyle=tint;ctx.fillRect(x,y,1.7,h)
   if(f.warn||f.loaded||impact>0||f.flash>0||f.freeze){
-    ctx.globalAlpha=f.flash?.8:impact>0?.68:.52+.36*Math.cos(f.t*18)
+    ctx.globalAlpha=alpha*(f.flash?.8:impact>0?.68:.52+.36*Math.cos(f.t*18))
     ctx.fillStyle=impact>0||f.flash?'#fff':f.warn?'#ffcf5c':tint
     ctx.fillRect(x,y,3,h)
     for(let k=0;k<6;k++){
@@ -56,7 +58,18 @@ export function drawOpponent(ctx,tex,index,f,impact){
     }
   }
   if(f.boss){
-    ctx.globalAlpha=1
+    ctx.globalAlpha=alpha
+    // Phase armour stays inside the sprite, leaving the collision edge fixed.
+    const faces=[3,5,2,4,6,7][index-15]
+    if(f.phase>1){
+      for(let j=0;j<faces;j++){
+        const band=(j+.5)*h/faces
+        const extension=(f.phase-1)*(3+(j%2)*3)
+        ctx.fillStyle=tint;ctx.fillRect(x+w-extension,y+band-3,extension,6)
+        ctx.fillStyle='#ffffff';ctx.fillRect(x+w-extension,y+band-3,2,6)
+        if(f.phase===3)ctx.fillRect(x+4,y+band,7,1.6)
+      }
+    }
     for(let i=0;i<f.phase;i++){
       ctx.fillStyle=tint;ctx.fillRect(x+w-5,y+h/2+(i-(f.phase-1)/2)*10-3,5,6)
       ctx.fillStyle='#fff';ctx.fillRect(x+w-4,y+h/2+(i-(f.phase-1)/2)*10-2,2,4)
@@ -64,7 +77,7 @@ export function drawOpponent(ctx,tex,index,f,impact){
     if(f.phase>1){
       ctx.lineWidth=1.45;ctx.strokeStyle=tint
       for(let i=0;i<f.phase;i++){
-        const a=f.t*f.phase+i*Math.PI*2/f.phase
+        const a=(still?0:f.t)*f.phase+i*Math.PI*2/f.phase
         ctx.beginPath();ctx.arc(x+w*.46,f.ey,w*.43,a,a+1.28);ctx.stroke()
       }
     }

@@ -102,7 +102,9 @@ export function steer(f,dt,speed,style){
   const distance=clamp(f.aim,limit,480-limit)-f.ey
   const accel=speed/style.ramp
   const braking=Math.sqrt(Math.max(0,2*accel*Math.abs(distance)))
-  const target=Math.sign(distance)*Math.min(speed,braking,Math.abs(distance)*20)
+  const patience=m.stance==='cover'||m.stance==='observe'||m.stance==='recover'
+  const settle=patience&&!m.plan?9+style.swing:20
+  const target=Math.sign(distance)*Math.min(speed,braking,Math.abs(distance)*settle)
   m.velocity=(m.velocity||0)+clamp(target-(m.velocity||0),-dt*accel,dt*accel)
   const nextY=f.ey+m.velocity*dt
   f.ey=clamp(nextY,limit,480-limit)
@@ -127,7 +129,12 @@ export function posture(c,style,q,contact){
     const recover=clamp(1-since/.58,0,1)
     const cover=((m.returnY??240)-240)*.48
     m.stance=recent?'recover':outgoing?'cover':'observe'
-    f.aim=guard+cover*recover
+    // Keep moving into cover after the stroke, then follow the likely
+    // return lane. These observations update only at the pilot's reaction rate.
+    const follow=outgoing?clamp((outgoing.y-f.y)*.085,-18,18):0
+    const home=guard+cover*recover+follow
+    m.home=recent||m.home==null?home:m.home*.35+home*.65
+    f.aim=m.home
     m.plan=null
     return
   }
@@ -137,21 +144,30 @@ export function posture(c,style,q,contact){
   // In a safe rally, first take the lane, then settle a hitting angle.
   // A wide shot forces commitment immediately instead of waiting for a timer.
   const room=clamp((q.margin-16)/68,0,1)*clamp((q.eta-.23)/.45,0,1)
-  const mid=240+Math.round((q.y-240)/74)*74
+  m.home=null
+  // Aim for a corridor, refining its centre on each new observation.
+  // At low margin commit now. A bank or a changed target gets a fresh read.
+  const old=tracking?m.plan.lane:null
+  const lane=old==null?q.b.y:old
+  const readWeight=clamp(.32+.12*look+.13*style.lead+.05*r.diff,.42,.94)
+  const estimate=q.y+clamp((lane-q.y)*(1-readWeight),-68,68)*room
+  const mid=240+Math.round((estimate-240)/74)*74
   const approach=look===1?.63:look===2?.36:.14
   const cover=clamp((mid-contact)*.62+(f.ey-contact)*.31,-55,55)
   const read=clamp(q.b.vy*.04,-18,18)
   const feint=leadFoot*(10+style.swing*8)-read*(1-style.attack)
-  const bend=room*(cover*approach+feint*(look===1?1:.63))
+  const bend=room*(cover*approach+feint*(look===1?1:.63))+(estimate-q.y)*.72
+  const approachFrom=tracking?clamp(f.aim-contact-bend,-44,44)*room:0
   m.stance=q.eta<.19?'strike':urgency?'intercept':look===1?'observe':look===2?'position':'intercept'
-  m.plan={due:f.t+q.eta,reads:look,clone:q.b.clone,from:f.t,contact,bend,window:Math.max(.05,Math.min(.35,q.eta-.16))}
-  f.aim=contact+bend
+  m.plan={due:f.t+q.eta,reads:look,clone:q.b.clone,from:f.t,contact,bend,approachFrom,lane:estimate,window:Math.max(.05,Math.min(.35,q.eta-.16))}
+  f.aim=contact+bend+approachFrom
 }
 export function footwork(f,dt,speed,style){
   const m=f.brain,plan=m.plan
   if(plan){
     const u=clamp((f.t-plan.from)/plan.window,0,1)
-    f.aim=plan.contact+plan.bend*(1-u*u*(3-2*u))
+    const blend=clamp((f.t-plan.from)/.09,0,1)
+    f.aim=plan.contact+plan.bend*(1-u*u*(3-2*u))+(plan.approachFrom||0)*(1-blend)**2
     if(plan.due-f.t<.16)m.stance='strike'
   }
   steer(f,dt,speed,style)
